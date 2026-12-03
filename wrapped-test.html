@@ -2,83 +2,281 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2027 Wrapped (test)</title>
 <style>
-  :root { --bg: #0f1214; --card: #171c1f; --text: #eef1f3; --muted: #8a979f; --accent: #6bb7c4; --ink: #0d2a30; }
+  :root { --bg: #070b10; --navy: #0d1720; --card: rgba(255,255,255,.05); --text: #f2f7f2; --muted: #8fa3ae;
+    --green: #32eb23; --lime: #9bc95c; --forest: #175236; --blue: #4e5ab6; --steel: #4f7794; --deep: #0e3849;
+    --grad: linear-gradient(100deg, #32eb23 0%, #9bc95c 35%, #4f7794 70%, #4e5ab6 100%); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 560px; margin: 0 auto; padding: 14px 14px 60px; }
-  .test { background: #3a2f12; color: #f3d98b; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 14px; text-align: center; }
-  section { background: var(--card); border-radius: 18px; padding: 20px 18px; margin: 14px 0; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s; }
-  section.in { opacity: 1; transform: none; }
-  h1 { font-size: 30px; line-height: 1.1; margin: 4px 0 14px; letter-spacing: -.5px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin: 0 0 12px; }
-  .big { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
-  .big small { font-size: 18px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
-  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-  .row3 div { background: rgba(255,255,255,.04); border-radius: 12px; padding: 10px; }
-  .row3 b { display: block; font-size: 22px; } .row3 span { color: var(--muted); font-size: 12px; }
-  .list { list-style: none; margin: 0; padding: 0; }
-  .list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
-  .list .rk { width: 20px; font-weight: 800; color: var(--accent); font-size: 18px; text-align: center; flex: none; }
-  .cov { width: 52px; height: 52px; border-radius: 7px; flex: none; background: #2a3236 center/cover no-repeat; }
-  .hero .cov { width: 100%; height: auto; aspect-ratio: 1/1; border-radius: 12px; margin-bottom: 12px; }
-  .meta { flex: 1; min-width: 0; } .meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .meta span { color: var(--muted); font-size: 13px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; } .num span { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
-  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin-top: 8px; }
-  .bars div { flex: 1; background: rgba(107,183,196,.35); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; transform-origin: bottom; transform: scaleY(0); transition: transform .7s cubic-bezier(.2,.9,.3,1); }
-  section.in .bars div { transform: scaleY(1); }
-  .bars div.top { background: var(--accent); }
-  .axis { display: flex; gap: 3px; color: var(--muted); font-size: 10.5px; margin-top: 4px; } .axis span { flex: 1; text-align: center; }
-  .hbar { margin: 9px 0; } .hbar .l { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; } .hbar .l span { color: var(--muted); }
-  .hbar .t { height: 9px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; } .hbar .t i { display: block; height: 100%; background: var(--accent); border-radius: 5px; width: 0; transition: width .8s; }
-  .note { color: var(--muted); font-size: 13.5px; margin-top: 10px; }
-  .callout { font-size: 20px; font-weight: 700; margin: 6px 0 2px; }
-  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .facts div { background: rgba(255,255,255,.04); border-radius: 12px; padding: 12px; } .facts b { display: block; font-size: 22px; } .facts span { color: var(--muted); font-size: 12.5px; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { overflow-x: hidden; }
+  #bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--grad); z-index: 50; }
+  .tag { position: fixed; top: 10px; right: 10px; z-index: 50; font-size: 11px; letter-spacing: 1px; background: rgba(0,0,0,.6); color: var(--lime); border: 1px solid rgba(155,201,92,.4); border-radius: 999px; padding: 4px 10px; }
+  .scene { position: relative; height: 200vh; }
+  .stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 56px 22px 40px; overflow: hidden; }
+  .glow::before { content: ""; position: absolute; inset: -20%; z-index: -1; background: radial-gradient(40% 35% at 20% 25%, rgba(50,235,35,.16), transparent 70%), radial-gradient(45% 40% at 85% 80%, rgba(78,90,182,.28), transparent 70%), radial-gradient(60% 50% at 50% 50%, rgba(14,56,73,.35), transparent 70%); }
+  .glow.alt::before { background: radial-gradient(45% 40% at 80% 20%, rgba(78,90,182,.3), transparent 70%), radial-gradient(40% 35% at 15% 85%, rgba(50,235,35,.14), transparent 70%), radial-gradient(60% 50% at 50% 50%, rgba(23,82,54,.3), transparent 70%); }
+  .inner { width: 100%; max-width: 520px; }
+  /* reveal */
+  .r { opacity: 0; transform: translateY(26px) scale(.98); filter: blur(6px); transition: opacity .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1), filter .7s; }
+  .r.on { opacity: 1; transform: none; filter: none; }
+  .r.pop { transform: scale(.6); } .r.pop.on { transform: none; }
+  .r.off { opacity: 0 !important; transform: translateY(-30px) scale(1.05) !important; filter: blur(8px) !important; }
+  .kicker { font-size: 13px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--lime); font-weight: 700; margin-bottom: 12px; }
+  .huge { font-size: clamp(88px, 30vw, 190px); font-weight: 900; line-height: .9; letter-spacing: -6px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .giant { font-size: clamp(64px, 20vw, 130px); font-weight: 900; line-height: .95; letter-spacing: -4px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+  .say { font-size: clamp(22px, 6vw, 32px); font-weight: 800; line-height: 1.15; letter-spacing: -.5px; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 10px; }
+  .hl { color: var(--green); } .hb { color: #8b95ff; }
+  .stack { position: relative; width: 100%; min-height: 220px; } .stack > * { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .cov { background: #16222c center/cover no-repeat; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.45); flex: none; }
+  .cov.xl { width: min(70vw, 300px, 40vh); aspect-ratio: 1/1; border-radius: 14px; box-shadow: 0 20px 60px rgba(50,235,35,.18), 0 10px 40px rgba(0,0,0,.6); }
+  .cov.md { width: 64px; height: 64px; } .cov.sm { width: 46px; height: 46px; border-radius: 6px; } .cov.lg { width: 110px; height: 110px; border-radius: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .chip { background: var(--card); border: 1px solid rgba(155,201,92,.18); border-radius: 12px; padding: 8px 12px; font-size: 14px; text-align: left; }
+  .chip b { display: block; font-size: 18px; color: var(--text); } .chip span { color: var(--muted); font-size: 12px; }
+  .rank { list-style: none; padding: 0; margin: 14px 0 0; width: 100%; text-align: left; }
+  .rank li { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+  .rank .n { width: 28px; font-size: 22px; font-weight: 900; color: var(--green); text-align: center; flex: none; }
+  .rank li.first .n { font-size: 30px; } .rank li.first .cov { width: 84px; height: 84px; }
+  .rank .m { flex: 1; min-width: 0; } .rank .m b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rank .m span { color: var(--muted); font-size: 13px; }
+  .rank .v { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; } .rank .v span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .hb2 { width: 100%; text-align: left; margin: 10px 0; } .hb2 .l { display: flex; justify-content: space-between; font-size: 14.5px; margin-bottom: 5px; } .hb2 .l span { color: var(--muted); }
+  .hb2 .t { height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; } .hb2 .t i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--grad); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .chart { width: 100%; margin-top: 18px; position: relative; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 160px; }
+  .bars button { flex: 1; border: 0; padding: 0; height: 100%; background: none; display: flex; align-items: flex-end; cursor: pointer; }
+  .bars button i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, rgba(79,119,148,.9), rgba(14,56,73,.9)); transform-origin: bottom; transform: scaleY(0); transition: transform .9s cubic-bezier(.2,.8,.2,1), background .2s; }
+  .bars.on button i { transform: scaleY(1); }
+  .bars button.top i { background: linear-gradient(180deg, #32eb23, #175236); }
+  .bars button:hover i, .bars button.sel i { background: linear-gradient(180deg, #9bc95c, #4e5ab6); }
+  .axis { display: flex; gap: 3px; color: var(--muted); font-size: 11px; margin-top: 6px; } .axis span { flex: 1; text-align: center; }
+  .tip { position: absolute; bottom: 175px; left: 0; transform: translateX(-50%); background: #0b141b; border: 1px solid rgba(155,201,92,.35); border-radius: 12px; padding: 9px 11px; font-size: 13px; text-align: left; pointer-events: none; opacity: 0; transition: opacity .15s; display: flex; gap: 9px; align-items: center; min-width: 170px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 5; }
+  .tip.show { opacity: 1; } .tip b { display: block; font-size: 14px; } .tip span { color: var(--muted); display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; text-align: left; }
+  .tile { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .tile b { display: block; font-size: 15px; line-height: 1.2; } .tile span { color: var(--muted); font-size: 12.5px; display: block; }
+  .tile .big { font-size: 26px; font-weight: 900; color: var(--green); line-height: 1; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; margin-top: 12px; text-align: left; }
+  .fact { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; min-height: 78px; }
+  .fact b { display: block; font-size: 20px; font-weight: 900; line-height: 1.1; } .fact .w { font-size: 15px; } .fact span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .seasons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; }
+  .season { border-radius: 16px; padding: 12px; text-align: left; background: var(--card); border: 1px solid rgba(255,255,255,.07); }
+  .season .cov { width: 100%; aspect-ratio: 1/1; height: auto; margin: 6px 0 8px; } .season b { display: block; } .season span { color: var(--muted); font-size: 12.5px; }
+  .pair { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; } .pair .plus { font-size: 34px; font-weight: 900; color: var(--green); }
+  .seq { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; } .seq .cov { width: 66px; height: 66px; }
+  .seq .cov.r { transition-duration: .5s; }
+  .persona { font-size: clamp(36px, 11vw, 60px); font-weight: 900; line-height: 1; letter-spacing: -1.5px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .trait { width: 100%; text-align: left; background: var(--card); border-left: 3px solid var(--green); border-radius: 10px; padding: 10px 12px; margin-top: 9px; } .trait b { display: block; } .trait span { color: var(--muted); font-size: 13.5px; }
+  .card { width: 100%; max-width: 420px; border-radius: 22px; padding: 20px 18px; text-align: left; background: linear-gradient(160deg, #175236 0%, #0e3849 45%, #2c3c69 100%); box-shadow: 0 25px 70px rgba(0,0,0,.6); border: 1px solid rgba(155,201,92,.25); }
+  .card h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--lime); }
+  .card .yr { font-size: 44px; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+  .card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; font-size: 13.5px; }
+  .card ol { margin: 4px 0 0; padding-left: 18px; } .card li { margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .k { color: var(--lime); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; }
+  .card .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; } .card .nums b { display: block; font-size: 20px; } .card .nums span { font-size: 11.5px; color: #c9d6dc; }
+  .card .top { display: flex; gap: 12px; align-items: center; margin-top: 12px; } .card .top .cov { width: 74px; height: 74px; }
+  .hint { position: absolute; bottom: 26px; left: 0; right: 0; color: var(--muted); font-size: 13px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(6px); } }
+  .end { padding: 30px 20px 80px; text-align: center; color: var(--muted); font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { .r { transition: none; filter: none; } }
 </style>
 </head>
 <body>
-<main id="app"><div class="test">TEST RECAP · made-up plays, not your real listening</div></main>
+<div id="bar"></div><div class="tag">TEST DATA</div>
+<main id="app"></main>
 <script>
-const S = {"hours":431,"minutes":25866,"albumPlays":360,"songPlays":510,"topAlbums":[["pink-floyd-delicate-sound-of-thunder",27,52.3],["gary-moore-still-got-the-blues",26,25.3],["michael-jackson-invincible",24,34.4],["sade-the-best-of-sade",24,32.4],["nirvana-in-utero",20,25.1]],"leastAlbums":[["creed-human-clay",0,0.0],["deep-purple-30-very-best-of",0,0.0],["aerosmith-devil-s-got-a-new-disguise",0,0.3],["muse-origin-of-symmetry",1,1.3],["sting-brand-new-day",1,1.4]],"topSongs":[["Push Up on Me","Rihanna","rihanna-good-girl-gone-bad-reloaded",9],["Life in the Fast Lane","Eagles","eagles-hotel-california",8],["Unbreakable","Michael Jackson","michael-jackson-invincible",8],["Learning to Fly","Pink Floyd","pink-floyd-delicate-sound-of-thunder",8],["Oh Pretty Woman","Gary Moore","gary-moore-still-got-the-blues",7]],"topArtists":[["Pink Floyd",65.3],["Nirvana",39.1],["Michael Jackson",34.4],["Sade",32.4],["Daft Punk",31.3]],"genres":[["Pop",74.9],["Alt, Grunge & Punk",72.9],["Prog & Psych",65.3],["Classic Rock",56.1],["Hard Rock & Metal",47.2],["Electronic",37.4],["R&B, Soul & Funk",32.4],["Scores & Jazz",24.5],["Indie & Modern Rock",20.6]],"hoursChart":[3.1,3.5,0.0,0.0,0.0,0.1,3.9,5.0,14.4,10.7,7.1,8.8,10.9,23.1,22.5,22.0,30.5,38.1,41.4,47.7,50.9,35.5,33.3,18.4],"weekChart":[34.9,38.6,54.8,61.8,90.0,83.7,67.3],"monthChart":[51.8,25.7,34.4,22.6,31.5,14.3,42.9,48.1,29.4,32.9,31.6,66.0],"bestDay":["Sunday 10 January",6.5],"daysListened":258,"streak":17,"decades":[["1970s",29.8],["1980s",78.0],["1990s",117.4],["2000s",146.3],["2010s",37.5],["2020s",22.1]],"first":["scorpions-scorpions-1998-compilation","1 Jan, 17:36"],"nightPct":14,"weekendPct":56,"onRepeat":["Spies","Coldplay",3,"1 March"],"cd":{"pink-floyd-delicate-sound-of-thunder":["Pink Floyd","Delicate Sound Of Thunder","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/93/74/62/937462d8-57c4-abbc-0f12-6f2a73ac1da9/886445613889.jpg/100x100bb.jpg"],"black-sabbath-13":["Black Sabbath","13","https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/53/11/98/5311983e-e33c-2955-a30e-e9050a0cd628/00602537387250.rgb.jpg/100x100bb.jpg"],"scorpions-scorpions-1998-compilation":["Scorpions","Scorpions (1998 compilation)",""],"sting-brand-new-day":["Sting","Brand New Day","https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/eb/29/4c/eb294c36-1f54-fade-0de3-463ff57ea09a/16UMGIM59578.rgb.jpg/100x100bb.jpg"],"ac-dc-iron-man-2":["AC/DC","Iron Man 2","https://is1-ssl.mzstatic.com/image/thumb/Features125/v4/bb/a2/f0/bba2f0d7-4d9e-c617-d49e-3ae02fd5d440/dj.xbkfgllk.jpg/100x100bb.jpg"],"eagles-hotel-california":["Eagles","Hotel California","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/88/16/2c/88162c3d-46db-8321-61f3-3a47404cfe76/075596050920.jpg/100x100bb.jpg"],"gary-moore-still-got-the-blues":["Gary Moore","Still Got The Blues","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/a2/ab/06/a2ab060c-86aa-3fe9-319f-d03dbf66095d/00077778616757.rgb.jpg/100x100bb.jpg"],"evanescence-fallen":["Evanescence","Fallen","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/10/4c/21/104c21e6-9ef0-4d3a-d1bd-d47167f121e5/00601501406300.rgb.jpg/100x100bb.jpg"],"muse-origin-of-symmetry":["Muse","Origin Of Symmetry","https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/0c/c8/0b/0cc80b73-aa09-492d-4fcc-984cab29acfa/825646096909.jpg/100x100bb.jpg"],"bruno-mars-doo-wops-hooligans":["Bruno Mars","Doo-Wops & Hooligans","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/25/6d/95/256d95ea-c58c-074d-b6f1-18f5cb4e6b96/075679956293.jpg/100x100bb.jpg"],"daft-punk-musique-vol-1-1993-2005":["Daft Punk","Musique Vol. 1 1993-2005","https://is1-ssl.mzstatic.com/image/thumb/Features114/v4/ba/04/2e/ba042ef2-6682-3ad0-7070-2eaad226477b/dj.frtlfdqh.jpg/100x100bb.jpg"],"michael-jackson-invincible":["Michael Jackson","Invincible","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/dc/02/ef/dc02eff2-027c-a468-7d7b-aa9404e74f1a/mzi.mgytcnob.jpg/100x100bb.jpg"],"creed-human-clay":["Creed","Human Clay","https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/50/fc/b5/50fcb509-7a4b-020b-0ccf-9ecfb3e6accb/14CMGIM00782.rgb.jpg/100x100bb.jpg"],"limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water":["Limp Bizkit","Chocolate Starfish And The Hot Dog Flavored Water","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b8/5c/12/b85c124b-2da7-802a-4447-dfa1e50147b6/15UMGIM64609.rgb.jpg/100x100bb.jpg"],"green-day-american-idiot":["Green Day","American Idiot","https://upload.wikimedia.org/wikipedia/en/e/ed/Green_Day_-_American_Idiot_album_cover.png"],"deep-purple-30-very-best-of":["Deep Purple","30: Very Best Of","https://upload.wikimedia.org/wikipedia/en/1/1e/30deeppurple.jpg"],"pink-floyd-atom-heart-mother":["Pink Floyd","Atom Heart Mother","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/39/76/93/397693c0-2030-cae1-5124-678d304ce705/886445635836.jpg/100x100bb.jpg"],"queen-greatest-hits":["Queen","Greatest Hits","https://upload.wikimedia.org/wikipedia/en/0/02/Queen_Greatest_Hits.png"],"louis-armstrong-at-his-very-best":["Louis Armstrong","At His Very Best",""],"britney-spears-baby-one-more-time-single":["Britney Spears","...Baby One More Time (single)","https://upload.wikimedia.org/wikipedia/en/e/ec/...Baby_One_More_Time_Single.png"],"sade-the-best-of-sade":["Sade","The Best Of Sade","https://upload.wikimedia.org/wikipedia/en/6/6f/Sade_-_The_Best_of_Sade.png"],"red-hot-chili-peppers-by-the-way":["Red Hot Chili Peppers","By The Way","https://upload.wikimedia.org/wikipedia/en/2/23/Rhcp9.jpg"],"dire-straits-brothers-in-arms":["Dire Straits","Brothers In Arms","https://upload.wikimedia.org/wikipedia/en/6/67/DS_Brothers_in_Arms.jpg"],"britney-spears-oops-i-did-it-again":["Britney Spears","Oops!... I Did It Again","https://upload.wikimedia.org/wikipedia/en/2/24/Britney_Spears_-_Oops%21..._I_Did_It_Again.png"],"aerosmith-devil-s-got-a-new-disguise":["Aerosmith","Devil's Got A New Disguise","https://upload.wikimedia.org/wikipedia/en/c/c7/Devil%27s_Got_a_New_Disguise_The_Very_Best_of_Aerosmith.jpg"],"rihanna-good-girl-gone-bad-reloaded":["Rihanna","Good Girl Gone Bad: Reloaded","https://upload.wikimedia.org/wikipedia/en/f/f7/Good_Girl_Gone_Bad.png"],"gorillaz-demon-days":["Gorillaz","Demon Days","https://upload.wikimedia.org/wikipedia/en/d/df/Gorillaz_Demon_Days.PNG"],"nirvana-nevermind":["Nirvana","Nevermind","https://upload.wikimedia.org/wikipedia/en/b/b7/NirvanaNevermindalbumcover.jpg"],"savatage-dead-winter-dead":["Savatage","Dead Winter Dead","https://upload.wikimedia.org/wikipedia/en/3/3f/DeadWinterDead.jpg"],"red-hot-chili-peppers-unlimited-love":["Red Hot Chili Peppers","Unlimited Love","https://upload.wikimedia.org/wikipedia/en/1/1f/Red_Hot_Chili_Peppers_-_Unlimited_Love.png"],"pink-floyd-the-wall":["Pink Floyd","The Wall","https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/The_Wall_Cover.svg/330px-The_Wall_Cover.svg.png"],"black-sabbath-paranoid":["Black Sabbath","Paranoid","https://upload.wikimedia.org/wikipedia/en/6/64/Black_Sabbath_-_Paranoid.jpg"],"nirvana-mtv-unplugged-in-new-york":["Nirvana","MTV Unplugged In New York","https://upload.wikimedia.org/wikipedia/en/5/54/Nirvana_mtv_unplugged_in_new_york.png"],"coldplay-parachutes":["Coldplay","Parachutes","https://upload.wikimedia.org/wikipedia/en/f/fd/Coldplay_-_Parachutes.png"],"nirvana-in-utero":["Nirvana","In Utero","https://upload.wikimedia.org/wikipedia/en/e/e5/In_Utero_%28Nirvana%29_album_cover.jpg"],"metallica-master-of-puppets":["Metallica","Master Of Puppets","https://upload.wikimedia.org/wikipedia/en/b/b2/Metallica_-_Master_of_Puppets_cover.jpg"],"daft-punk-random-access-memories":["Daft Punk","Random Access Memories","https://upload.wikimedia.org/wikipedia/en/2/26/Daft_Punk_-_Random_Access_Memories.png"],"radiohead-kid-a":["Radiohead","Kid A","https://upload.wikimedia.org/wikipedia/en/0/02/Radioheadkida.png"],"radiohead-in-rainbows":["Radiohead","In Rainbows","https://upload.wikimedia.org/wikipedia/en/1/14/Inrainbowscover.png"],"shania-twain-come-on-over":["Shania Twain","Come On Over","https://upload.wikimedia.org/wikipedia/en/0/0b/ShaniaTwainComeOnOver.png"]}};
-const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstChild; };
+const S = {"minutes":24283,"hours":405,"albumPlays":359,"songPlays":618,"daysListened":323,"played":40,"collection":40,"topAlbums":[["nirvana-in-utero",22,28.3,38],["shania-twain-come-on-over",22,23.9,27],["metallica-master-of-puppets",22,22.5,22],["creed-human-clay",18,21.5,36],["nirvana-mtv-unplugged-in-new-york",20,20.6,41]],"topSongs":[["britney-spears-baby-one-more-time-single",0,14],["muse-origin-of-symmetry",2,11],["britney-spears-baby-one-more-time-single",2,11],["creed-human-clay",1,10],["nirvana-in-utero",0,10]],"uniqueSongs":282,"topArtists":[["Nirvana",51.9],["Pink Floyd",34.6],["Shania Twain",23.9],["Metallica",22.5],["Creed",21.5]],"artists":31,"leastAlbums":[["rihanna-good-girl-gone-bad-reloaded",1,1.3],["black-sabbath-paranoid",2,1.4],["radiohead-in-rainbows",2,1.4],["red-hot-chili-peppers-unlimited-love",1,1.5],["bruno-mars-doo-wops-hooligans",2,2.0]],"aoy":{"id":"nirvana-in-utero","first":"16 January","bestMonth":10,"topTrack":0,"days":37,"pct":7.0},"topTrackPerAlbum":[["nirvana-in-utero",0,10],["shania-twain-come-on-over",1,7],["metallica-master-of-puppets",4,7],["creed-human-clay",1,10],["nirvana-mtv-unplugged-in-new-york",2,7],["muse-origin-of-symmetry",2,11],["sade-the-best-of-sade",2,6],["pink-floyd-delicate-sound-of-thunder",1,2]],"deepCuts":[["metallica-master-of-puppets",4,7],["nirvana-mtv-unplugged-in-new-york",9,5],["gary-moore-still-got-the-blues",10,4],["creed-human-clay",9,4],["creed-human-clay",7,4]],"genres":[["Hard Rock & Metal",88.6],["Alt, Grunge & Punk",87.2],["Pop",52.4],["Classic Rock",41.8],["Indie & Modern Rock",38.6],["Prog & Psych",34.6],["Electronic",25.3],["R&B, Soul & Funk",19.6],["Scores & Jazz",16.6]],"hoursChart":[[18.2,38,"sade-the-best-of-sade"],[6.5,9,"aerosmith-devil-s-got-a-new-disguise"],[3.0,7,"pink-floyd-delicate-sound-of-thunder"],[0.9,2,"muse-origin-of-symmetry"],[0.0,0,""],[1.2,2,"nirvana-in-utero"],[1.0,4,"pink-floyd-atom-heart-mother"],[7.0,16,"louis-armstrong-at-his-very-best"],[10.2,29,"muse-origin-of-symmetry"],[8.9,30,"gary-moore-still-got-the-blues"],[13.5,29,"sade-the-best-of-sade"],[10.3,23,"creed-human-clay"],[10.0,28,"britney-spears-oops-i-did-it-again"],[17.2,41,"pink-floyd-delicate-sound-of-thunder"],[12.7,27,"nirvana-in-utero"],[18.5,54,"nirvana-in-utero"],[26.1,39,"louis-armstrong-at-his-very-best"],[27.1,85,"nirvana-in-utero"],[32.8,90,"shania-twain-come-on-over"],[38.1,89,"pink-floyd-delicate-sound-of-thunder"],[33.7,89,"pink-floyd-delicate-sound-of-thunder"],[49.3,103,"metallica-master-of-puppets"],[33.3,84,"pink-floyd-the-wall"],[25.0,59,"dire-straits-brothers-in-arms"]],"weekChart":[[43.5,112,"coldplay-parachutes"],[42.6,111,"muse-origin-of-symmetry"],[42.0,109,"shania-twain-come-on-over"],[42.4,102,"sade-the-best-of-sade"],[64.9,180,"nirvana-in-utero"],[98.0,204,"pink-floyd-delicate-sound-of-thunder"],[71.5,159,"nirvana-in-utero"]],"monthChart":[[33.0,94,"nirvana-in-utero"],[26.0,70,"nirvana-mtv-unplugged-in-new-york"],[28.1,73,"metallica-master-of-puppets"],[24.4,58,"louis-armstrong-at-his-very-best"],[36.9,98,"nirvana-in-utero"],[18.8,55,"pink-floyd-delicate-sound-of-thunder"],[51.5,99,"shania-twain-come-on-over"],[38.5,93,"louis-armstrong-at-his-very-best"],[33.8,68,"creed-human-clay"],[48.2,111,"muse-origin-of-symmetry"],[21.8,56,"shania-twain-come-on-over"],[43.8,102,"scorpions-scorpions-1998-compilation"]],"bestDay":["Saturday 17 July",7.0],"streak":[35,"1 Oct","4 Nov"],"longestBreak":[3,"6 Nov","10 Nov"],"longestSession":{"hours":5.2,"date":"Friday 24 December","start":"21:10","end":"02:23","cds":["pink-floyd-atom-heart-mother","scorpions-scorpions-1998-compilation","dire-straits-brothers-in-arms","pink-floyd-delicate-sound-of-thunder"]},"sessions":354,"avgSession":71,"decades":[["1970s",20.5],["1980s",58.6],["1990s",174.1],["2000s",127.6],["2010s",22.5],["2020s",1.5]],"listenYear":1998,"listenAge":29,"oldest":["pink-floyd-atom-heart-mother",1970],"newest":["red-hot-chili-peppers-unlimited-love",2022],"first":["shania-twain-come-on-over",null,"1 Jan, 09:09"],"last":["louis-armstrong-at-his-very-best",null,"31 Dec, 23:44"],"nightPct":21,"weekendPct":58,"earliest":["louis-armstrong-at-his-very-best","05:29","17 Jun"],"latest":["muse-origin-of-symmetry","03:14","10 Jul"],"onRepeat":["britney-spears-oops-i-did-it-again",3,3,"2 January"],"obsession":["britney-spears-baby-one-more-time-single",3,"27 Mar"],"bestWeek":["6 Dec",15.9],"fullPct":88,"comeback":["black-sabbath-13",150,"31 Jan","30 Jun",2.9],"pairs":[["louis-armstrong-at-his-very-best","metallica-master-of-puppets",5],["creed-human-clay","nirvana-mtv-unplugged-in-new-york",5],["metallica-master-of-puppets","muse-origin-of-symmetry",4]],"seasons":[["Winter","nirvana-in-utero",102.9,"Alt, Grunge & Punk"],["Spring","nirvana-in-utero",89.4,"Alt, Grunge & Punk"],["Summer","sade-the-best-of-sade",108.7,"R&B, Soul & Funk"],["Autumn","creed-human-clay",103.7,"Alt, Grunge & Punk"]],"top5share":29,"traits":[["The Explorer","You spread your time across 40 different CDs."],["Album Purist","88% of your time was full albums, front to back."],["Night Owl","21% after 10pm."],["Weekend Binger","58% of your listening was Friday to Sunday."]],"cd":{"pink-floyd-delicate-sound-of-thunder":["Pink Floyd","Delicate Sound Of Thunder",1988,"Prog & Psych",["Shine On You Crazy Diamond","Learning to Fly","Yet Another Movie","Round and Around","Sorrow","The Dogs of War","On the Turning Away","One of These Days","Time","Wish You Were Here","Us and Them","Money","Another Brick in the Wall (Part 2)","Comfortably Numb","Run Like Hell"]],"black-sabbath-13":["Black Sabbath","13",2013,"Hard Rock & Metal",["End of the Beginning","God Is Dead?","Loner","Zeitgeist","Age of Reason","Live Forever","Damaged Soul","Dear Father"]],"scorpions-scorpions-1998-compilation":["Scorpions","Scorpions (1998 compilation)",1998,"Hard Rock & Metal",["Hit Between the Eyes","Alien Nation","Lust or Love","Wind of Change","In Trance (live)","Nightmare Avenue","White Dove (live)","Tease Me Please Me","When the Smoke Is Going Down (live)","Unholy Alliance","Hate to Be Nice","Woman","Ship of Fools","Kicks After Six","Under the Same Sun","Send Me an Angel","Is There Anybody There? (live)","Rhythm of Love (live)"]],"sting-brand-new-day":["Sting","Brand New Day",1999,"Classic Rock",["A Thousand Years","Desert Rose","Big Lie Small World","After the Rain Has Fallen","Perfect Love… Gone Wrong","Tomorrow We’ll See","Prelude to the End of the Game","Fill Her Up","Ghost Story","Brand New Day"]],"ac-dc-iron-man-2":["AC/DC","Iron Man 2",2010,"Hard Rock & Metal",["Shoot to Thrill","Rock ’n’ Roll Damnation","Guns for Hire","Cold Hearted Man","Back in Black","Thunderstruck","If You Want Blood (You’ve Got It)","Evil Walks","T.N.T.","Hell Ain’t a Bad Place to Be","Have a Drink on Me","The Razors Edge","Let There Be Rock","War Machine","Highway to Hell"]],"eagles-hotel-california":["Eagles","Hotel California",1976,"Classic Rock",["Hotel California","New Kid in Town","Life in the Fast Lane","Wasted Time","Wasted Time (reprise)","Victim of Love","Pretty Maids All in a Row","Try and Love Again","The Last Resort"]],"gary-moore-still-got-the-blues":["Gary Moore","Still Got The Blues",1990,"Classic Rock",["Moving On","Oh Pretty Woman","Walking by Myself","Still Got the Blues","Texas Strut","Too Tired","King of the Blues","As the Years Go Passing By","Midnight Blues","That Kind of Woman","All Your Love","Stop Messin' Around"]],"evanescence-fallen":["Evanescence","Fallen",2003,"Hard Rock & Metal",["Going Under","Bring Me to Life","Everybody’s Fool","My Immortal","Haunted","Tourniquet","Imaginary","Taking Over Me","Hello","My Last Breath","Whisper"]],"muse-origin-of-symmetry":["Muse","Origin Of Symmetry",2001,"Indie & Modern Rock",["New Born","Bliss","Space Dementia","Hyper Music","Plug In Baby","Citizen Erased","Micro Cuts","Screenager","Darkshines","Feeling Good","Megalomania"]],"bruno-mars-doo-wops-hooligans":["Bruno Mars","Doo-Wops & Hooligans",2010,"Pop",["Grenade","Just the Way You Are","Our First Time","Runaway Baby","The Lazy Song","Marry You","Talking to the Moon","Liquor Store Blues","Count on Me","The Other Side","Somewhere in Brooklyn","Talking to the Moon (acoustic piano version)"]],"daft-punk-musique-vol-1-1993-2005":["Daft Punk","Musique Vol. 1 1993-2005",2006,"Electronic",["Musique","Da Funk","Around the World","Revolution 909","Alive","Rollin’ & Scratchin’","One More Time","Harder, Better, Faster, Stronger","Something About Us","Robot Rock","Technologic","Human After All","Mothership Reconnection (Daft Punk remix)","Chord Memory (Daft Punk remix)","Forget About the World (Daft Punk remix)"]],"michael-jackson-invincible":["Michael Jackson","Invincible",2001,"Pop",["Unbreakable","Heartbreaker","Invincible","Break of Dawn","Heaven Can Wait","You Rock My World","Butterflies","Speechless","2000 Watts","You Are My Life","Privacy","Don’t Walk Away","Cry","The Lost Children","Whatever Happens","Threatened"]],"creed-human-clay":["Creed","Human Clay",1999,"Alt, Grunge & Punk",["Are You Ready?","What If","Beautiful","Say I","Wrong Way","Faceless Man","Never Die","With Arms Wide Open","Higher","Wash Away Those Years","Inside Us All","Young Grow Old"]],"limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water":["Limp Bizkit","Chocolate Starfish And The Hot Dog Flavored Water",2000,"Hard Rock & Metal",["Intro","Hot Dog","My Generation","Full Nelson","My Way","Rollin’ (Air Raid Vehicle)","Livin’ It Up","The One","Getcha Groove On","Take a Look Around","It’ll Be OK","Boiler","Hold On","Rollin’ (Urban Assault Vehicle)","Outro"]],"green-day-american-idiot":["Green Day","American Idiot",2004,"Alt, Grunge & Punk",["American Idiot","Jesus of Suburbia","Holiday","Boulevard of Broken Dreams","Are We the Waiting","St. Jimmy","Give Me Novacaine","She’s a Rebel","Extraordinary Girl","Letterbomb","Wake Me Up When September Ends","Homecoming","Whatsername"]],"deep-purple-30-very-best-of":["Deep Purple","30: Very Best Of",1998,"Hard Rock & Metal",["Hush","Black Night","Speed King","Child in Time","Strange Kind of Woman","Fireball","Demon’s Eye","Smoke on the Water","Highway Star","When a Blind Man Cries","Never Before","Woman From Tokyo","Burn","Stormbringer","You Keep on Moving","Perfect Strangers","Ted the Mechanic","Any Fule Kno That"]],"pink-floyd-atom-heart-mother":["Pink Floyd","Atom Heart Mother",1970,"Prog & Psych",["Atom Heart Mother","If","Summer ’68","Fat Old Sun","Alan’s Psychedelic Breakfast"]],"queen-greatest-hits":["Queen","Greatest Hits",1981,"Classic Rock",["Bohemian Rhapsody","Another One Bites the Dust","Killer Queen","Fat Bottomed Girls","Bicycle Race","You’re My Best Friend","Don’t Stop Me Now","Save Me","Crazy Little Thing Called Love","Somebody to Love","Now I’m Here","Good Old-Fashioned Lover Boy","Play the Game","Flash","Seven Seas of Rhye","We Will Rock You","We Are the Champions"]],"louis-armstrong-at-his-very-best":["Louis Armstrong","At His Very Best",2003,"Scores & Jazz",["What a Wonderful World","I’m in the Mood for Love","Summertime","Jeepers Creepers","Have You Met Miss Jones","Dream a Little Dream","Let’s Do It (Let’s Fall in Love)","Gone Fishin’","That Old Feeling","C’est si bon (live)","When the Saints Go Marching In","Blueberry Hill","Gee, Baby, Ain’t I Good to You?","You Go to My Head","When Your Lover Has Gone","Stompin’ at the Savoy","Tenderly","When You’re Smiling","Baby, It’s Cold Outside (live)","We Have All the Time in the World","Makin’ Whoopee","Let’s Call the Whole Thing Off","Hello Dolly","Stormy Weather","Just One of Those Things","Willow Weep for Me","Pretty Little Missy","Top Hat, White Tie & Tails","Do Nothin’ Till You Hear From Me","East of the Sun (and West of the Moon)","Body and Soul","Ain’t Misbehavin’","Sweet Lorraine","Swing Low, Sweet Chariot","You Can’t Lose a Broken Heart","Little Girl Blue","Don’t Get Around Much Anymore","Nobody Knows the Trouble I’ve Seen"]],"britney-spears-baby-one-more-time-single":["Britney Spears","...Baby One More Time (single)",1998,"Pop",["…Baby One More Time","…Baby One More Time (Sharp Platinum vocal remix)","…Baby One More Time (Davidson Ospina club mix)"]],"sade-the-best-of-sade":["Sade","The Best Of Sade",1994,"R&B, Soul & Funk",["Your Love Is King","Hang on to Your Love","Smooth Operator","Jezebel","The Sweetest Taboo","Is It a Crime","Never as Good as the First Time","Love Is Stronger Than Pride","Paradise","Nothing Can Come Between Us","No Ordinary Love","Like a Tattoo","Kiss of Life","Please Send Me Someone to Love","Cherish the Day","Pearls"]],"red-hot-chili-peppers-by-the-way":["Red Hot Chili Peppers","By The Way",2002,"Alt, Grunge & Punk",["By the Way","Universally Speaking","This Is the Place","Dosed","Don’t Forget Me","The Zephyr Song","Can’t Stop","I Could Die for You","Midnight","Throw Away Your Television","Cabron","Tear","On Mercury","Minor Thing","Warm Tape","Venice Queen"]],"dire-straits-brothers-in-arms":["Dire Straits","Brothers In Arms",1985,"Classic Rock",["So Far Away","Money for Nothing","Walk of Life","Your Latest Trick","Why Worry","Ride Across the River","The Man’s Too Strong","One World","Brothers in Arms"]],"britney-spears-oops-i-did-it-again":["Britney Spears","Oops!... I Did It Again",2000,"Pop",["Oops!…I Did It Again","Stronger","Don’t Go Knockin’ on My Door","(I Can’t Get No) Satisfaction","Don’t Let Me Be the Last to Know","What U See (Is What U Get)","Lucky","One Kiss From You","Where Are You Now","Can’t Make You Love Me","When Your Eyes Say It","Girl in the Mirror","You Got It All","Dear Diary"]],"aerosmith-devil-s-got-a-new-disguise":["Aerosmith","Devil's Got A New Disguise",2006,"Hard Rock & Metal",["Dude (Looks Like a Lady)","Love in an Elevator","Livin’ on the Edge","Walk This Way","Cryin’","Jaded","Crazy","Angel","Janie’s Got a Gun","Amazing","The Other Side","Dream On","Sweet Emotion","Falling in Love (Is Hard on the Knees)","Pink","I Don’t Want to Miss a Thing","Sedona Sunrise","Devil’s Got a New Disguise"]],"rihanna-good-girl-gone-bad-reloaded":["Rihanna","Good Girl Gone Bad: Reloaded",2008,"Pop",["Umbrella","Push Up on Me","Don't Stop the Music","Breakin' Dishes","Shut Up and Drive","Hate That I Love You","Say It","Sell Me Candy","Lemme Get That","Rehab","Question Existing","Good Girl Gone Bad","Disturbia","Take a Bow","If I Never See Your Face Again"]],"gorillaz-demon-days":["Gorillaz","Demon Days",2005,"Electronic",["Intro","Last Living Souls","Kids With Guns","O Green World","Dirty Harry","Feel Good Inc.","El mañana","Every Planet We Reach Is Dead","November Has Come","All Alone","White Light","Dare","Fire Coming Out of the Monkey’s Head","Don’t Get Lost in Heaven","Demon Days"]],"nirvana-nevermind":["Nirvana","Nevermind",1991,"Alt, Grunge & Punk",["Smells Like Teen Spirit","In Bloom","Come as You Are","Breed","Lithium","Polly","Territorial Pissings","Drain You","Lounge Act","Stay Away","On a Plain","Something in the Way"]],"savatage-dead-winter-dead":["Savatage","Dead Winter Dead",1995,"Hard Rock & Metal",["Overture","Sarajevo","This Is the Time (1990)","I Am","Starlight","Doesn't Matter Anyway","This Isn't What We Meant","Mozart and Madness","Memory","Dead Winter Dead","One Child","Christmas Eve (Sarajevo 12/24)","Not What You See","Miles Away / Follow Me (acoustic)","When the Crowds Are Gone (acoustic)"]],"red-hot-chili-peppers-unlimited-love":["Red Hot Chili Peppers","Unlimited Love",2022,"Alt, Grunge & Punk",["Black Summer","Here Ever After","Aquatic Mouth Dance","Not the One","Poster Child","The Great Apes","It’s Only Natural","She’s a Lover","These Are the Ways","Whatchu Thinkin’","Bastards of Light","White Braids & Pillow Chair","One Way Traffic","Veronica","Let ’Em Cry","The Heavy Wing","Tangelo"]],"pink-floyd-the-wall":["Pink Floyd","The Wall",1979,"Prog & Psych",["In the Flesh?","The Thin Ice","Another Brick in the Wall (Part I)","The Happiest Days of Our Lives","Another Brick in the Wall (Part II)","Mother","Goodbye Blue Sky","Empty Spaces","Young Lust","One of My Turns","Don't Leave Me Now","Another Brick in the Wall (Part III)","Goodbye Cruel World","Hey You","Is There Anybody Out There?","Nobody Home","Vera","Bring the Boys Back Home","Comfortably Numb","The Show Must Go On","In the Flesh","Run Like Hell","Waiting for the Worms","Stop","The Trial","Outside the Wall"]],"black-sabbath-paranoid":["Black Sabbath","Paranoid",1970,"Hard Rock & Metal",["War Pigs","Paranoid","Planet Caravan","Iron Man","Electric Funeral","Hand of Doom","Rat Salad","Fairies Wear Boots"]],"nirvana-mtv-unplugged-in-new-york":["Nirvana","MTV Unplugged In New York",1994,"Alt, Grunge & Punk",["About a Girl","Come as You Are","Jesus Doesn’t Want Me for a Sunbeam","The Man Who Sold the World","Pennyroyal Tea","Dumb","Polly","On a Plain","Something in the Way","Plateau","Oh Me","Lake of Fire","All Apologies","Where Did You Sleep Last Night?"]],"coldplay-parachutes":["Coldplay","Parachutes",2000,"Indie & Modern Rock",["Don’t Panic","Shiver","Spies","Sparks","Yellow","Trouble","Parachutes","High Speed","We Never Change","Everything’s Not Lost / Life Is for Living"]],"nirvana-in-utero":["Nirvana","In Utero",1993,"Alt, Grunge & Punk",["Serve the Servants","Scentless Apprentice","Heart-Shaped Box","Rape Me","Frances Farmer Will Have Her Revenge on Seattle","Dumb","Very Ape","Milk It","Pennyroyal Tea","Radio Friendly Unit Shifter","Tourette’s","All Apologies","Gallons of Rubbing Alcohol Flow Through the Strip"]],"metallica-master-of-puppets":["Metallica","Master Of Puppets",1986,"Hard Rock & Metal",["Battery","Master of Puppets","The Thing That Should Not Be","Welcome Home (Sanitarium)","Disposable Heroes","Leper Messiah","Orion","Damage, Inc."]],"daft-punk-random-access-memories":["Daft Punk","Random Access Memories",2013,"Electronic",["Give Life Back to Music","The Game of Love","Giorgio by Moroder","Within","Instant Crush","Lose Yourself to Dance","Touch","Get Lucky","Beyond","Motherboard","Fragments of Time","Doin’ It Right","Contact"]],"radiohead-kid-a":["Radiohead","Kid A",2000,"Indie & Modern Rock",["Everything in Its Right Place","Kid A","The National Anthem","How to Disappear Completely","Treefingers","Optimistic","In Limbo","Idioteque","Morning Bell","Motion Picture Soundtrack"]],"radiohead-in-rainbows":["Radiohead","In Rainbows",2007,"Indie & Modern Rock",["15 Step","Bodysnatchers","Nude","Weird Fishes/Arpeggi","All I Need","Faust Arp","Reckoner","House of Cards","Jigsaw Falling Into Place","Videotape"]],"shania-twain-come-on-over":["Shania Twain","Come On Over",1997,"Pop",["Man! I Feel Like a Woman!","I’m Holdin’ On to Love (to Save My Life)","Love Gets Me Every Time","Don’t Be Stupid (You Know I Love You)","From This Moment On","Come On Over","When","Whatever You Do! Don’t!","If You Wanna Touch Her, Ask!","You’re Still the One","Honey, I’m Home","That Don’t Impress Me Much","Black Eyes, Blue Tears","I Won’t Leave You Lonely","Rock This Country!","You’ve Got a Way"]]}};
+const ML = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const WD = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const hrs = (h) => h >= 10 ? Math.round(h) + "h" : h + "h";
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const hrs = (h) => (h >= 10 ? Math.round(h) : h) + "h";
 let COV = {};
-function cov(id) { const u = COV[id] || (S.cd[id] && S.cd[id][2]) || ""; return u ? ' style="background-image:url(\'' + u.replace(/'/g, "%27") + '\')"' : ""; }
-function name(id) { return S.cd[id]; }
-function bars(vals, labels, every) {
-  const mx = Math.max(...vals), top = vals.indexOf(mx);
-  return '<div class="bars">' + vals.map((v, i) => '<div class="' + (i === top ? "top" : "") + '" style="height:' + Math.max(2, v / mx * 100) + '%;transition-delay:' + (i * 25) + 'ms" title="' + v + 'h"></div>').join("") + "</div>" +
-    '<div class="axis">' + labels.map((l, i) => "<span>" + (i % (every || 1) === 0 ? l : "") + "</span>").join("") + "</div>";
+const al = (id) => S.cd[id] || ["", "", 0, "", []];
+const song = (id, t) => (al(id)[4] || [])[t] || "";
+function cv(id, cls) { const u = COV[id]; return '<div class="cov ' + (cls || "") + '"' + (u ? ' style="background-image:url(\'' + u.replace(/'/g, "%27") + '\')"' : "") + "></div>"; }
+const R = (at, html, extra) => '<div class="r ' + (extra || "") + '" data-at="' + at + '">' + html + "</div>";
+function scene(h, html, alt) { return '<section class="scene" style="height:' + h + 'vh"><div class="stage glow' + (alt ? " alt" : "") + '"><div class="inner">' + html + "</div></div></section>"; }
+function hbars(list, at) { const mx = list[0][1]; return list.map(([k, v], i) => R(at + i * 0.06, '<div class="hb2"><div class="l">' + esc(k) + "<span>" + hrs(v) + '</span></div><div class="t"><i data-w="' + (v / mx * 100).toFixed(1) + '%"></i></div></div>')).join(""); }
+function chart(key, data, labels, every, labelFull) {
+  const mx = Math.max(...data.map((d) => d[0])), top = data.findIndex((d) => d[0] === mx);
+  return '<div class="chart" data-chart="' + key + '"><div class="tip"></div><div class="bars">' + data.map((d, i) =>
+    '<button type="button" class="' + (i === top ? "top" : "") + '" data-i="' + i + '" aria-label="' + esc(labelFull(i)) + '"><i style="height:' + Math.max(1.5, d[0] / mx * 100) + '%;transition-delay:' + (i * 30) + 'ms"></i></button>').join("") +
+    '</div><div class="axis">' + labels.map((l, i) => "<span>" + (i % every === 0 ? l : "") + "</span>").join("") + "</div></div>";
 }
-function hbars(list) { const mx = list[0][1]; return list.map(([k, v]) => '<div class="hbar"><div class="l">' + esc(k) + "<span>" + hrs(v) + '</span></div><div class="t"><i data-w="' + (v / mx * 100) + '%"></i></div></div>').join(""); }
+const charts = {};
+
 function build() {
-  const app = document.getElementById("app"), add = (h) => app.appendChild($(h));
-  add('<section><h2>Your 2027 on CD</h2><div class="big">' + S.hours + ' <small>hours</small></div><div class="note">That’s ' + S.minutes.toLocaleString() + ' minutes of CDs.</div>' +
-    '<div class="row3"><div><b>' + S.albumPlays + '</b><span>full albums</span></div><div><b>' + S.songPlays + '</b><span>single songs</span></div><div><b>' + S.daysListened + '</b><span>days you listened</span></div></div></section>');
-  const [a0] = S.topAlbums;
-  add('<section class="hero"><h2>Album of the year</h2><div class="cov"' + cov(a0[0]) + '></div><h1>' + esc(name(a0[0])[1]) + '</h1><div class="note">' + esc(name(a0[0])[0]) + " · played " + a0[1] + " times · " + hrs(a0[2]) + "</div></section>");
-  add('<section><h2>Top 5 albums</h2><ul class="list">' + S.topAlbums.map((a, i) => '<li><span class="rk">' + (i + 1) + '</span><span class="cov"' + cov(a[0]) + '></span><span class="meta"><b>' + esc(name(a[0])[1]) + "</b><span>" + esc(name(a[0])[0]) + '</span></span><span class="num">' + a[1] + "×<span>" + hrs(a[2]) + "</span></span></li>").join("") + "</ul></section>");
-  add('<section><h2>Top 5 songs</h2><ul class="list">' + S.topSongs.map((s, i) => '<li><span class="rk">' + (i + 1) + '</span><span class="cov"' + cov(s[2]) + '></span><span class="meta"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + '</span></span><span class="num">' + s[3] + "×</span></li>").join("") + "</ul></section>");
-  add('<section><h2>Top 5 artists</h2>' + hbars(S.topArtists) + "</section>");
-  add('<section><h2>Collecting dust</h2><div class="note" style="margin:0 0 8px">Your least played albums this year.</div><ul class="list">' + S.leastAlbums.map((a) => '<li><span class="cov"' + cov(a[0]) + ' ></span><span class="meta"><b>' + esc(name(a[0])[1]) + "</b><span>" + esc(name(a[0])[0]) + '</span></span><span class="num">' + (!a[2] ? "never" : a[1] ? a[1] + "×<span>" + hrs(a[2]) + "</span>" : "songs only<span>" + hrs(a[2]) + "</span>") + "</span></li>").join("") + "</ul></section>");
+  const H = [];
+  const tot = S.minutes, wall = Math.round(tot / 80.68), flights = Math.round(tot / 240), spins = Math.round(tot * 350 / 1e5) / 10;
+  // 1. intro
+  H.push('<section class="scene" style="height:190vh"><div class="stage glow"><div class="inner"><div class="kicker r on" data-at="0">Your year on CD</div><div class="huge" data-zoom="1">2027</div><div class="sub r on" data-at="0">Wrapped · 40 CDs · one year</div></div><div class="hint">scroll ↓</div></div></section>');
+  // 2. minutes -> hours
+  H.push(scene(280, R(.04, '<div class="say">This year you listened to</div>') +
+    '<div class="stack" style="min-height:250px">' + R(.12, '<div class="giant" data-count="' + tot + '">0</div><div class="say">minutes of CDs</div>', "") +
+    R(.5, '<div class="giant" data-count="' + S.hours + '">0</div><div class="say">hours</div><div class="sub">That’s ' + (Math.round(tot / 1440 * 10) / 10) + ' full days, nonstop.</div>', "") + "</div>", true));
+  // 3. breakdown
+  H.push(scene(220, R(.05, '<div class="kicker">How it added up</div>') +
+    R(.15, '<div class="giant" style="font-size:72px" data-count="' + S.albumPlays + '">0</div><div class="say">full albums, front to back</div>') +
+    R(.4, '<div class="giant" style="font-size:72px;margin-top:18px" data-count="' + S.songPlays + '">0</div><div class="say">single songs</div>') +
+    R(.62, '<div class="chips"><div class="chip"><b>' + S.daysListened + '</b><span>days with a CD on</span></div><div class="chip"><b>' + S.played + "/" + S.collection + '</b><span>CDs played</span></div><div class="chip"><b>' + S.uniqueSongs + '</b><span>different songs</span></div></div>')));
+  // 4. album of the year
+  const a = S.topAlbums[0], A = S.aoy;
+  H.push(scene(300, R(.03, '<div class="kicker">Your album of the year</div>') + '<div data-grow="1" style="display:flex;justify-content:center">' + cv(a[0], "xl") + "</div>" +
+    R(.3, '<div class="say" style="margin-top:16px;font-size:30px">' + esc(al(a[0])[1]) + '</div><div class="sub" style="margin-top:4px">' + esc(al(a[0])[0]) + "</div>") +
+    '<div class="chips">' + [[hrs(a[2]), "listened"], [a[1] + " + " + a[3], "full plays + songs"], [A.days, "different days"], [esc(song(a[0], A.topTrack)), "your go-to track"], [A.first, "first spin"], [ML[A.bestMonth - 1], "its biggest month"], [A.pct + "%", "of your whole year"]]
+      .map((c, i) => R(.42 + i * .07, '<div class="chip"><b>' + c[0] + "</b><span>" + c[1] + "</span></div>")).join("") + "</div>", true));
+  // 5. top albums countdown
+  H.push(scene(320, R(.03, '<div class="kicker">Top 5 albums</div><div class="say">Your heavy rotation</div>') + '<ul class="rank">' +
+    S.topAlbums.map((x, i) => [x, i]).map(([x, i]) => R(.18 + (4 - i) * .13, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + hrs(x[2]) + "<span>" + x[1] + " full · " + x[3] + " songs</span></span></li>")).join("") + "</ul>"));
+  // 6. top songs
+  H.push(scene(300, R(.03, '<div class="kicker">Top 5 songs</div><div class="say">On repeat</div>') + '<ul class="rank">' +
+    S.topSongs.map((x, i) => R(.18 + (4 - i) * .13, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(song(x[0], x[1])) + "</b><span>" + esc(al(x[0])[0]) + " · " + esc(al(x[0])[1]) + '</span></span><span class="v">' + x[2] + "×</span></li>")).join("") + "</ul>", true));
+  // 7. artists
+  H.push(scene(220, R(.03, '<div class="kicker">Top 5 artists</div><div class="say">' + esc(S.topArtists[0][0]) + ' ran your year</div><div class="sub">' + S.artists + " artists in total</div>") + hbars(S.topArtists, .2)));
+  // 8. top track per album
+  H.push(scene(260, R(.03, '<div class="kicker">Your go-to track</div><div class="say">The song you reach for on each album</div>') + '<div class="grid2">' +
+    S.topTrackPerAlbum.map((x, i) => R(.15 + i * .08, '<div class="tile">' + cv(x[0], "sm") + "<div><b>" + esc(song(x[0], x[1])) + "</b><span>" + esc(al(x[0])[1]) + " · " + x[2] + "×</span></div></div>")).join("") + "</div>", true));
+  // 9. deep cuts
+  H.push(scene(220, R(.03, '<div class="kicker">Deep cuts</div><div class="say">You don’t stop at the singles</div><div class="sub">Your most-played songs from the back half of an album</div>') + '<ul class="rank">' +
+    S.deepCuts.map((x, i) => R(.2 + i * .1, '<li>' + cv(x[0], "sm") + '<span class="m"><b>' + esc(song(x[0], x[1])) + "</b><span>Track " + (x[1] + 1) + " of " + al(x[0])[4].length + " · " + esc(al(x[0])[1]) + '</span></span><span class="v">' + x[2] + "×</span></li>")).join("") + "</ul>"));
+  // 10. genres
   const g = S.genres;
-  add('<section><h2>Genres</h2><div class="callout">Most: ' + esc(g[0][0]) + '</div><div class="note" style="margin:0 0 10px">Least: ' + esc(g[g.length - 1][0]) + " (" + hrs(g[g.length - 1][1]) + ")</div>" + hbars(g) + "</section>");
-  const hl = S.hoursChart.indexOf(Math.max(...S.hoursChart));
-  add('<section><h2>Peak hours</h2><div class="callout">Your golden hour: ' + hl + ":00–" + (hl + 1) + ':00</div>' + bars(S.hoursChart, [...Array(24)].map((_, i) => i), 6) + '<div class="note">' + S.nightPct + "% of your listening was after 10pm.</div></section>");
-  const W = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], wl = S.weekChart.indexOf(Math.max(...S.weekChart));
-  add('<section><h2>Days of the week</h2><div class="callout">' + ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][wl] + "s are for CDs</div>" + bars(S.weekChart, W) + '<div class="note">' + S.weekendPct + "% happened Friday to Sunday.</div></section>");
-  const M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], ML = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], ml = S.monthChart.indexOf(Math.max(...S.monthChart)), mlo = S.monthChart.indexOf(Math.min(...S.monthChart));
-  add('<section><h2>Months</h2><div class="callout">Biggest month: ' + ML[ml] + '</div><div class="note" style="margin:0 0 6px">Quietest: ' + ML[mlo] + " (" + hrs(S.monthChart[mlo]) + ")</div>" + bars(S.monthChart, M) + "</section>");
-  add('<section><h2>Little things</h2><div class="facts"><div><b>' + S.streak + ' days</b><span>longest listening streak</span></div><div><b>' + hrs(S.bestDay[1]) + "</b><span>biggest day · " + esc(S.bestDay[0]) + '</span></div><div><b>' + esc(S.onRepeat[0]) + "</b><span>on repeat " + S.onRepeat[2] + "× on " + esc(S.onRepeat[3]) + '</span></div><div><b>' + esc(name(S.first[0])[1]) + "</b><span>first CD of the year · " + esc(S.first[1]) + "</span></div></div></section>");
-  add('<section><h2>Decades</h2>' + hbars(S.decades.slice().sort((a, b) => b[1] - a[1])) + '<div class="note">By the year each album came out.</div></section>');
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); e.target.querySelectorAll(".hbar i").forEach((i) => i.style.width = i.dataset.w); io.unobserve(e.target); } }), { threshold: .2 });
-  document.querySelectorAll("section").forEach((s) => io.observe(s));
+  H.push(scene(240, R(.03, '<div class="kicker">Genres</div><div class="say">Mostly <span class="hl">' + esc(g[0][0]) + "</span></div>") + hbars(g, .15) +
+    R(.75, '<div class="sub">Least played: <b style="color:var(--text)">' + esc(g[g.length - 1][0]) + "</b> (" + hrs(g[g.length - 1][1]) + ")</div>"), true));
+  // 11. listening age
+  H.push(scene(260, R(.03, '<div class="kicker">Listening age</div><div class="say">Your music taste is</div>') + R(.15, '<div class="giant" data-count="' + S.listenAge + '">0</div><div class="say">years old</div><div class="sub">Your typical CD came out in ' + S.listenYear + "</div>", "pop") +
+    hbars(S.decades.slice().sort((x, y) => y[1] - x[1]).slice(0, 4), .4) +
+    R(.8, '<div class="grid2"><div class="tile">' + cv(S.oldest[0], "sm") + "<div><b>" + S.oldest[1] + "</b><span>oldest you played · " + esc(al(S.oldest[0])[1]) + '</span></div></div><div class="tile">' + cv(S.newest[0], "sm") + "<div><b>" + S.newest[1] + "</b><span>newest you played · " + esc(al(S.newest[0])[1]) + "</span></div></div></div>")));
+  // 12-14 charts
+  const hc = S.hoursChart, hl = hc.findIndex((d) => d[0] === Math.max(...hc.map((x) => x[0])));
+  H.push(scene(210, R(.03, '<div class="kicker">Peak hours</div><div class="say">Your golden hour is <span class="hl">' + hl + ":00</span></div>") +
+    R(.15, chart("h", hc, [...Array(24)].map((_, i) => i), 6, (i) => i + ":00")) + R(.5, '<div class="sub">' + S.nightPct + "% of your listening happened after 10pm. Tap a bar.</div>"), true));
+  const wc = S.weekChart, wl = wc.findIndex((d) => d[0] === Math.max(...wc.map((x) => x[0])));
+  H.push(scene(200, R(.03, '<div class="kicker">Days of the week</div><div class="say">' + WD[wl] + "s are for CDs</div>") +
+    R(.15, chart("w", wc, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], 1, (i) => WD[i])) + R(.5, '<div class="sub">' + S.weekendPct + "% happened Friday to Sunday.</div>")));
+  const mc = S.monthChart, mh = mc.findIndex((d) => d[0] === Math.max(...mc.map((x) => x[0]))), mlo = mc.findIndex((d) => d[0] === Math.min(...mc.map((x) => x[0])));
+  H.push(scene(200, R(.03, '<div class="kicker">Months</div><div class="say">' + ML[mh] + " was your biggest month</div>") +
+    R(.15, chart("m", mc, ML.map((m) => m[0]), 1, (i) => ML[i])) + R(.5, '<div class="sub">Quietest: ' + ML[mlo] + " (" + hrs(mc[mlo][0]) + ")</div>"), true));
+  // 15. seasons
+  H.push(scene(260, R(.03, '<div class="kicker">Season split</div><div class="say">Your soundtrack, season by season</div>') + '<div class="seasons">' +
+    S.seasons.map((s, i) => R(.15 + i * .12, '<div class="season"><b>' + s[0] + "</b>" + cv(s[1]) + "<b>" + esc(al(s[1])[1]) + "</b><span>" + esc(s[3]) + " · " + hrs(s[2]) + " that season</span></div>")).join("") + "</div>"));
+  // 16. comeback
+  if (S.comeback) { const c = S.comeback;
+    H.push(scene(220, R(.03, '<div class="kicker">Comeback of the year</div>') + R(.12, '<div style="display:flex;justify-content:center">' + cv(c[0], "xl") + "</div>", "pop") +
+      R(.35, '<div class="say" style="margin-top:14px">' + esc(al(c[0])[1]) + '</div><div class="sub">' + esc(al(c[0])[0]) + "</div>") +
+      R(.5, '<div class="chips"><div class="chip"><b>' + c[1] + ' days</b><span>untouched, ' + c[2] + " → " + c[3] + '</span></div><div class="chip"><b>' + hrs(c[4]) + "</b><span>when it came back</span></div></div>"), true)); }
+  // 17. pairs
+  const p0 = S.pairs[0];
+  H.push(scene(240, R(.03, '<div class="kicker">Album pairs</div><div class="say">Better together</div>') +
+    R(.15, '<div class="pair">' + cv(p0[0], "lg") + '<span class="plus">+</span>' + cv(p0[1], "lg") + "</div>", "pop") +
+    R(.3, '<div class="sub">' + esc(al(p0[0])[1]) + " and " + esc(al(p0[1])[1]) + " shared " + p0[2] + " sessions</div>") +
+    '<ul class="rank" style="margin-top:18px">' + S.pairs.slice(1).map((p, i) => R(.5 + i * .12, '<li>' + cv(p[0], "sm") + cv(p[1], "sm") + '<span class="m"><b>' + esc(al(p[0])[1]) + " + " + esc(al(p[1])[1]) + '</b></span><span class="v">' + p[2] + "×</span></li>")).join("") + "</ul>"));
+  // 18. longest session
+  const L = S.longestSession;
+  H.push(scene(240, R(.03, '<div class="kicker">Longest session</div>') + R(.12, '<div class="giant">' + L.hours + 'h</div><div class="say">without stopping</div>', "pop") +
+    R(.3, '<div class="sub">' + L.date + " · " + L.start + " → " + L.end + "</div>") +
+    '<div class="seq">' + L.cds.map((id, i) => R(.42 + i * .08, cv(id), "pop")).join("") + "</div>" +
+    R(.85, '<div class="sub">' + fmt(S.sessions) + " sessions this year, about " + S.avgSession + " minutes each</div>"), true));
+  // 19. collecting dust
+  H.push(scene(220, R(.03, '<div class="kicker">Collecting dust</div><div class="say">These barely left the shelf</div>') + '<ul class="rank">' +
+    S.leastAlbums.map((x, i) => R(.18 + i * .1, "<li>" + cv(x[0], "sm") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + (x[2] ? hrs(x[2]) + "<span>" + (x[1] ? x[1] + " full plays" : "songs only") + "</span>" : "never") + "</span></li>")).join("") + "</ul>"));
+  // 20. little things
+  const f = [
+    ["<b>" + S.streak[0] + " days</b><span>longest streak · " + S.streak[1] + " → " + S.streak[2] + "</span>"],
+    ["<b>" + hrs(S.bestDay[1]) + "</b><span>biggest day · " + esc(S.bestDay[0]) + "</span>"],
+    ["<b>" + hrs(S.bestWeek[1]) + "</b><span>biggest week · from " + S.bestWeek[0] + "</span>"],
+    ["<b>" + S.longestBreak[0] + " days</b><span>longest break · " + S.longestBreak[1] + " → " + S.longestBreak[2] + "</span>"],
+    [cv(S.onRepeat[0], "sm") + "<div><b class=w>" + esc(song(S.onRepeat[0], S.onRepeat[1])) + "</b><span>played " + S.onRepeat[2] + "× on " + S.onRepeat[3] + "</span></div>", 1],
+    [cv(S.obsession[0], "sm") + "<div><b class=w>" + esc(al(S.obsession[0])[1]) + "</b><span>" + S.obsession[1] + " days in a row, until " + S.obsession[2] + "</span></div>", 1],
+    [cv(S.first[0], "sm") + "<div><b class=w>" + esc(al(S.first[0])[1]) + "</b><span>first CD of the year · " + S.first[2] + "</span></div>", 1],
+    [cv(S.last[0], "sm") + "<div><b class=w>" + esc(al(S.last[0])[1]) + "</b><span>last CD of the year · " + S.last[2] + "</span></div>", 1],
+    [cv(S.earliest[0], "sm") + "<div><b class=w>" + S.earliest[1] + "</b><span>earliest start · " + esc(al(S.earliest[0])[1]) + ", " + S.earliest[2] + "</span></div>", 1],
+    [cv(S.latest[0], "sm") + "<div><b class=w>" + S.latest[1] + "</b><span>latest night · " + esc(al(S.latest[0])[1]) + ", " + S.latest[2] + "</span></div>", 1],
+    ["<b>" + S.fullPct + "%</b><span>of your time was full albums</span>"],
+    ["<b>" + S.uniqueSongs + "</b><span>different songs played</span>"],
+    ["<b>" + fmt(S.sessions) + "</b><span>listening sessions</span>"],
+    ["<b>" + S.avgSession + " min</b><span>average session</span>"],
+  ];
+  const fx = (x) => '<div class="fact">' + (x[1] ? x[0] : "<div>" + x[0] + "</div>") + "</div>";
+  H.push(scene(260, R(.02, '<div class="kicker">Little things</div><div class="say">The small stuff</div>') + '<div class="facts">' +
+    f.slice(0, 6).map((x, i) => R(.12 + i * .1, fx(x))).join("") + "</div>", true));
+  H.push(scene(260, R(.02, '<div class="kicker">Little things</div><div class="say">…and a few more</div>') + '<div class="facts">' +
+    f.slice(6).map((x, i) => R(.1 + i * .08, fx(x))).join("") + "</div>"));
+  // 21. fun units
+  H.push(scene(240, R(.03, '<div class="kicker">In other words</div><div class="say">' + fmt(tot) + " minutes is…</div>") +
+    '<div class="facts" style="grid-template-columns:1fr">' + [
+      ["<b>" + wall + "×</b><span>all of The Wall, back to back</span>"],
+      ["<b>" + flights + "</b><span>Damascus → Prague flights (about 4 hours each)</span>"],
+      ["<b>" + spins + " million</b><span>spins of a CD in your changer</span>"],
+      ["<b>" + Math.round(tot / 1440 * 10) / 10 + " days</b><span>if you never pressed stop</span>"],
+    ].map((x, i) => R(.18 + i * .14, '<div class="fact"><div>' + x[0] + "</div></div>")).join("") + "</div>"));
+  // 22. personality
+  const T = S.traits;
+  H.push(scene(260, R(.03, '<div class="kicker">Your listening personality</div>') + R(.14, '<div class="persona">' + esc(T[0][0]) + '</div><div class="say" style="margin-top:6px;color:var(--lime)">' + esc(T[1][0]) + "</div>", "pop") +
+    T.map((t, i) => R(.35 + i * .12, '<div class="trait"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>")).join(""), true));
+  // 23. summary card
+  H.push('<section class="scene" style="height:auto;min-height:100vh"><div class="stage glow" style="position:relative;height:auto;min-height:100vh"><div class="inner" style="display:flex;justify-content:center">' +
+    R(.0, '<div class="card"><h3>Wrapped</h3><div class="yr">2027 on CD</div><div class="top">' + cv(a[0]) + "<div><div class=k>Album of the year</div><b>" + esc(al(a[0])[1]) + "</b><div style='color:#c9d6dc;font-size:13px'>" + esc(al(a[0])[0]) + "</div></div></div>" +
+      '<div class="cols"><div><div class="k">Top albums</div><ol>' + S.topAlbums.map((x) => "<li>" + esc(al(x[0])[1]) + "</li>").join("") + '</ol></div><div><div class="k">Top songs</div><ol>' + S.topSongs.map((x) => "<li>" + esc(song(x[0], x[1])) + "</li>").join("") + "</ol></div></div>" +
+      '<div class="nums"><div><b>' + fmt(tot) + '</b><span>minutes</span></div><div><b>' + esc(g[0][0].split(/[ ,&]/)[0]) + '</b><span>top genre</span></div><div><b>' + S.listenAge + '</b><span>listening age</span></div></div>' +
+      '<div class="nums"><div><b>' + S.streak[0] + 'd</b><span>best streak</span></div><div><b>' + hl + ':00</b><span>golden hour</span></div><div><b>' + esc(T[0][0].replace("The ", "")) + "</b><span>personality</span></div></div></div>", "pop") +
+    '</div></div></section><div class="end">Test recap with made-up plays. The real one gets built from your #music-log-27 channel.</div>');
+  document.getElementById("app").innerHTML = H.join("");
+  setupCharts(); onScroll();
 }
-// covers come from the CD Log itself (same site), so embedded ones show too
+
+function setupCharts() {
+  const data = { h: [S.hoursChart, (i) => i + ":00–" + (i + 1) + ":00"], w: [S.weekChart, (i) => WD[i]], m: [S.monthChart, (i) => ML[i]] };
+  document.querySelectorAll("[data-chart]").forEach((ch) => {
+    const [d, name] = data[ch.dataset.chart], tip = ch.querySelector(".tip");
+    const show = (btn) => {
+      const i = +btn.dataset.i, x = d[i]; ch.querySelectorAll("button").forEach((b) => b.classList.toggle("sel", b === btn));
+      tip.innerHTML = (x[2] ? cv(x[2], "sm") : "") + "<div><b>" + name(i) + "</b><span>" + hrs(x[0]) + " · " + x[1] + " plays</span>" + (x[2] ? "<span>top: " + esc(al(x[2])[1]) + "</span>" : "") + "</div>";
+      const r = ch.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      let left = b.left - r.left + b.width / 2; left = Math.max(95, Math.min(r.width - 95, left));
+      tip.style.left = left + "px"; tip.classList.add("show");
+    };
+    ch.querySelectorAll("button").forEach((btn) => { btn.addEventListener("pointerenter", () => show(btn)); btn.addEventListener("click", () => show(btn)); });
+    ch.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { tip.classList.remove("show"); ch.querySelectorAll("button").forEach((b) => b.classList.remove("sel")); } });
+  });
+}
+
+function countUp(el) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  const to = +el.dataset.count, t0 = performance.now(), dur = Math.min(1800, 600 + to / 20);
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+let ticking = false;
+function onScroll() {
+  ticking = false;
+  const vh = innerHeight, doc = document.documentElement;
+  document.getElementById("bar").style.width = (scrollY / (doc.scrollHeight - vh) * 100) + "%";
+  document.querySelectorAll(".scene").forEach((sc) => {
+    const top = sc.offsetTop, h = sc.offsetHeight, span = Math.max(1, h - vh);
+    const p = Math.max(0, Math.min(1, (scrollY - top + vh * 0.35) / span));
+    if (scrollY + vh < top - 50 || scrollY > top + h + 50) return;
+    sc.querySelectorAll(".r").forEach((el) => {
+      const on = p >= +el.dataset.at;
+      if (on && !el.classList.contains("on")) {
+        el.classList.add("on");
+        el.querySelectorAll("[data-count]").forEach(countUp); if (el.matches("[data-count]")) countUp(el);
+        el.querySelectorAll(".hb2 .t i").forEach((i) => (i.style.width = i.dataset.w));
+        el.querySelectorAll(".bars").forEach((b) => b.classList.add("on"));
+      }
+    });
+    // morph: minutes card fades out when hours card arrives
+    const st = sc.querySelector(".stack"); if (st) { const kids = st.querySelectorAll(":scope > .r"); if (kids[1] && kids[1].classList.contains("on")) kids[0].classList.add("off"); else if (kids[0]) kids[0].classList.remove("off"); }
+    const z = sc.querySelector("[data-zoom]"); if (z) { const k = Math.max(0, (scrollY - top) / span); z.style.transform = "scale(" + (1 + k * k * 6) + ")"; z.style.opacity = 1 - Math.min(1, k * 1.4); }
+    const gw = sc.querySelector("[data-grow]"); if (gw) { const k = Math.min(1, Math.max(0, (p - .02) / .3)); gw.style.transform = "scale(" + (.35 + .65 * k) + ")"; gw.style.opacity = Math.min(1, k * 1.5); }
+  });
+}
+addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+addEventListener("resize", onScroll);
+
 fetch("./index.html").then((r) => r.text()).then((h) => {
   const m = h.match(/const CDS = (\[.*\]);\n/); if (m) JSON.parse(m[1]).forEach((c) => { if (c.c) COV[c.id] = c.c.replace(/\/\d+x\d+bb\./, "/300x300bb."); });
 }).catch(() => {}).finally(build);
