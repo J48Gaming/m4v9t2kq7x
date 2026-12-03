@@ -159,9 +159,29 @@ function removePlay(id) {
 // ---------- Discord: every play is posted (with its exact time and id) so the log can be rebuilt from the channel ----------
 let flushing = false, waitUntil = 0;
 function fmtLen(x) { const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); }
-function msgFor(p) {
-  if (p.kind === "song") return "🎶 **" + p.song + "** — " + p.artist + "\n-# from " + p.title + " (track " + p.track + ") · <t:" + Math.floor(p.t / 1000) + ":f> · " + fmtLen(p.secs) + " · " + p.id;
-  return "💿 **" + p.title + "** — " + p.artist + "\n-# <t:" + Math.floor(p.t / 1000) + ":f> · " + p.genre + " · " + fmtLen(p.secs || Math.round(p.mins * 60)) + " · " + p.id;
+function embedFor(p, thumb) {
+  const len = fmtLen(p.secs || Math.round(p.mins * 60));
+  const e = { color: 0x9bc95c, timestamp: new Date(p.t).toISOString(), footer: { text: p.id } };
+  if (thumb) e.thumbnail = { url: thumb };
+  if (p.kind === "song") {
+    e.title = "🎶 " + p.song;
+    e.description = "**" + p.artist + "** · from *" + p.title + "*";
+    e.fields = [{ name: "Track", value: String(p.track), inline: true }, { name: "Length", value: len, inline: true }, { name: "Genre", value: p.genre || "—", inline: true }];
+  } else {
+    e.title = "💿 " + p.title;
+    e.description = "**" + p.artist + "**";
+    e.fields = [{ name: "Length", value: len, inline: true }, { name: "Genre", value: p.genre || "—", inline: true }, { name: "Released", value: String(p.year || "—"), inline: true }];
+  }
+  return e;
+}
+async function postInit(p) {   // one embed per play: cover, title, artist, length, genre, time; covers without a web address are attached as a picture
+  const c = CDS.find((x) => x.id === p.cd) || {};
+  let u = c.c || "", file = null;
+  if (u.startsWith("data:")) { try { file = await (await fetch(u)).blob(); } catch (e) {} u = file ? "attachment://cover.jpg" : ""; }
+  else if (/mzstatic/.test(u)) u = u.replace(/\/\d+x\d+bb\./, "/300x300bb.");
+  const payload = { username: "CD Log", allowed_mentions: { parse: [] }, embeds: [embedFor(p, u)] };
+  if (file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(payload)); fd.append("files[0]", file, "cover.jpg"); return { method: "POST", body: fd }; }
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
 }
 async function flush() {
   if (flushing || Date.now() < waitUntil) return; flushing = true;
@@ -169,8 +189,7 @@ async function flush() {
     while (outbox.length) {
       const p = outbox[0];
       let r;
-      try { r = await fetch(HOOK + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ username: "CD Log", allowed_mentions: { parse: [] }, content: msgFor(p) }) }); }
+      try { r = await fetch(HOOK + "?wait=true", await postInit(p)); }
       catch (e) { break; }                                   // offline: keep it queued, try again later
       if (r.status === 429) { let w = 5; try { w = (await r.json()).retry_after || 5; } catch (e) {} waitUntil = Date.now() + w * 1000 + 500; break; }
       if (!r.ok) { waitUntil = Date.now() + 60000; break; }
