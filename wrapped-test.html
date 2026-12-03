@@ -142,7 +142,7 @@
   #shot .wm { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
   #shot .wm b { color: var(--green); }
   #shot *, #shot *::before, #shot *::after { transition: none !important; animation-play-state: paused !important; }
-  #shot .inner { opacity: 1 !important; transform: none !important; }
+  #shot .inner { opacity: 1 !important; transform: none !important; } #shot .huge { font-size: 150px; letter-spacing: -5px; } #shot .giant { font-size: 100px; }
   .hint { position: absolute; bottom: 26px; left: 0; right: 0; color: var(--muted); font-size: 13px; animation: bob 1.6s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(6px); } }
   .end { padding: 30px 20px 80px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -393,6 +393,7 @@ async function snap(sc, jpg) {
   host.innerHTML = ""; host.appendChild(c); host.insertAdjacentHTML("beforeend", '<div class="wm"><b>2027</b> Wrapped · on CD</div>');
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const o = { pixelRatio: 2.4, backgroundColor: "#070b10", width: 450, height: Math.max(800, host.scrollHeight) };
+  if (!snap.warm) { snap.warm = 1; try { await htmlToImage.toPng(host, o); } catch (e) {} }
   const url = jpg ? await htmlToImage.toJpeg(host, { ...o, quality: .92 }) : await htmlToImage.toPng(host, o);
   host.innerHTML = ""; return url;
 }
