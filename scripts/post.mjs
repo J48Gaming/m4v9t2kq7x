@@ -1,4 +1,4 @@
-// Scheduled posts into #music-log-27 through the channel's webhook.
+// Scheduled recap posts. They go to the channel of the RECAP_WEBHOOK secret when it is set, otherwise into #music-log-27 through its webhook.
 // Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
 import fs from "node:fs";
 // Shared helpers for the sync + recap scripts. Times are Damascus (UTC+3, fixed).
@@ -176,7 +176,10 @@ if (!e) { console.log("nothing to post for " + kind); process.exit(0); }
 const srcs = e.recapSources || []; delete e.recapSources; e.footer = { text: "CD Log" + (srcs.length ? " · facts from " + srcs.join(" + ") : "") }; e.timestamp = new Date(now).toISOString();
 const body = JSON.stringify({ username: "CD Log", embeds: [e] });
 if (process.env.DRY === "1") { console.log(JSON.stringify(e, null, 2)); process.exit(0); }
-const hook = (fs.readFileSync(indexFile, "utf8").match(/https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+/) || [])[0];
+const WH = /^https:\/\/(?:[\w-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, own = (process.env.RECAP_WEBHOOK || "").trim();
+if (own && !WH.test(own)) console.log("RECAP_WEBHOOK doesn't look like a Discord webhook URL, ignoring it");
+const hook = WH.test(own) ? own : (fs.readFileSync(indexFile, "utf8").match(/https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+/) || [])[0];
+console.log(WH.test(own) ? "posting to the recap channel" : "no RECAP_WEBHOOK secret, posting to the log channel");
 if (!hook) { console.error("webhook URL not found in " + indexFile); process.exit(1); }
 const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body });
 console.log("posted " + kind + ": " + r.status); if (!r.ok) process.exit(1);
