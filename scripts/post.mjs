@@ -21,7 +21,8 @@ function toPlays(messages) {
     if (isSong) { const i = desc.indexOf(" · from "); artist = i < 0 ? desc : desc.slice(0, i); album = i < 0 ? "" : desc.slice(i + 8); song = title; }
     out.push({ id: (e.footer && e.footer.text) || m.id, t: Date.parse(e.timestamp || m.timestamp), song, artist, album, secs: secs(f.Length), track: parseInt(f.Track, 10) || 0 });
   }
-  return out.sort((a, b) => a.t - b.t);
+  const seen = new Set();   // the same tap delivered twice carries the same id: count it once
+  return out.filter((p) => !seen.has(p.id) && seen.add(p.id)).sort((a, b) => a.t - b.t);
 }
 const inRange = (plays, a, b) => plays.filter((p) => p.t >= a && p.t < b);   // a,b in ms UTC
 const sumSecs = (ps) => ps.reduce((a, p) => a + p.secs, 0);
