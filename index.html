@@ -113,17 +113,31 @@
   #qTimeBox { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
   #qTime { font: inherit; border-radius: 999px; border: 1px solid var(--muted); background: transparent; color: var(--text); padding: 8px 12px; }
   .qhint { color: var(--muted); font-size: 12px; text-align: center; padding: 0 16px 2px; }
+  #mbtn { border: 0; border-radius: 999px; padding: 13px 20px; font: inherit; font-weight: 700; font-size: 20px; line-height: 1; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
+  #mbtn:active { transform: scale(.97); }
+  .mi { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 14px 10px; border-radius: 12px; cursor: pointer; }
+  .mi:active { background: rgba(127,127,127,.12); }
+  .mi i { font-style: normal; font-size: 24px; width: 32px; text-align: center; flex: none; }
+  .mi b { display: block; font-size: 16px; } .mi span { display: block; font-size: 12.5px; color: var(--muted); }
+  .mtools { display: flex; justify-content: center; gap: 6px; padding: 6px 8px 2px; flex-wrap: wrap; }
+  .mtools button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; padding: 8px 12px; cursor: pointer; }
+  #mSheet #bk { width: calc(100% - 16px); margin: 8px; box-sizing: border-box; }
+  .sth { padding: 12px 12px 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .st { display: flex; justify-content: space-between; gap: 14px; padding: 11px 12px; border-bottom: 1px solid rgba(127,127,127,.18); font-size: 15px; }
+  .st span { color: var(--muted); flex: none; } .st b { text-align: right; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <div id="grid" class="grid"></div>
-<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button><button type="button" id="tbtn">📅 Today</button><a id="wbtn" href="wrapped.html">🎁 Wrapped</a></div>
-<div id="foot"><div id="pend" hidden></div><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button><textarea id="bk" hidden></textarea><button type="button" id="rsGo" hidden>Merge this backup in</button></div>
+<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button><button type="button" id="mbtn" aria-label="More">⋯</button></div>
+<div id="foot"><div id="pend" hidden></div></div>
 <div id="scrim"></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
 <div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b>Played today</b><span id="tSub"></span></div></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
 <div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
+<div id="mSheet" class="sheet" role="dialog" aria-label="More"><div class="grab"></div><div class="shead"><div><b>More</b><span>your numbers and tools</span></div></div><div class="tracks"><button type="button" class="mi" id="mToday"><i>📅</i><div><b>Today</b><span>what you've logged today</span></div></button><button type="button" class="mi" id="mStats"><i>📊</i><div><b>Stats</b><span>your last 7 days</span></div></button><div class="mtools"><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button></div><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></div></div>
+<div id="stSheet" class="sheet" role="dialog" aria-label="Your stats"><div class="grab"></div><div class="shead"><div><b>Your numbers</b><span id="stSub"></span></div></div><div class="tracks"><div id="stBody"></div></div><div class="qhint" id="stNote"></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo">Undo</button></div>
 
 <script>
@@ -554,7 +568,56 @@ async function openToday() {
   tData = { rows: localToday(), note: "Loading…", local: true }; drawToday(); showSheet($("tSheet"));
   tData = await loadToday(); drawToday();
 }
-$("tbtn").addEventListener("click", openToday);
+// ---------- Stats: the last 7 days, worked out from the synced log (never from this phone's own old copy) ----------
+const DAYMS_ = 864e5, TZ3 = 3 * 3600e3, dk = (t) => Math.floor((t + TZ3) / DAYMS_);
+const lenS = (v) => { const p = String(v || "").split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, x) => a * 60 + x, 0); };
+const dur = (s) => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? h + "h " + (m % 60) + "m" : m + "m"; };
+async function loadStats() {
+  const gone = removedMids(), r = await fetch(SYNC + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("http " + r.status);
+  const j = await r.json(), rows = [], seen = new Set();
+  for (const m of j.messages || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
+    const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    const pid = (e.footer && e.footer.text) || m.id; if (seen.has(pid)) continue; seen.add(pid);
+    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
+    rows.push({ t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, artist: song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album: song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title) });
+  }
+  plays.forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) rows.push({ t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60), song: p.kind === "song", artist: p.artist, album: p.title }); });   // just logged here, not synced yet
+  return rows;
+}
+async function loadNewCds() { try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), today = dk(Date.now()); return (j.arrivals || []).filter((a) => Date.parse(a.received + "T00:00:00Z") / DAYMS_ <= today).length; } catch (e) { return null; } }
+function statNumbers(rows, now) {
+  const today = dk(now), wk = rows.filter((p) => dk(p.t) >= today - 6 && dk(p.t) <= today), days = new Set(rows.map((p) => dk(p.t)));
+  let d = days.has(today) ? today : today - 1, streak = 0; while (days.has(d)) { streak++; d--; }
+  const alb = new Map(); wk.forEach((p) => { const k = p.artist + "\u0001" + p.album, o = alb.get(k) || { artist: p.artist, album: p.album, s: 0 }; o.s += p.secs; alb.set(k, o); });
+  const top = [...alb.values()].sort((a, b) => b.s - a.s)[0] || null, sum = (a) => a.reduce((x, p) => x + p.secs, 0);
+  return { weekSecs: sum(wk), weekAlbums: wk.filter((p) => !p.song).length, weekSongs: wk.filter((p) => p.song).length, weekDays: new Set(wk.map((p) => dk(p.t))).size, streak, top, allSecs: sum(rows), allPlays: rows.length };
+}
+function drawStats(rows, newCds) {
+  const n = statNumbers(rows, Date.now()), box = $("stBody"); box.textContent = "";
+  const head = (t) => { const h = document.createElement("div"); h.className = "sth"; h.textContent = t; box.appendChild(h); };
+  const row = (a, b) => { const r = document.createElement("div"), x = document.createElement("span"), y = document.createElement("b"); r.className = "st"; x.textContent = a; y.textContent = b; r.append(x, y); box.appendChild(r); };
+  head("Last 7 days");
+  row("Listening time", dur(n.weekSecs));
+  row("Plays", n.weekAlbums + (n.weekAlbums === 1 ? " album" : " albums") + " · " + n.weekSongs + (n.weekSongs === 1 ? " song" : " songs"));
+  row("Days listened", n.weekDays + " of 7");
+  row("Current streak", n.streak + (n.streak === 1 ? " day" : " days"));
+  if (n.top) row("Top album", n.top.album + " · " + n.top.artist + " (" + dur(n.top.s) + ")");
+  head("Since the log began");
+  row("Listening time", dur(n.allSecs)); row("Plays", String(n.allPlays));
+  if (newCds != null) row("New CDs added", String(newCds));
+  $("stSub").textContent = "last 7 days";
+}
+async function openStats() {
+  $("stBody").textContent = ""; $("stSub").textContent = "loading…"; $("stNote").textContent = ""; showSheet($("stSheet"));
+  try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here."; }
+  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "The synced log isn't available yet. Stats appear once the first sync has run."; }
+}
+// ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
+const viaMenu = (fn) => () => { hideSheet(); setTimeout(fn, 230); };
+$("mbtn").addEventListener("click", () => showSheet($("mSheet")));
+$("mToday").addEventListener("click", viaMenu(openToday));
+$("mStats").addEventListener("click", viaMenu(openStats));
 
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
