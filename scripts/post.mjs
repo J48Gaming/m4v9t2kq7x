@@ -1,5 +1,5 @@
 // Scheduled recap posts. They go to the channel of the RECAP_WEBHOOK secret when it is set, otherwise into #music-log-27 through its webhook.
-// Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats|milestones> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
+// Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats|milestones|teaser> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
 import fs from "node:fs";
 // Shared helpers for the sync + recap scripts. Times are Damascus (UTC+3, fixed).
 const TZ = 3 * 3600e3, DAY = 864e5, CHAN = "1578012957701312533";
@@ -228,6 +228,10 @@ async function weekly() {
 }
 const wrappedOpens = (nowMs) => { const d = new Date(nowMs + TZ), y = d.getUTCMonth() >= 10 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); return { year: y, dn: Date.UTC(y, 10, 1) / DAY }; };   // the year's Wrapped unlocks on 1 Nov
 const TEASE = ["It already knows your most-played song. It's not telling.", "Somewhere in there is a CD you didn't expect to love this much.", "Every tap counts. The ending is being written now.", "The numbers are piling up quietly. No spoilers.", "There's a stat in there you'll want to screenshot.", "Keep spinning. The reveal is worth it."];
+function rotationLine(ps) {   // how much of the shelf got played this month
+  if (!CDS.length) return ""; const played = new Set(ps.map((p) => { const c = cdFor(p.artist, p.album); return c ? c.id : null; }).filter(Boolean));
+  return "\n🔥 Rotation: **" + played.size + "** of " + CDS.length + " CDs played, " + (CDS.length - played.size) + " untouched" + (played.size ? " · see ⋯ → Rotation on the log page" : "");
+}
 async function monthly() {
   const d = new Date(now + TZ), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() ? d.getUTCMonth() - 1 : 11;
   const a = Date.UTC(y, m, 1) / DAY, b = Date.UTC(y, m + 1, 1) / DAY, ps = inRange(plays, at(a), at(b)); if (!ps.length) return null;
@@ -236,13 +240,33 @@ async function monthly() {
   const days = new Set(ps.map((p) => dayKey(p.t))).size, total = sumSecs(ps), nAlb = ps.filter((p) => !p.song).length, nSong = ps.filter((p) => p.song).length;
   const [aa, gl] = await Promise.all([alb ? apple(alb.album, alb.artist) : {}, song ? genius(song.song, song.artist) : ""]);
   const embeds = [{ title: "🗓️ " + name + " in music", color: BLUE,
-    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + ")" : "") }];
+    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + ")" : "") + rotationLine(ps) }];
   if (alb) { const e = { author: { name: "💿  ALBUM OF THE MONTH" }, title: alb.album, url: aa.url, color: 0x2e8bff, description: "by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + "  ·  " + plural(alb.n, "play") }; const cv = aa.art || coverFor(alb.artist, alb.album, ps); if (cv) e.image = { url: cv }; embeds.push(e); }
   if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
   const w = wrappedOpens(now), left = w.dn - dayKey(now);
   if (left > 0) embeds.push({ title: "🎁 Your " + w.year + " Wrapped unlocks in " + plural(left, "day"), color: 0x2ee66b, description: "_" + TEASE[(m + y) % TEASE.length] + "_\n-# opens 1 Nov " + w.year + " · no peeking" });
   embeds.recapSources = aa.url ? ["Apple Music"] : [];
   return embeds;
+}
+// ---- Wrapped teasers: one mystery stat on the 15th of Jan, Mar, May, Jul, Sep and Oct; the answers are in the Wrapped ----
+function wrappedWindow(nowMs) { const w = wrappedOpens(nowMs), y = w.year, start = y === 2027 ? Date.UTC(2026, 11, 1) / DAY : Date.UTC(y - 1, 10, 1) / DAY; return { year: y, a: start, b: w.dn }; }
+function teaser() {
+  const d = new Date(now + TZ), m = d.getUTCMonth(), slot = [0, 2, 4, 6, 8, 9].indexOf(m);
+  if (slot < 0 && !process.env.FORCE) return null;
+  const w = wrappedWindow(now), ps = inRange(plays, at(w.a), at(dayKey(now) + 1)); if (ps.length < 10) return null;
+  const albs = topBy(ps, albumKey), songs = topBy(ps, songKey, "n"), arts = topBy(ps, (p) => ({ key: p.artist, artist: p.artist }));
+  const daysOf = (a) => new Set(ps.filter((p) => p.artist === a.artist && p.album === a.album).map((p) => dayKey(p.t))).size;
+  const total = new Set(ps.map((p) => dayKey(p.t))).size, span = dayKey(now) - w.a + 1, cd3 = albs[2] && cdFor(albs[2].artist, albs[2].album);
+  const pool = [
+    albs[0] && "Your **#1 album** so far has been played on **" + daysOf(albs[0]) + " different days**. Any guesses which one?",
+    songs[0] && songs[0].n > 1 && "One song has been on repeat **" + songs[0].n + " times** this Wrapped year. You'll find out which on 1 November.",
+    arts[0] && "Your top artist has kept you company for **" + fmtDur(arts[0].s) + "** so far.",
+    "You've listened on **" + total + " of " + span + " days** this Wrapped year. Your longest streak is waiting in the Wrapped.",
+    cd3 && cd3.y && "Your **#3 album** came out in the **" + Math.floor(cd3.y / 10) * 10 + "s**.",
+    albs[0] && "Your most-played album has taken up **" + fmtDur(albs[0].s) + "** of your year. That's " + Math.round(100 * albs[0].s / sumSecs(ps)) + "% of everything you've played."
+  ].filter(Boolean);
+  const pick = pool[(slot < 0 ? m : slot) % pool.length], left = w.b - dayKey(now);
+  return { title: "🔮 Wrapped teaser", color: 0xb36bff, description: pick + "\n\n-# 🎁 " + w.year + " Wrapped unlocks in " + plural(left, "day") + " · no answers until then" };
 }
 // ---- milestones: posted by the sync job the moment a total crosses a line (compares the log before and after the sync) ----
 const HOURS = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000], COUNTS = [50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000];
@@ -261,17 +285,21 @@ function milestones() {
   const last = plays[plays.length - 1];
   return { title: "🏁 Milestone" + (lines.length > 1 ? "s" : "") + " unlocked", color: 0xffd34d, description: lines.join("\n") + (last ? "\n-# reached with " + (last.song ? "*" + last.song + "*" : "*" + last.album + "*") + " by " + last.artist : "") };
 }
-function onthisday() {
-  const d = new Date(now + TZ), D = d.getUTCDate(), M = d.getUTCMonth(), Y = d.getUTCFullYear(), lines = [];
-  for (const [label, yy, mm] of [["A year ago", Y - 1, M], ["6 months ago", M >= 6 ? Y : Y - 1, (M + 6) % 12], ["A month ago", M ? Y : Y - 1, (M + 11) % 12]]) {
+function onthisday() {   // a card per look-back date that had plays: cover, what topped that day, how long you listened
+  const d = new Date(now + TZ), D = d.getUTCDate(), M = d.getUTCMonth(), Y = d.getUTCFullYear(), embeds = [];
+  for (const [label, yy, mm, col] of [["A year ago", Y - 1, M, 0xffd34d], ["6 months ago", M >= 6 ? Y : Y - 1, (M + 6) % 12, 0xb36bff], ["A month ago", M ? Y : Y - 1, (M + 11) % 12, BLUE]]) {
     const dn = Date.UTC(yy, mm, D) / DAY; if (new Date(dn * DAY).getUTCDate() !== D) continue;
     const ps = inRange(plays, at(dn), at(dn + 1)); if (!ps.length) continue;
-    const alb = topBy(ps, albumKey)[0]; lines.push("**" + label + "** (" + fmtDay(dn) + "): " + albLine(alb) + " · " + fmtDur(sumSecs(ps)) + " that day");
+    const albs = topBy(ps, albumKey), alb = albs[0], song = topBy(ps, songKey, "n")[0];
+    const e = { author: { name: "🕰️  ON THIS DAY · " + label.toUpperCase() }, title: alb.album, color: col,
+      description: "by **" + alb.artist + "**  ·  " + fmtDay(dn) + " " + new Date(dn * DAY).getUTCFullYear() + "\n⏱️ " + fmtDur(sumSecs(ps)) + " of music that day" + (albs.length > 1 ? "  ·  " + plural(albs.length - 1, "other CD") : "") + (song ? "\n🎶 You had **" + song.song + "** on" + (song.n > 1 ? " (" + song.n + "×)" : "") : "") + "\n-# put it back on today?" };
+    const cv = coverFor(alb.artist, alb.album, ps); if (cv) e.thumbnail = { url: cv };
+    embeds.push(e);
   }
-  return lines.length ? { title: "🕰 On this day", color: BLUE, description: lines.join("\n") } : null;
+  return embeds.length ? embeds : null;
 }
 async function stats() { const e = await weekly(); if (e) e[0].title = "📈 Stats · last 7 days"; return e; }
-const e = await { weekly, monthly, onthisday, stats, milestones }[kind]?.();
+const e = await { weekly, monthly, onthisday, stats, milestones, teaser }[kind]?.();
 if (!e) { console.log("nothing to post for " + kind); process.exit(0); }
 const list = Array.isArray(e) ? e : [e], srcs = e.recapSources || [], last = list[list.length - 1];
 last.footer = { text: "CD Log" + (srcs.length ? " · facts from " + srcs.join(" + ") : "") }; last.timestamp = new Date(now).toISOString();
