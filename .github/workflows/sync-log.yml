@@ -1,0 +1,46 @@
+name: sync-log
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Re-read the whole channel (1) or just the newest posts (0)"
+        default: "0"
+concurrency:
+  group: cd-log
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the data branch
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth 1 origin data
+            git show FETCH_HEAD:plays.json > data/plays.json 2>/dev/null || rm -f data/plays.json
+          fi
+          cp data/plays.json /tmp/prev.json 2>/dev/null || true
+      - name: Read the channel
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          FULL: ${{ (github.event.schedule == '17 0 * * *' || github.event.inputs.full == '1') && '1' || '0' }}
+        run: node scripts/sync.mjs data/plays.json
+      - name: Publish the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f data/plays.json ] || exit 0
+          if cmp -s data/plays.json /tmp/prev.json; then echo "unchanged"; exit 0; fi
+          cd data && rm -rf .git && git init -q -b data
+          git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
+          git add plays.json && git commit -q -m "sync"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -q -f origin data
+          echo "published"
