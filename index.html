@@ -518,7 +518,9 @@ const SYNC = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.
 // Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
 const SYNC_CDN = "https://cdn.jsdelivr.net/gh/J48Gaming/m4v9t2kq7x@data/plays.json";
 async function getSync(u, ms) { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("http " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.messages)) throw new Error("bad file"); return j; } finally { clearTimeout(tm); } }
-async function fetchSynced(raw) { try { return await Promise.any([getSync("./plays.json", 8000), getSync(raw, 8000)]); } catch (e) { return await getSync(SYNC_CDN, 8000); } }
+let syncErr = "";
+function firstOk(ps) { return new Promise((res, rej) => { let left = ps.length, errs = []; ps.forEach((p) => p.then(res, (e) => { errs.push(e && e.name === "AbortError" ? "timeout" : String(e && e.message || e)); if (!--left) rej(new Error(errs.join(", "))); })); }); }   // like Promise.any, which older phones don't have
+async function fetchSynced(raw) { const srcs = ["./plays.json", raw, SYNC_CDN]; try { return await firstOk(srcs.slice(0, 2).map((u) => getSync(u, 9000))); } catch (e) { try { return await getSync(SYNC_CDN, 9000); } catch (e2) { syncErr = e.message + ", " + (e2.name === "AbortError" ? "timeout" : e2.message); throw e2; } } }
 const removedMids = () => { try { return new Set(JSON.parse(store.get("cdlog-removed") || "[]")); } catch (e) { return new Set(); } };
 const markRemoved = (mid) => { try { const a = [...removedMids(), mid].slice(-200); store.set("cdlog-removed", JSON.stringify(a)); } catch (e) {} };
 async function loadToday() {   // plays.json is copied from #music-log-27 by a GitHub Action every few minutes (Discord won't let a web page read the channel itself)
@@ -532,8 +534,8 @@ async function loadToday() {   // plays.json is copied from #music-log-27 by a G
       rows.push({ pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
     localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
-    return { rows, note: "Plays from other devices can take a few minutes to show up here.", local: false };
-  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only.", local: true }; }
+    return { rows, note: "Plays from other devices can take a few minutes to show up here. (v9)", local: false };
+  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v9: " + syncErr + "]", local: true }; }
 }
 function drawToday() {
   const d = tData, box = $("tRows"); box.innerHTML = "";
@@ -612,8 +614,8 @@ function drawStats(rows, newCds) {
 }
 async function openStats() {
   $("stBody").textContent = ""; $("stSub").textContent = "loading…"; $("stNote").textContent = ""; showSheet($("stSheet"));
-  try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here."; }
-  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment (or with the VPN on)."; }
+  try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here. (v9)"; }
+  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment. [v9: " + (syncErr || (e && e.message) || e) + "]"; }
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
 const viaMenu = (fn) => () => { hideSheet(); setTimeout(fn, 230); };
