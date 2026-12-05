@@ -1,5 +1,5 @@
 // Scheduled recap posts. They go to the channel of the RECAP_WEBHOOK secret when it is set, otherwise into #music-log-27 through its webhook.
-// Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
+// Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats|milestones> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
 import fs from "node:fs";
 // Shared helpers for the sync + recap scripts. Times are Damascus (UTC+3, fixed).
 const TZ = 3 * 3600e3, DAY = 864e5, CHAN = "1578012957701312533";
@@ -155,12 +155,41 @@ async function apple(album, artist, song) {   // big cover art + Apple Music lin
 }
 const coverFor = (artist, album, ps) => { const cd = cdFor(artist, album); if (cd && cd.c) return cd.c.replace(/\/\d+x\d+bb\./, "/600x600bb."); const p = ps.find((x) => x.artist === artist && x.album === album && x.thumb); return p ? p.thumb : ""; };
 const links = (arr) => arr.filter((x) => x[1]).map(([t, u]) => "[" + t + "](" + u + ")").join("  ·  ");
+async function artistFact(artist) {   // one line about the artist, only from their own Wikipedia page
+  const j = await getJSON("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(artist + " band OR musician OR singer") + "&gsrlimit=6&prop=extracts&exintro=1&explaintext=1&exlimit=6&format=json&formatversion=2");
+  const pages = ((j && j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
+  for (const pg of pages) {
+    if (norm(String(pg.title).replace(/\s*\([^)]*\)\s*$/, "")) !== norm(artist)) continue;
+    const ex = String(pg.extract || ""), first = ex.split(/(?<=[.!?])\s/)[0] || "";
+    if (!/\b(band|musician|singer|duo|group|rapper|composer|DJ|producer|songwriter|guitarist|artist)\b/i.test(first)) continue;
+    const f = factsFrom(ex, 3), pick = f.find((x, i) => i > 0 && /\d/.test(x)) || f[1] || f[0];
+    if (pick) return { text: pick, page: pg.title };
+  }
+  return null;
+}
+function weekTop(dnEnd) { const ps = inRange(plays, at(dnEnd - 7), at(dnEnd)); return { alb: topBy(ps, albumKey)[0] || null, song: topBy(ps, songKey, "n")[0] || null }; }
+function runOf(dnEnd, keyOf) {   // how many weeks in a row (ending with this one) had the same winner
+  const k = keyOf(weekTop(dnEnd)); if (!k) return 0; let n = 1;
+  while (n < 52 && keyOf(weekTop(dnEnd - 7 * n)) === k) n++;
+  return n;
+}
+function shelfPick(dnNow) {   // a CD on the shelf you haven't touched in 30+ days (or ever, since the log began)
+  const first = plays.length ? dayKey(plays[0].t) : dnNow, last = new Map();
+  for (const p of plays) { const c = cdFor(p.artist, p.album); if (c) last.set(c.id, Math.max(last.get(c.id) || 0, p.t)); }
+  const newish = new Set(arr.filter((x) => dnNow - Date.parse(x.received + "T00:00:00Z") / DAY < 14).map((x) => norm(x.artist) + "|" + norm(x.title)));
+  const pool = CDS.filter((c) => !newish.has(norm(c.a) + "|" + norm(c.t))).map((c) => ({ c, last: last.get(c.id) || 0 })).filter((x) => !x.last || dnNow - dayKey(x.last) >= 30);
+  if (!pool.length) return null;
+  const never = pool.filter((x) => !x.last), from = never.length && dnNow - first < 30 ? never : pool.sort((a, b) => a.last - b.last).slice(0, Math.max(5, Math.ceil(pool.length / 3)));
+  const x = from[Math.floor(dnNow / 7) % from.length];   // a different pick each week, but the same one if the recap is re-run
+  return { cd: x.c, days: x.last ? dnNow - dayKey(x.last) : null, sinceStart: dnNow - first };
+}
 async function weekly() {
   const a = today - 7, ps = inRange(plays, at(a), at(today));
   if (!ps.length) return null;
   const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], nc = arrivalsIn(arr, a, today);
   const none = { facts: [], src: [] };
-  const [af, sf, aa, sa, gl] = await Promise.all([alb ? albumFacts(alb) : none, song ? songFacts(song) : none, alb ? apple(alb.album, alb.artist) : {}, song ? apple(song.album, song.artist, song.song) : {}, song ? genius(song.song, song.artist) : ""]);
+  const [af, sf, aa, sa, gl, art] = await Promise.all([alb ? albumFacts(alb) : none, song ? songFacts(song) : none, alb ? apple(alb.album, alb.artist) : {}, song ? apple(song.album, song.artist, song.song) : {}, song ? genius(song.song, song.artist) : "", alb ? artistFact(alb.artist) : null]);
+  const albRun = runOf(today, (w) => w.alb && w.alb.key), songRun = runOf(today, (w) => w.song && w.song.key);
   const days = new Set(ps.map((p) => dayKey(p.t))).size, nAlb = ps.filter((p) => !p.song).length, nSong = ps.filter((p) => p.song).length, st = streak(plays, now);
   const total = sumSecs(ps), embeds = [];
   embeds.push({ title: "📊 Your week in music", color: GREEN,
@@ -170,10 +199,11 @@ async function weekly() {
   if (alb) {
     const cover = aa.art || coverFor(alb.artist, alb.album, ps), cd = cdFor(alb.artist, alb.album);
     const e = { author: { name: "💿  ALBUM OF THE WEEK" }, title: alb.album, color: 0x2e8bff, url: aa.url || (af.page ? wikiUrl(af.page) : undefined),
-      description: clip("by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + " this week\n" + quote(af.facts), 1500), fields: [] };
+      description: clip("by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + " this week" + (albRun > 1 ? "\n🔁 **Album of the week " + albRun + " weeks running**" : "") + "\n" + quote(af.facts), 1500), fields: [] };
     if (cd && cd.y) e.fields.push({ name: "Released", value: String(cd.y), inline: true });
     if (cd && cd.tr && cd.tr.length) e.fields.push({ name: "Tracks", value: String(cd.tr.length), inline: true });
     if (cd && cd.sec) e.fields.push({ name: "Runtime", value: fmtDur(cd.sec), inline: true });
+    if (art) e.fields.push({ name: "🎤 About " + alb.artist, value: clip("> " + art.text, 600) });
     const l = links([["Apple Music", aa.url], ["Wikipedia", af.page && wikiUrl(af.page)], ["Genius", "https://genius.com/search?q=" + encodeURIComponent(alb.album + " " + alb.artist)]]);
     if (l) e.fields.push({ name: "🔗 Listen & read", value: l });
     if (cover) e.image = { url: cover };
@@ -182,22 +212,54 @@ async function weekly() {
   if (song) {
     const cover = sa.art || coverFor(song.artist, song.album, ps);
     const e = { author: { name: "🎶  SONG OF THE WEEK" }, title: song.song, url: gl, color: 0xffd34d,
-      description: clip("by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n" + (song.n > 1 ? "🔁 played **" + song.n + "×**" : "played once") + "  ·  " + fmtDur(song.s) + "\n" + quote(sf.facts), 1500), fields: [] };
+      description: clip("by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n" + (song.n > 1 ? "🔁 played **" + song.n + "×**" : "played once") + "  ·  " + fmtDur(song.s) + (songRun > 1 ? "\n🔥 **Song of the week " + songRun + " weeks in a row**" : "") + "\n" + quote(sf.facts), 1500), fields: [] };
     if (sf.meaning && sf.meaning.length) e.fields.push({ name: "📝 Lyric breakdown", value: clip(sf.meaning.map((x) => "• " + clip(x, 260)).join("\n"), 1020) });
     else e.fields.push({ name: "📝 Lyric breakdown", value: "Wikipedia doesn't explain this one, so read what the lines mean on Genius ↓" });
     e.fields.push({ name: "🔗 Lyrics & more", value: links([["📖 Lyrics & annotations on Genius", gl], ["Apple Music", sa.url], ["Wikipedia", sf.page && wikiUrl(sf.page)]]) });
     if (cover) e.thumbnail = { url: cover };
     embeds.push(e);
   }
+  const sh = shelfPick(today);
+  if (sh) { const c = sh.cd, e = { author: { name: "🗂️  FROM THE SHELF" }, title: c.t, color: 0x7d8a93, description: "by **" + c.a + "**" + (c.y ? " (" + c.y + ")" : "") + "\n" + (sh.days != null ? "You haven't spun this one in **" + sh.days + " days**." : "Not played once since the log began " + plural(sh.sinceStart, "day") + " ago.") + " Give it a go this week?" };
+    if (c.c) e.thumbnail = { url: c.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") }; embeds.push(e); }
   if (nc.length) embeds.push({ title: "🆕 " + plural(nc.length, "new CD") + " this week", color: 0x9b6bff, description: clip(nc.slice(0, 8).map((x) => "`" + x.title + "`").join("  ") + (nc.length > 8 ? "  + " + (nc.length - 8) + " more" : ""), 1000) });
-  embeds.recapSources = [...new Set([...af.src, ...sf.src, ...(aa.url || sa.url ? ["Apple Music"] : [])])];
+  embeds.recapSources = [...new Set([...af.src, ...sf.src, ...(art ? ["Wikipedia"] : []), ...(aa.url || sa.url ? ["Apple Music"] : [])])];
   return embeds;
 }
-function monthly() {
+const wrappedOpens = (nowMs) => { const d = new Date(nowMs + TZ), y = d.getUTCMonth() >= 10 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); return { year: y, dn: Date.UTC(y, 10, 1) / DAY }; };   // the year's Wrapped unlocks on 1 Nov
+const TEASE = ["It already knows your most-played song. It's not telling.", "Somewhere in there is a CD you didn't expect to love this much.", "Every tap counts. The ending is being written now.", "The numbers are piling up quietly. No spoilers.", "There's a stat in there you'll want to screenshot.", "Keep spinning. The reveal is worth it."];
+async function monthly() {
   const d = new Date(now + TZ), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() ? d.getUTCMonth() - 1 : 11;
   const a = Date.UTC(y, m, 1) / DAY, b = Date.UTC(y, m + 1, 1) / DAY, ps = inRange(plays, at(a), at(b)); if (!ps.length) return null;
-  const nc = arrivalsIn(arr, a, b);
-  return { title: "🗓 " + new Date(Date.UTC(y, m, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) + " in total", color: BLUE, description: "**" + fmtDur(sumSecs(ps)) + "** of music" + (nc.length ? " · " + plural(nc.length, "new CD") : "") };
+  const nc = arrivalsIn(arr, a, b), name = new Date(Date.UTC(y, m, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], artists = topBy(ps, (p) => ({ key: p.artist, artist: p.artist }))[0];
+  const days = new Set(ps.map((p) => dayKey(p.t))).size, total = sumSecs(ps), nAlb = ps.filter((p) => !p.song).length, nSong = ps.filter((p) => p.song).length;
+  const [aa, gl] = await Promise.all([alb ? apple(alb.album, alb.artist) : {}, song ? genius(song.song, song.artist) : ""]);
+  const embeds = [{ title: "🗓️ " + name + " in music", color: BLUE,
+    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + ")" : "") }];
+  if (alb) { const e = { author: { name: "💿  ALBUM OF THE MONTH" }, title: alb.album, url: aa.url, color: 0x2e8bff, description: "by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + "  ·  " + plural(alb.n, "play") }; const cv = aa.art || coverFor(alb.artist, alb.album, ps); if (cv) e.image = { url: cv }; embeds.push(e); }
+  if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
+  const w = wrappedOpens(now), left = w.dn - dayKey(now);
+  if (left > 0) embeds.push({ title: "🎁 Your " + w.year + " Wrapped unlocks in " + plural(left, "day"), color: 0x2ee66b, description: "_" + TEASE[(m + y) % TEASE.length] + "_\n-# opens 1 Nov " + w.year + " · no peeking" });
+  embeds.recapSources = aa.url ? ["Apple Music"] : [];
+  return embeds;
+}
+// ---- milestones: posted by the sync job the moment a total crosses a line (compares the log before and after the sync) ----
+const HOURS = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000], COUNTS = [50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000];
+function milestones() {
+  if (!process.env.PREV || !fs.existsSync(process.env.PREV)) return null;
+  let before = []; try { before = toPlays(JSON.parse(fs.readFileSync(process.env.PREV, "utf8")).messages || []); } catch (e) { return null; }
+  if (!before.length) return null;
+  const crossed = (list, x0, x1) => list.filter((v) => x0 < v && v <= x1), lines = [];
+  const h0 = sumSecs(before) / 3600, h1 = sumSecs(plays) / 3600;
+  crossed(HOURS, h0, h1).forEach((v) => lines.push("⏱️ **" + v + " hours** of CDs since the log began"));
+  crossed(COUNTS, before.length, plays.length).forEach((v) => lines.push("🎧 **" + v + " plays** logged"));
+  const cds = (ps) => new Set(ps.map((p) => { const c = cdFor(p.artist, p.album); return c ? c.id : null; }).filter(Boolean)).size, c0 = cds(before), c1 = cds(plays);
+  crossed([10, 20, 30, 40, 50, 60, 75, 100], c0, c1).forEach((v) => lines.push("💿 **" + v + " different CDs** played"));
+  if (CDS.length && c0 < CDS.length && c1 >= CDS.length) lines.push("🏆 **Every CD on your shelf** has now been played at least once");
+  if (!lines.length) return null;
+  const last = plays[plays.length - 1];
+  return { title: "🏁 Milestone" + (lines.length > 1 ? "s" : "") + " unlocked", color: 0xffd34d, description: lines.join("\n") + (last ? "\n-# reached with " + (last.song ? "*" + last.song + "*" : "*" + last.album + "*") + " by " + last.artist : "") };
 }
 function onthisday() {
   const d = new Date(now + TZ), D = d.getUTCDate(), M = d.getUTCMonth(), Y = d.getUTCFullYear(), lines = [];
@@ -209,7 +271,7 @@ function onthisday() {
   return lines.length ? { title: "🕰 On this day", color: BLUE, description: lines.join("\n") } : null;
 }
 async function stats() { const e = await weekly(); if (e) e[0].title = "📈 Stats · last 7 days"; return e; }
-const e = await { weekly, monthly, onthisday, stats }[kind]?.();
+const e = await { weekly, monthly, onthisday, stats, milestones }[kind]?.();
 if (!e) { console.log("nothing to post for " + kind); process.exit(0); }
 const list = Array.isArray(e) ? e : [e], srcs = e.recapSources || [], last = list[list.length - 1];
 last.footer = { text: "CD Log" + (srcs.length ? " · facts from " + srcs.join(" + ") : "") }; last.timestamp = new Date(now).toISOString();
