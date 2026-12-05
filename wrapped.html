@@ -689,13 +689,13 @@ function fromLocal(win) {   // this device's own copy of the log (used only if D
 function say(h) { document.getElementById("app").innerHTML = '<div class="boot">' + h + "</div>"; }
 function waitScreen(note) { say("<h2>Waiting for the first sync</h2><p>" + note + '</p><p class="sm">The log is copied from Discord every few minutes, so this fills in by itself. Nothing to paste.</p>'); }
 function dlBackup() {
-  const raw = lsGet("cdlog-wcache-" + Y) || "{}", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" })); a.download = "cd-log-" + Y + "-backup.json"; document.body.appendChild(a); a.click(); a.remove();
+  const raw = lsGet("cdlog-wcache2-" + Y) || "{}", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" })); a.download = "cd-log-" + Y + "-backup.json"; document.body.appendChild(a); a.click(); a.remove();
 }
 function endBar() {
   const el = document.getElementById("endbar"); if (!el) return;
   const yrs = []; for (let y = 2027; y <= Math.max(Y, pickYear()) + 0; y++) yrs.push(y);
   el.innerHTML = '<button type="button" id="shr" class="shbtn">🖼 Share card</button><br>' + (INFO.final ? "Final " + Y + " Wrapped" : "Preview of " + Y + " so far") + " · " + fmt(INFO.n) + " plays · " + esc(INFO.source) + (INFO.miss ? " · " + INFO.miss + " posts didn't match a CD" : "") +
-    '<br><button type="button" id="bk" class="lnk">Download a backup of the log</button>' + (yrs.length > 1 ? " · " + yrs.map((y) => '<a class="lnk" href="?year=' + y + '">' + y + "</a>").join(" ") : "") + (INFO.final ? "" : ' · <a class="lnk" href="?year=' + (Y + 1) + '">next year</a>');
+    '<br><button type="button" id="bk" class="lnk">Download a backup of the log</button>' + (yrs.length > 1 ? " · " + yrs.map((y) => '<a class="lnk" href="?year=' + y + '">' + y + "</a>").join(" ") : "") + (INFO.final ? "" : ' · <a class="lnk" href="?peek=1&year=' + (Y + 1) + '">next year</a>');
   document.getElementById("bk").onclick = dlBackup; document.getElementById("shr").onclick = shareCard;
 }
 // ---------- share card: a story-sized picture of the year ----------
@@ -736,10 +736,16 @@ async function loadArrivals(win) {   // new CDs: arrivals.json lists each CD wit
   try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
     return (j.arrivals || []).filter((a) => { const d = Date.parse(a.received + "T00:00:00Z") / DAYMS; return d >= win.startDn && d <= win.endDn; }).map((a) => ({ ...a, cd: (byAT[nrm(a.artist) + "|" + nrm(a.title)] || {}).id })); } catch (e) { return []; }
 }
+function lockScreen(win) {   // before the year closes the Wrapped stays shut unless you deliberately peek
+  const left = Math.max(1, win.endDn + 1 - todayDn());
+  say("<h2>🔒 Your " + Y + " Wrapped is waiting</h2><p>It opens on <b>1 Nov " + Y + "</b>, in " + left + " day" + (left === 1 ? "" : "s") + ". Everything you log until then stays a surprise.</p><div class=\"frm\"><button type=\"button\" id=\"pk\">Peek anyway</button></div><p class=\"sm\">A peek shows a live preview, so it spoils the surprise.</p>");
+  document.getElementById("pk").onclick = () => { const u = new URLSearchParams(location.search); u.set("peek", "1"); location.search = u.toString(); };
+}
 async function boot() {
-  try { localStorage.removeItem("cdlog-bot"); } catch (e) {}   // old reader token is no longer used anywhere
+  try { localStorage.removeItem("cdlog-bot"); Object.keys(localStorage).forEach((k) => { if (/^cdlog-wcache-\d+$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}   // old reader token and old saved copies (they could hold test plays that never reached Discord)
   Y = pickYear(); const win = winFor(Y); INFO = { final: todayDn() > win.endDn, source: "", miss: 0, n: 0 };
   document.title = Y + " Wrapped"; document.getElementById("tag").textContent = INFO.final ? "" : "PREVIEW · SO FAR";
+  if (!INFO.final && !new URLSearchParams(location.search).has("peek")) return lockScreen(win);
   say("<h2>Reading your log…</h2><p>Loading every play from #music-log-27.</p>");
   try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDSL = JSON.parse(m[1]); CDSL.forEach((c) => { if (c.c) COV[c.id] = c.c.replace(/\/\d+x\d+bb\./, "/300x300bb."); }); }
   catch (e) { return say("<h2>Couldn't load the CD list</h2><p>Open this page from your CD Log site and try again.</p>"); }
@@ -748,12 +754,12 @@ async function boot() {
     const r = await fromSynced(win); plays = r.plays; miss = r.miss; const seen = new Set(plays.map((p) => p.id));
     fromLocal(win).forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) { plays.push(p); seen.add(p.id); } });   // plays from the last half hour that haven't been synced yet
     INFO.source = "synced from #music-log-27 (all devices)" + (r.updated ? ", updated " + new Date(r.updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
-    lsSet("cdlog-wcache-" + Y, JSON.stringify({ saved: Date.now(), year: Y, plays }));
+    lsSet("cdlog-wcache2-" + Y, JSON.stringify({ saved: Date.now(), year: Y, plays }));
   } catch (e) { why = e && e.kind === "nosync" ? "The first sync from Discord hasn't happened yet." : "The synced log couldn't be loaded."; }
-  if (!plays) {
-    let c = null; try { c = JSON.parse(lsGet("cdlog-wcache-" + Y) || "null"); } catch (e) {}
-    if (c && c.plays && c.plays.length) { plays = c.plays; INFO.source = "saved copy from " + new Date(c.saved).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " (" + why.replace(/\.$/, "") + ")"; }
-    else { plays = fromLocal(win); if (!plays.length) return waitScreen(why); INFO.source = "this device's own log only (" + why.replace(/\.$/, "") + ")"; }
+  if (!plays) {   // only ever a saved copy of the SYNCED log; this phone's own log can hold test taps that never reached Discord
+    let c = null; try { c = JSON.parse(lsGet("cdlog-wcache2-" + Y) || "null"); } catch (e) {}
+    if (c && c.plays && c.plays.length) { plays = c.plays; INFO.source = "saved copy of the synced log from " + new Date(c.saved).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " (" + why.replace(/\.$/, "") + ")"; }
+    else return waitScreen(why);
   }
   INFO.n = plays.length; INFO.miss = miss.length;
   S = computeS(plays, CDSL, win);
