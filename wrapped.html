@@ -675,9 +675,12 @@ function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1] };
 }
 const DATA = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
+// Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
+const SYNC_CDN = "https://cdn.jsdelivr.net/gh/J48Gaming/m4v9t2kq7x@data/plays.json";
+async function getSync(u, ms) { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("http " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.messages)) throw new Error("bad file"); return j; } finally { clearTimeout(tm); } }
+async function fetchSynced(raw) { try { return await Promise.any([getSync("./plays.json", 8000), getSync(raw, 8000)]); } catch (e) { return await getSync(SYNC_CDN, 8000); } }
 async function fromSynced(win) {   // plays.json is kept up to date by a GitHub Action that reads #music-log-27 (Discord won't let a web page read it directly)
-  const r = await fetch(DATA + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw { kind: "nosync", status: r.status };
-  const j = await r.json(), sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
+  const j = await fetchSynced(DATA), sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
   const seen = new Set(), plays = [], miss = [];
   for (const m of j.messages || []) { const p = parseMsg(m, byAT); if (!p) continue; if (p.miss) { miss.push(p.miss); continue; } if (p.t < sMs || p.t >= eMs || seen.has(p.id)) continue; seen.add(p.id); plays.push(p); }
   return { plays, miss, updated: j.updated };
