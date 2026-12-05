@@ -86,6 +86,8 @@
   #actions #pick5 { margin: 0; }
   #tbtn { border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
   #tbtn:active { transform: scale(.97); }
+  #wbtn { display: inline-block; text-decoration: none; border-radius: 999px; padding: 13px 22px; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); }
+  #wbtn:active { transform: scale(.97); }
   .qslot .qb.sure { width: auto; border-radius: 18px; padding: 0 12px; background: #c0392b; color: #fff; font-weight: 700; font-size: 13px; }
   #qbtn { border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
   #qbtn:active { transform: scale(.97); }
@@ -115,7 +117,7 @@
 </head>
 <body>
 <div id="grid" class="grid"></div>
-<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button><button type="button" id="tbtn">📅 Today</button></div>
+<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button><button type="button" id="tbtn">📅 Today</button><a id="wbtn" href="wrapped.html">🎁 Wrapped</a></div>
 <div id="foot"><div id="pend" hidden></div><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button><textarea id="bk" hidden></textarea><button type="button" id="rsGo" hidden>Merge this backup in</button></div>
 <div id="scrim"></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div></div>
