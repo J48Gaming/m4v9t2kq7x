@@ -1,0 +1,125 @@
+{
+ "note": "One entry per CD, dated the day it reached J. Add new CDs here (Claude does this).",
+ "arrivals": [
+  {
+   "artist": "Nirvana",
+   "title": "Nevermind",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 55,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Savatage",
+   "title": "Dead Winter Dead",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 55,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Red Hot Chili Peppers",
+   "title": "Unlimited Love",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 60,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Pink Floyd",
+   "title": "The Wall",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 70,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Black Sabbath",
+   "title": "Paranoid",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 55,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Nirvana",
+   "title": "MTV Unplugged In New York",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 40,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Coldplay",
+   "title": "Parachutes",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 40,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Nirvana",
+   "title": "In Utero",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 62,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Metallica",
+   "title": "Master Of Puppets",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 65,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Daft Punk",
+   "title": "Random Access Memories",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 90,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Radiohead",
+   "title": "Kid A",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 70,
+    "currency": "BRL"
+   }
+  },
+  {
+   "artist": "Radiohead",
+   "title": "In Rainbows",
+   "received": "2026-12-01",
+   "source": "Brazil (Aqualung Records)",
+   "paid": {
+    "amount": 50,
+    "currency": "BRL"
+   }
+  }
+ ]
+}
