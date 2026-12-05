@@ -26,5 +26,6 @@ jobs:
           git fetch --depth 1 origin data && git show FETCH_HEAD:plays.json > data/plays.json || echo "no data yet"
       - name: Post
         env:
+          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
           KIND: ${{ github.event.inputs.kind || (github.event.schedule == '42 4 * * 0' && 'weekly') || (github.event.schedule == '10 5 1 * *' && 'monthly') || 'onthisday' }}
         run: node scripts/post.mjs "$KIND" data/plays.json arrivals.json index.html
