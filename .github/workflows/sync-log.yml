@@ -44,3 +44,13 @@ jobs:
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push -q -f origin data
           echo "published"
+      - name: Copy to the site (same address as the page)
+        run: |
+          [ -f data/plays.json ] || exit 0
+          if [ -f plays.json ] && cmp -s data/plays.json plays.json; then echo "site copy is current"; exit 0; fi
+          cp data/plays.json plays.json
+          git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
+          git add plays.json && git commit -q -m "sync data"
+          git pull -q --rebase origin main || true
+          git push -q origin HEAD:main
+          echo "site copy updated"
