@@ -489,7 +489,8 @@ $("undo").addEventListener("click", () => {
 
 
 // ---------- Today: every play from every device, read from #music-log-27, with a remove button ----------
-const CHAN = "1578012957701312533", botTok = () => (store.get("cdlog-bot") || "").trim();
+try { store.set("cdlog-bot", ""); } catch (e) {}   // the reader token is not used any more
+
 let tData = { rows: [], note: "", local: true };
 function cleanTitle(x) { return (x || "").replace(/^[^\p{L}\p{N}]+/u, "").trim(); }
 function localToday() {
@@ -499,29 +500,23 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-async function loadToday() {
-  const tok = botTok(), start = new Date(); start.setHours(0, 0, 0, 0);
-  if (!tok) return { rows: localToday(), note: "Showing this device only. Connect the reader to see plays from every device.", local: true };
-  const rows = []; let before = "";
+const SYNC = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
+const removedMids = () => { try { return new Set(JSON.parse(store.get("cdlog-removed") || "[]")); } catch (e) { return new Set(); } };
+const markRemoved = (mid) => { try { const a = [...removedMids(), mid].slice(-200); store.set("cdlog-removed", JSON.stringify(a)); } catch (e) {} };
+async function loadToday() {   // plays.json is copied from #music-log-27 by a GitHub Action every few minutes (Discord won't let a web page read the channel itself)
+  const start = new Date(), gone = removedMids(); start.setHours(0, 0, 0, 0);
   try {
-    for (let pg = 0; pg < 8; pg++) {
-      const r = await fetch("https://discord.com/api/v10/channels/" + CHAN + "/messages?limit=100" + (before ? "&before=" + before : ""), { headers: { Authorization: "Bot " + tok } });
-      if (r.status === 401) return { rows: localToday(), note: "Discord rejected the reader token, so this shows this device only.", local: true };
-      if (r.status === 403 || r.status === 404) return { rows: localToday(), note: "The reader can't see #music-log-27 (it needs View Channel + Read Message History there). Showing this device only.", local: true };
-      if (!r.ok) throw new Error("http " + r.status);
-      const list = await r.json(); if (!list.length) break;
-      let older = false;
-      for (const m of list) {
-        if (new Date(m.timestamp) < start) { older = true; continue; }
-        const e = (m.embeds || [])[0]; if (!e) continue;
-        const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime()) continue;
-        rows.push({ pid: (e.footer && e.footer.text) || "", mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.proxy_url || e.thumbnail.url)) || "", t });
-      }
-      before = list[list.length - 1].id;
-      if (older || list.length < 100) break;
+    const r = await fetch(SYNC + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("http " + r.status);
+    const j = await r.json(), rows = [], seen = new Set();
+    for (const m of j.messages || []) {
+      const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
+      const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime()) continue;
+      const pid = (e.footer && e.footer.text) || ""; seen.add(pid);
+      rows.push({ pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
-  } catch (e) { return { rows: localToday(), note: "Discord blocked the reader from this page, so this shows this device only.", local: true }; }
-  return { rows, note: "", local: false };
+    localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
+    return { rows, note: "Plays from other devices can take a few minutes to show up here.", local: false };
+  } catch (e) { return { rows: localToday(), note: "The synced log isn't available yet, so this shows this device only.", local: true }; }
 }
 function drawToday() {
   const d = tData, box = $("tRows"); box.innerHTML = "";
@@ -546,32 +541,26 @@ function drawToday() {
       else if (row.mid) {
         let r; try { r = await fetch(HOOK + "/messages/" + row.mid, { method: "DELETE" }); } catch (e) { r = null; }
         if (!r || (!r.ok && r.status !== 404)) { x.disabled = false; x.classList.remove("sure"); x.textContent = "✕"; showToast("Couldn't remove it, try again"); return; }
+        markRemoved(row.mid);
         if (row.pid) { plays = plays.filter((p) => p.id !== row.pid); saveLog(); outbox = outbox.filter((p) => p.id !== row.pid); delete sent[row.pid]; delete undone[row.pid]; saveQ(); }
       }
       d.rows = d.rows.filter((y) => y !== row); drawToday();
     });
     el.append(cv, t, x); box.appendChild(el);
   });
-  const on = !!botTok(); $("tState").textContent = on ? "Reader connected" : "Reader not connected"; $("tBtn").textContent = on ? "disconnect" : "connect";
+  $("tState").textContent = "Synced from Discord"; $("tBtn").hidden = true; $("tForm").hidden = true; $("tForm").style.display = "none";
 }
 async function openToday() {
-  tData = { rows: localToday(), note: botTok() ? "Loading…" : "", local: true }; drawToday(); showSheet($("tSheet"));
+  tData = { rows: localToday(), note: "Loading…", local: true }; drawToday(); showSheet($("tSheet"));
   tData = await loadToday(); drawToday();
 }
 $("tbtn").addEventListener("click", openToday);
-$("tBtn").addEventListener("click", () => {
-  if (botTok()) { store.set("cdlog-bot", ""); openToday(); } else { $("tForm").hidden = !$("tForm").hidden; if (!$("tForm").hidden) $("tTok").focus(); }
-});
-$("tSave").addEventListener("click", () => {
-  const t = $("tTok").value.trim(); if (!/^[A-Za-z0-9_.=+\/-]{20,}$/.test(t)) { $("tNote").textContent = "That doesn't look like a token."; return; }
-  store.set("cdlog-bot", t); $("tTok").value = ""; $("tForm").hidden = true; openToday();
-});
 
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
 const qsTok = () => (store.get("cdlog-qstash") || "").trim();
 // a launch link ending in #qs=<token> saves the token on this device, then removes it from the address bar (so it never has to be pasted again, and is never stored in the public page)
-(function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash), b = /[#&]bt=([^&]+)/.exec(location.hash); if (m || b) { const ok = (x) => { const t = decodeURIComponent(x[1]).trim(); return /^[A-Za-z0-9_.=+\/-]{20,}$/.test(t) ? t : ""; }; if (m && ok(m)) store.set("cdlog-qstash", ok(m)); if (b && ok(b)) store.set("cdlog-bot", ok(b)); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
+(function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash), b = /[#&]bt=([^&]+)/.exec(location.hash); if (m || b) { const ok = (x) => { const t = decodeURIComponent(x[1]).trim(); return /^[A-Za-z0-9_.=+\/-]{20,}$/.test(t) ? t : ""; }; if (m && ok(m)) store.set("cdlog-qstash", ok(m)); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
 let qsBusy = false, qsNote = "";
 async function qSync() {
   const tok = qsTok(); if (!tok || qsBusy) return; qsBusy = true;
