@@ -484,6 +484,8 @@ $("undo").addEventListener("click", () => {
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
 const qsTok = () => (store.get("cdlog-qstash") || "").trim();
+// a launch link ending in #qs=<token> saves the token on this device, then removes it from the address bar (so it never has to be pasted again, and is never stored in the public page)
+(function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash); if (m) { const t = decodeURIComponent(m[1]).trim(); if (/^[A-Za-z0-9_.=+\/-]{20,}$/.test(t)) store.set("cdlog-qstash", t); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
 let qsBusy = false, qsNote = "";
 async function qSync() {
   const tok = qsTok(); if (!tok || qsBusy) return; qsBusy = true;
