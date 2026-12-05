@@ -75,7 +75,7 @@ const KEYS = /released|recorded|produc|debut|number[- ]one|number \d|sold|certif
 function factsFrom(extract, max) {   // up to `max` informative sentences from a Wikipedia intro
   const text = String(extract || "").replace(/\n+/g, " ").replace(/\s*\((?:[^()]*(?:pronounced|born |listen)[^()]*|[^()]*[^\x00-\x7fÀ-ɏ–—’][^()]*)\)/g, "").replace(/\s+/g, " ").trim();
   const sents = text.split(/(?<=[.!?])\s+(?=[A-Z"“])/).map((s) => s.trim()).filter(Boolean);
-  const scored = sents.map((s, i) => ({ s, i, sc: (/\d/.test(s) ? 2 : 0) + (KEYS.test(s) ? 1 : 0) + (i === 0 ? 1.5 : 0) - (s.length > 220 ? 1 : 0) }))
+  const scored = sents.map((s, i) => ({ s, i, sc: (/\d/.test(s) ? 2 : 0) + (KEYS.test(s) ? 1 : 0) + (i === 0 ? 1.5 : 0) - (s.length > 160 ? 1.5 : 0) }))
     .filter((x) => x.s.length >= 40 && x.s.length <= (x.i === 0 ? 300 : 240) && !/^(however|but|and|also)\b/i.test(x.s));
   return scored.sort((a, b) => b.sc - a.sc || a.i - b.i).slice(0, max).sort((a, b) => a.i - b.i).map((x) => x.s);
 }
@@ -88,9 +88,19 @@ async function wiki(title, artist, kind) {   // facts only from a page that real
     if (norm(String(p.title).replace(/\s*\([^)]*\)\s*$/, "")) !== norm(title)) continue;
     const ex = String(p.extract || ""), first = ex.split(/(?<=[.!?])\s/)[0] || "";
     if (!norm(ex.slice(0, 450)).includes(norm(artist)) || !kindRe.test(first)) continue;
-    const f = factsFrom(ex, 3); if (f.length) return f;
+    const f = factsFrom(ex, 3); if (f.length) { f.page = p.title; f.intro = ex; return f; }
   }
   return [];
+}
+const ABOUT = /\b(lyrics?|lyrical|about|themes?|themed|meaning|narrat\w+|metaphor\w*|depict\w*|describ\w+|story|inspired|refers?|reference[sd]?)\b/i, NOT_ABOUT = /\b(chart\w*|certified|sales|sold|ranked|cover(?:ed)?|streams?|platinum|b-side|released as a single)\b/i;
+async function songMeaning(f) {   // what the song is about, from the Wikipedia article body (outside the intro); no lyrics are quoted
+  if (!f || !f.page) return [];
+  const j = await getJSON("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&formatversion=2&titles=" + encodeURIComponent(f.page));
+  const ex = String((((j && j.query && j.query.pages) || [])[0] || {}).extract || ""), intro = new Set(String(f.intro || "").split(/(?<=[.!?])\s+/).map((x) => x.trim()));
+  const text = ex.split("\n").filter((l) => l.trim() && !/^=+ .* =+$/.test(l.trim())).join(" ").replace(/\s+/g, " ");
+  const sents = text.split(/(?<=[.!?])\s+(?=[A-Z"“])/).map((x) => x.trim()).filter((x) => x.length >= 50 && x.length <= 260 && !intro.has(x) && ABOUT.test(x) && !NOT_ABOUT.test(x) && !/^(however|but|and|also)\b/i.test(x));
+  const scored = sents.map((x, i) => ({ x, i, sc: (/\blyrics?|lyrical\b/i.test(x) ? 2 : 0) + (/\bsong\b/i.test(x) ? 1 : 0) + (/\d/.test(x) ? 0.5 : 0) }));
+  return scored.sort((a, b) => b.sc - a.sc || a.i - b.i).slice(0, 2).sort((a, b) => a.i - b.i).map((o) => o.x);
 }
 async function itunes(album, artist) {
   const j = await getJSON("https://itunes.apple.com/search?media=music&entity=album&limit=6&term=" + encodeURIComponent(album + " " + artist));
@@ -121,24 +131,29 @@ async function albumFacts(alb) {
   return { facts: f.slice(0, 4), src };
 }
 async function songFacts(song) {
-  let f = await wiki(song.song, song.artist, "song"); const src = f.length ? ["Wikipedia"] : [];
+  let f = await wiki(song.song, song.artist, "song"); const src = f.length ? ["Wikipedia"] : [], meaning = await songMeaning(f);
   if (f.length < 2) f = f.concat(localSongFacts(song));
-  return { facts: f.slice(0, 4), src };
+  return { facts: f.slice(0, 4), src, meaning };
 }
 const bullets = (facts) => facts.map((x) => "• " + x).join("\n");
 const clip = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…");
+const tidy = (facts) => facts.slice(0, 2).map((x) => clip(x, 170));
+const quote = (facts) => facts.length ? "\n" + tidy(facts).map((x) => "> " + x).join("\n") : "";
 async function weekly() {
   const a = today - 7, ps = inRange(plays, at(a), at(today));
   if (!ps.length) return null;
   const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], nc = arrivalsIn(arr, a, today);
   const none = { facts: [], src: [] };
   const [af, sf] = await Promise.all([alb ? albumFacts(alb) : none, song ? songFacts(song) : none]);
-  const note = (s) => (s.length ? "\n*Facts: " + s.join(" + ") + "*" : "");
   const f = [];
-  if (alb) f.push({ name: "💿 Album of the week", value: clip(albLine(alb) + " · " + fmtDur(alb.s) + " together" + (af.facts.length ? "\n" + bullets(af.facts) : "") + note(af.src), 1000) });
-  if (song) f.push({ name: "🎶 Song of the week", value: clip("**" + song.song + "** · " + song.artist + (song.n > 1 ? " · played " + song.n + "×" : "") + (sf.facts.length ? "\n" + bullets(sf.facts) : "") + note(sf.src), 1000) });
-  if (nc.length) f.push({ name: "🆕 New CDs", value: clip(plural(nc.length, "new CD") + ": " + nc.map((x) => x.title).slice(0, 8).join(", ") + (nc.length > 8 ? "…" : ""), 1000) });
-  return { title: "📊 Your week in music · " + fmtDay(a) + " – " + fmtDay(today - 1), color: GREEN, description: "You listened for **" + fmtDur(sumSecs(ps)) + "** this week.", fields: f };
+  if (alb) f.push({ name: "💿 Album of the week", value: clip("**" + alb.album + "** by " + alb.artist + " · " + fmtDur(alb.s) + quote(af.facts), 1000) });
+  if (song) f.push({ name: "🎶 Song of the week", value: clip("**" + song.song + "** by " + song.artist + (song.n > 1 ? " · played " + song.n + "×" : "") + quote(sf.facts), 1000) });
+  if (song && sf.meaning && sf.meaning.length) f.push({ name: "📝 Lyric breakdown", value: clip(sf.meaning.map((x) => "> " + clip(x, 230)).join("\n"), 1000) });
+  if (nc.length) f.push({ name: "🆕 New CDs", value: clip(nc.slice(0, 5).map((x) => x.title).join(" · ") + (nc.length > 5 ? " · and " + (nc.length - 5) + " more" : ""), 1000) });
+  const e = { title: "📊 Your week in music", color: GREEN, description: "# " + fmtDur(sumSecs(ps)) + "\nlistened " + fmtDay(a) + " – " + fmtDay(today - 1), fields: f };
+  const cd = alb && cdFor(alb.artist, alb.album); if (cd && cd.c && cd.c.includes("mzstatic")) e.thumbnail = { url: cd.c.replace("100x100bb", "300x300bb") };
+  const srcs = [...new Set([...af.src, ...sf.src])]; e.recapSources = srcs;
+  return e;
 }
 function monthly() {
   const d = new Date(now + TZ), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() ? d.getUTCMonth() - 1 : 11;
@@ -158,7 +173,7 @@ function onthisday() {
 async function stats() { const e = await weekly(); if (e) e.title = "📈 Stats · last 7 days"; return e; }
 const e = await { weekly, monthly, onthisday, stats }[kind]?.();
 if (!e) { console.log("nothing to post for " + kind); process.exit(0); }
-e.footer = { text: "CD Log" }; e.timestamp = new Date(now).toISOString();
+const srcs = e.recapSources || []; delete e.recapSources; e.footer = { text: "CD Log" + (srcs.length ? " · facts from " + srcs.join(" + ") : "") }; e.timestamp = new Date(now).toISOString();
 const body = JSON.stringify({ username: "CD Log", embeds: [e] });
 if (process.env.DRY === "1") { console.log(JSON.stringify(e, null, 2)); process.exit(0); }
 const hook = (fs.readFileSync(indexFile, "utf8").match(/https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+/) || [])[0];
