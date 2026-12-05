@@ -159,6 +159,7 @@
   .boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; gap: 10px; } .boot h2 { font-size: 28px; margin: 0; } .boot p { color: var(--muted); max-width: 340px; margin: 0; } .boot .sm { font-size: 12px; }
   .boot .frm { display: flex; gap: 6px; margin-top: 8px; } .boot input { font: inherit; font-size: 15px; border-radius: 10px; border: 1px solid var(--muted); background: transparent; color: var(--text); padding: 10px 12px; min-width: 0; } .boot button { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 700; background: var(--green); color: #04210a; }
   .lnk { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; padding: 4px; }
+  .shbtn { background: linear-gradient(90deg,#2ee66b,#2e8bff); color:#04110b; border:0; border-radius: 999px; font: 700 16px inherit; padding: 12px 22px; margin-bottom: 14px; cursor: pointer; } .shov { position: fixed; inset: 0; z-index: 99; background: rgba(2,8,6,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; } .shov img { max-height: 76vh; max-width: 92vw; border-radius: 14px; } .shrow { display: flex; gap: 10px; } .shrow button, .shrow a { background: #fff; color: #04110b; border: 0; border-radius: 999px; padding: 11px 22px; font: 700 15px inherit; text-decoration: none; cursor: pointer; }
   .end { padding: 30px 20px 80px; text-align: center; color: var(--muted); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { .r { transition: none; filter: none; } }
 </style>
@@ -452,12 +453,13 @@ function build() {
   const T = S.traits;
   H.push(scene(260, R(.03, '<div class="kicker">Your listening personality</div>') + R(.14, '<div class="persona">' + esc(T[0][0]) + '</div><div class="say" style="margin-top:6px;color:var(--lime)">' + esc(T[1][0]) + "</div>", "pop") +
     T.map((t, i) => R(.35 + i * .12, '<div class="trait"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>")).join(""), true));
+  if (S.newCds && S.newCds.length) H.push(scene(210, R(.03, '<div class="kicker">New on the shelf</div><div class="say">' + S.newCds.length + (S.newCds.length === 1 ? " CD" : " CDs") + " joined the collection</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.newCds.slice(0, 6).map((x, i) => R(.2 + i * .1, '<div class="fact"><div><b>' + esc(x.title) + "</b><span>" + esc(x.artist) + " · " + fmtD(x.received) + "</span></div></div>")).join("") + "</div>" + (S.newCds.length > 6 ? R(.85, '<div class="sm" style="text-align:center;margin-top:8px">and ' + (S.newCds.length - 6) + " more</div>") : "")));
   // 23. summary card
   H.push('<section class="scene" style="height:auto;min-height:100vh"><div class="stage" style="position:relative;height:auto;min-height:100vh"><div class="inner" style="display:flex;justify-content:center">' +
     R(.0, '<div class="card"><h3>Wrapped</h3><div class="yr">' + Y + ' on CD</div><div class="top">' + cv(a[0]) + "<div><div class=k>Album of the year</div><b>" + esc(al(a[0])[1]) + "</b><div style='color:#c9d6dc;font-size:13px'>" + esc(al(a[0])[0]) + "</div></div></div>" +
       '<div class="cols"><div><div class="k">Top albums</div><ol>' + S.topAlbums.map((x) => "<li>" + esc(al(x[0])[1]) + "</li>").join("") + '</ol></div><div><div class="k">Top songs</div><ol>' + S.topSongs.map((x) => "<li>" + esc(song(x[0], x[1])) + "</li>").join("") + "</ol></div></div>" +
       '<div class="nums"><div><span>Minutes</span><b>' + fmt(tot) + '</b></div><div><span>Top genre</span><b>' + esc(g[0][0].replace(/ & .*/, "")) + '</b></div><div><span>Listening age</span><b>' + S.listenAge + '</b></div></div>' +
-      '<div class="nums"><div><span>Best streak</span><b>' + S.streak[0] + ' days</b></div><div><span>Golden hour</span><b>' + hl + ':00</b></div><div><span>Personality</span><b>' + esc(T[0][0].replace("The ", "")) + "</b></div></div></div>", "pop") +
+      '<div class="nums"><div><span>Best streak</span><b>' + S.streak[0] + ' days</b></div><div><span>Golden hour</span><b>' + hl + ':00</b></div><div><span>Personality</span><b>' + esc(T[0][0].replace("The ", "")) + "</b></div></div>" + '<div class="nums"><div><span>New CDs</span><b>' + (S.newCds ? S.newCds.length : 0) + '</b></div><div><span>Plays</span><b>' + fmt(INFO.n) + '</b></div><div><span>Days listened</span><b>' + S.daysListened + "</b></div></div></div>", "pop") +
     '</div></div></section><div class="end" id="endbar"></div>');
   document.getElementById("app").innerHTML = H.join("");
   setupCharts(); setupTips(); onScroll(); findPreview();
@@ -653,8 +655,8 @@ document.getElementById("sheet").addEventListener("click", (e) => { const b = e.
 const CHAN = "1578012957701312533", DAYMS = 864e5, TZ = 3 * 3600e3;
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let Y = 2027, CDSL = [], INFO = {};
-// Year N covers 1 Nov (N-1) to 31 Oct N. The very first one (2027) starts on 3 Dec 2026, the day the log began.
-const winFor = (y) => ({ year: y, startDn: (y === 2027 ? Date.UTC(2026, 11, 3) : Date.UTC(y - 1, 10, 1)) / DAYMS, endDn: Date.UTC(y, 9, 31) / DAYMS });
+// Year N covers 1 Nov (N-1) to 31 Oct N. The very first one (2027) starts on 1 Dec 2026 (new CDs count from the day the Brazil order arrived; plays begin 3 Dec).
+const winFor = (y) => ({ year: y, startDn: (y === 2027 ? Date.UTC(2026, 11, 1) : Date.UTC(y - 1, 10, 1)) / DAYMS, endDn: Date.UTC(y, 9, 31) / DAYMS });
 const todayDn = () => Math.floor((Date.now() + TZ) / DAYMS);
 function pickYear() { const q = parseInt(new URLSearchParams(location.search).get("year"), 10); if (q >= 2027 && q <= 2100) return q; let y = 2027; while (todayDn() > winFor(y).endDn) y++; return y > 2027 ? y - 1 : 2027; }
 function calLabels() { const w = S.win, s = Date.parse(w.start + "T00:00:00Z"); return [0, .25, .5, .75, 1].map((f) => "<span>" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][new Date(s + Math.round(f * (w.days - 1)) * DAYMS).getUTCMonth()] + "</span>").join(""); }
@@ -672,63 +674,91 @@ function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   let tr = parseInt(f.Track, 10) - 1; if (!(tr >= 0 && tr < c.tr.length)) tr = c.tr.findIndex((x) => nrm(x[0]) === nrm(title)); if (tr < 0) return { miss: desc + " – " + title };
   return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1] };
 }
-async function fromDiscord(tok, win) {
-  const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
-  const seen = new Set(), plays = [], miss = []; let before = "", raw = 0;
-  for (let pg = 0; pg < 80; pg++) {
-    const r = await fetch("https://discord.com/api/v10/channels/" + CHAN + "/messages?limit=100" + (before ? "&before=" + before : ""), { headers: { Authorization: "Bot " + tok } });
-    if (r.status === 429) { const j = await r.json().catch(() => ({})); await new Promise((ok) => setTimeout(ok, (j.retry_after || 2) * 1000 + 300)); pg--; continue; }
-    if (r.status === 401) throw { kind: "token" }; if (r.status === 403 || r.status === 404) throw { kind: "access" }; if (!r.ok) throw { kind: "http", status: r.status };
-    const list = await r.json(); if (!list.length) break; raw += list.length;
-    let old = false;
-    for (const m of list) {
-      if (Date.parse(m.timestamp) < sMs - 3 * DAYMS) { old = true; continue; }
-      const p = parseMsg(m, byAT); if (!p) continue; if (p.miss) { miss.push(p.miss); continue; }
-      if (p.t < sMs || p.t >= eMs || seen.has(p.id)) continue; seen.add(p.id); plays.push(p);
-    }
-    before = list[list.length - 1].id; if (old || list.length < 100) break;
-  }
-  return { plays, miss, raw };
+const DATA = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
+async function fromSynced(win) {   // plays.json is kept up to date by a GitHub Action that reads #music-log-27 (Discord won't let a web page read it directly)
+  const r = await fetch(DATA + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw { kind: "nosync", status: r.status };
+  const j = await r.json(), sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
+  const seen = new Set(), plays = [], miss = [];
+  for (const m of j.messages || []) { const p = parseMsg(m, byAT); if (!p) continue; if (p.miss) { miss.push(p.miss); continue; } if (p.t < sMs || p.t >= eMs || seen.has(p.id)) continue; seen.add(p.id); plays.push(p); }
+  return { plays, miss, updated: j.updated };
 }
 function fromLocal(win) {   // this device's own copy of the log (used only if Discord can't be read)
   let a = []; try { a = JSON.parse(lsGet("cdlog-plays-v1") || "[]"); } catch (e) {} const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ;
   return a.filter((p) => p.t >= sMs && p.t < eMs).map((p) => ({ id: p.id, cd: p.cd, track: p.kind === "song" ? p.track - 1 : -1, t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60) }));
 }
 function say(h) { document.getElementById("app").innerHTML = '<div class="boot">' + h + "</div>"; }
-function connectScreen(note) {
-  say("<h2>Connect the reader</h2><p>" + note + '</p><div class="frm"><input id="bt" type="password" placeholder="Paste the reader token" autocomplete="off"><button id="btgo" type="button">Save</button></div><p class="sm">It stays on this device only. You can also open your log link with <b>&amp;bt=TOKEN</b> on the end once.</p>');
-  document.getElementById("btgo").onclick = () => { const t = document.getElementById("bt").value.trim(); if (/^[A-Za-z0-9_.=+\/-]{20,}$/.test(t)) { lsSet("cdlog-bot", t); location.reload(); } else document.getElementById("bt").value = ""; };
-}
+function waitScreen(note) { say("<h2>Waiting for the first sync</h2><p>" + note + '</p><p class="sm">The log is copied from Discord every few minutes, so this fills in by itself. Nothing to paste.</p>'); }
 function dlBackup() {
   const raw = lsGet("cdlog-wcache-" + Y) || "{}", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" })); a.download = "cd-log-" + Y + "-backup.json"; document.body.appendChild(a); a.click(); a.remove();
 }
 function endBar() {
   const el = document.getElementById("endbar"); if (!el) return;
   const yrs = []; for (let y = 2027; y <= Math.max(Y, pickYear()) + 0; y++) yrs.push(y);
-  el.innerHTML = (INFO.final ? "Final " + Y + " Wrapped" : "Preview of " + Y + " so far") + " · " + fmt(INFO.n) + " plays · " + esc(INFO.source) + (INFO.miss ? " · " + INFO.miss + " posts didn't match a CD" : "") +
+  el.innerHTML = '<button type="button" id="shr" class="shbtn">🖼 Share card</button><br>' + (INFO.final ? "Final " + Y + " Wrapped" : "Preview of " + Y + " so far") + " · " + fmt(INFO.n) + " plays · " + esc(INFO.source) + (INFO.miss ? " · " + INFO.miss + " posts didn't match a CD" : "") +
     '<br><button type="button" id="bk" class="lnk">Download a backup of the log</button>' + (yrs.length > 1 ? " · " + yrs.map((y) => '<a class="lnk" href="?year=' + y + '">' + y + "</a>").join(" ") : "") + (INFO.final ? "" : ' · <a class="lnk" href="?year=' + (Y + 1) + '">next year</a>');
-  document.getElementById("bk").onclick = dlBackup;
+  document.getElementById("bk").onclick = dlBackup; document.getElementById("shr").onclick = shareCard;
+}
+// ---------- share card: a story-sized picture of the year ----------
+const loadImg = (u) => new Promise((ok) => { if (!u) return ok(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u; setTimeout(() => ok(null), 6000); });
+function fitText(x, t, w) { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; }
+function wrapLines(x, t, w, max) { const out = []; let line = ""; for (const wd of String(t).split(" ")) { const tt = line ? line + " " + wd : wd; if (x.measureText(tt).width > w && line) { out.push(line); line = wd; } else line = tt; } if (line) out.push(line); if (out.length > max) { out.length = max; out[max - 1] = fitText(x, out[max - 1] + "…", w); } return out; }
+async function shareCard() {
+  const btn = document.getElementById("shr"); if (btn) btn.textContent = "Making it…";
+  const W = 1080, HH = 1920, c = document.createElement("canvas"); c.width = W; c.height = HH; const x = c.getContext("2d"), F = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const g = x.createLinearGradient(0, 0, W, HH); g.addColorStop(0, "#04110b"); g.addColorStop(.55, "#06271f"); g.addColorStop(1, "#06223d"); x.fillStyle = g; x.fillRect(0, 0, W, HH);
+  [["rgba(46,230,107,.30)", W * .85, 330], ["rgba(46,139,255,.28)", W * .1, 1500]].forEach(([col, cx, cy]) => { const r = x.createRadialGradient(cx, cy, 10, cx, cy, 760); r.addColorStop(0, col); r.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = r; x.fillRect(0, 0, W, HH); });
+  x.textBaseline = "alphabetic"; x.fillStyle = "#2ee66b"; x.font = "800 40px " + F; x.fillText("WRAPPED " + Y, 80, 130);
+  x.fillStyle = "rgba(255,255,255,.55)"; x.font = "500 32px " + F; x.fillText("on CD", 80 + x.measureText("").width, 178);
+  const top = S.topAlbums[0], tid = top[0], img = await loadImg(COV[tid]), cx0 = 220, cy0 = 250, cs = 640;
+  x.save(); x.beginPath(); x.roundRect(cx0, cy0, cs, cs, 36); x.clip();
+  if (img) x.drawImage(img, cx0, cy0, cs, cs); else { const p = x.createLinearGradient(cx0, cy0, cx0 + cs, cy0 + cs); p.addColorStop(0, "#2ee66b"); p.addColorStop(1, "#2e8bff"); x.fillStyle = p; x.fillRect(cx0, cy0, cs, cs); x.fillStyle = "rgba(0,0,0,.55)"; x.font = "800 220px " + F; x.textAlign = "center"; x.fillText("💿", cx0 + cs / 2, cy0 + cs / 2 + 76); x.textAlign = "left"; }
+  x.restore();
+  x.fillStyle = "#2ee66b"; x.font = "700 30px " + F; x.fillText("ALBUM OF THE YEAR", 80, 1000);
+  x.fillStyle = "#fff"; x.font = "800 66px " + F; const tl = wrapLines(x, al(tid)[1], W - 160, 2); tl.forEach((l, i) => x.fillText(l, 80, 1070 + i * 74));
+  x.fillStyle = "rgba(255,255,255,.7)"; x.font = "500 38px " + F; x.fillText(fitText(x, al(tid)[0], W - 160), 80, 1070 + tl.length * 74 + 8);
+  const colY = 1290, half = (W - 160) / 2;
+  [["TOP ALBUMS", S.topAlbums.slice(0, 5).map((a) => al(a[0])[1]), 80], ["TOP SONGS", S.topSongs.slice(0, 5).map((a) => song(a[0], a[1])), 80 + half + 20]].forEach(([h, list, lx]) => {
+    x.fillStyle = "#2e8bff"; x.font = "700 28px " + F; x.fillText(h, lx, colY);
+    list.forEach((t, i) => { x.fillStyle = "rgba(255,255,255,.4)"; x.font = "700 32px " + F; x.fillText(String(i + 1), lx, colY + 58 + i * 56); x.fillStyle = "#fff"; x.font = "600 32px " + F; x.fillText(fitText(x, t, half - 70), lx + 40, colY + 58 + i * 56); });
+  });
+  const nums = [[fmt(S.minutes), "minutes"], [fmt(INFO.n), "plays"], [String(S.newCds ? S.newCds.length : 0), "new CDs"]], bw = (W - 160) / 3, by = 1690;
+  x.textAlign = "center"; nums.forEach(([v, l], i) => { const nx = 80 + bw * (i + .5); x.fillStyle = "#fff"; x.font = "800 76px " + F; x.fillText(v, nx, by); x.fillStyle = "rgba(255,255,255,.55)"; x.font = "500 30px " + F; x.fillText(l, nx, by + 46); }); x.textAlign = "left";
+  x.fillStyle = "rgba(255,255,255,.35)"; x.font = "500 26px " + F; x.fillText("J48 · CD Log" + (img ? "" : ""), 80, 1860);
+  let url; try { url = await new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(), "image/png")); } catch (e) { if (btn) btn.textContent = "🖼 Share card"; return; }
+  if (btn) btn.textContent = "🖼 Share card";
+  const ov = document.createElement("div"); ov.className = "shov"; const u = URL.createObjectURL(url), file = new File([url], Y + "-wrapped.png", { type: "image/png" });
+  ov.innerHTML = '<img src="' + u + '" alt="Your Wrapped share card"><div class="shrow"><button type="button" id="shgo">Share</button><a id="shdl" href="' + u + '" download="' + Y + '-wrapped.png">Save</a><button type="button" id="shx">Close</button></div>' + (img ? "" : '<p class="sm">Cover art could not be loaded into the picture, so the card uses a colour block instead.</p>');
+  document.body.appendChild(ov); ov.querySelector("#shx").onclick = () => ov.remove();
+  ov.querySelector("#shgo").onclick = async () => { try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: Y + " Wrapped" }); else ov.querySelector("#shdl").click(); } catch (e) {} };
+}
+const fmtD = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+async function loadArrivals(win) {   // new CDs: arrivals.json lists each CD with the day it reached you
+  try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
+    return (j.arrivals || []).filter((a) => { const d = Date.parse(a.received + "T00:00:00Z") / DAYMS; return d >= win.startDn && d <= win.endDn; }).map((a) => ({ ...a, cd: (byAT[nrm(a.artist) + "|" + nrm(a.title)] || {}).id })); } catch (e) { return []; }
 }
 async function boot() {
+  try { localStorage.removeItem("cdlog-bot"); } catch (e) {}   // old reader token is no longer used anywhere
   Y = pickYear(); const win = winFor(Y); INFO = { final: todayDn() > win.endDn, source: "", miss: 0, n: 0 };
   document.title = Y + " Wrapped"; document.getElementById("tag").textContent = INFO.final ? "" : "PREVIEW · SO FAR";
-  say("<h2>Reading your log…</h2><p>Pulling every play from #music-log-27.</p>");
+  say("<h2>Reading your log…</h2><p>Loading every play from #music-log-27.</p>");
   try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDSL = JSON.parse(m[1]); CDSL.forEach((c) => { if (c.c) COV[c.id] = c.c.replace(/\/\d+x\d+bb\./, "/300x300bb."); }); }
   catch (e) { return say("<h2>Couldn't load the CD list</h2><p>Open this page from your CD Log site and try again.</p>"); }
   let plays = null, miss = [], why = "";
-  const tok = (lsGet("cdlog-bot") || "").trim();
-  if (tok) {
-    try { const r = await fromDiscord(tok, win); plays = r.plays; miss = r.miss; INFO.source = "read live from #music-log-27 (all devices)"; lsSet("cdlog-wcache-" + Y, JSON.stringify({ saved: Date.now(), year: Y, plays })); }
-    catch (e) { why = e && e.kind === "token" ? "Discord rejected the reader token." : e && e.kind === "access" ? "The reader can't see #music-log-27." : "Discord couldn't be reached from this page."; }
-  } else why = "No reader token on this device yet.";
+  try {
+    const r = await fromSynced(win); plays = r.plays; miss = r.miss; const seen = new Set(plays.map((p) => p.id));
+    fromLocal(win).forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) { plays.push(p); seen.add(p.id); } });   // plays from the last half hour that haven't been synced yet
+    INFO.source = "synced from #music-log-27 (all devices)" + (r.updated ? ", updated " + new Date(r.updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+    lsSet("cdlog-wcache-" + Y, JSON.stringify({ saved: Date.now(), year: Y, plays }));
+  } catch (e) { why = e && e.kind === "nosync" ? "The first sync from Discord hasn't happened yet." : "The synced log couldn't be loaded."; }
   if (!plays) {
     let c = null; try { c = JSON.parse(lsGet("cdlog-wcache-" + Y) || "null"); } catch (e) {}
     if (c && c.plays && c.plays.length) { plays = c.plays; INFO.source = "saved copy from " + new Date(c.saved).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " (" + why.replace(/\.$/, "") + ")"; }
-    else { plays = fromLocal(win); if (!plays.length) return connectScreen(why + " Paste the reader token to read the whole log, from every device."); INFO.source = "this device's own log only (" + why.replace(/\.$/, "") + ")"; }
+    else { plays = fromLocal(win); if (!plays.length) return waitScreen(why); INFO.source = "this device's own log only (" + why.replace(/\.$/, "") + ")"; }
   }
   INFO.n = plays.length; INFO.miss = miss.length;
   S = computeS(plays, CDSL, win);
   if (!S) return say("<h2>Nothing logged in " + Y + " yet</h2><p>Log a CD and come back. This page fills itself in.</p>");
+  S.newCds = await loadArrivals(win);
   try { build(); endBar(); }
   catch (e) { console.error(e); say("<h2>Not enough plays yet</h2><p>So far: " + fmt(plays.length) + " plays across " + S.daysListened + " day" + (S.daysListened === 1 ? "" : "s") + ". The Wrapped needs some songs and a few sessions to fill in. Keep logging.</p>"); }
 }
