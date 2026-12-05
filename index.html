@@ -515,13 +515,16 @@ function localToday() {
   });
 }
 const SYNC = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
+// Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
+const SYNC_CDN = "https://cdn.jsdelivr.net/gh/J48Gaming/m4v9t2kq7x@data/plays.json";
+async function getSync(u, ms) { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("http " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.messages)) throw new Error("bad file"); return j; } finally { clearTimeout(tm); } }
+async function fetchSynced(raw) { try { return await Promise.any([getSync("./plays.json", 8000), getSync(raw, 8000)]); } catch (e) { return await getSync(SYNC_CDN, 8000); } }
 const removedMids = () => { try { return new Set(JSON.parse(store.get("cdlog-removed") || "[]")); } catch (e) { return new Set(); } };
 const markRemoved = (mid) => { try { const a = [...removedMids(), mid].slice(-200); store.set("cdlog-removed", JSON.stringify(a)); } catch (e) {} };
 async function loadToday() {   // plays.json is copied from #music-log-27 by a GitHub Action every few minutes (Discord won't let a web page read the channel itself)
   const start = new Date(), gone = removedMids(); start.setHours(0, 0, 0, 0);
   try {
-    const r = await fetch(SYNC + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("http " + r.status);
-    const j = await r.json(), rows = [], seen = new Set();
+    const j = await fetchSynced(SYNC), rows = [], seen = new Set();
     for (const m of j.messages || []) {
       const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
       const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime()) continue;
@@ -530,7 +533,7 @@ async function loadToday() {   // plays.json is copied from #music-log-27 by a G
     }
     localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
     return { rows, note: "Plays from other devices can take a few minutes to show up here.", local: false };
-  } catch (e) { return { rows: localToday(), note: "The synced log isn't available yet, so this shows this device only.", local: true }; }
+  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only.", local: true }; }
 }
 function drawToday() {
   const d = tData, box = $("tRows"); box.innerHTML = "";
@@ -573,8 +576,7 @@ const DAYMS_ = 864e5, TZ3 = 3 * 3600e3, dk = (t) => Math.floor((t + TZ3) / DAYMS
 const lenS = (v) => { const p = String(v || "").split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, x) => a * 60 + x, 0); };
 const dur = (s) => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? h + "h " + (m % 60) + "m" : m + "m"; };
 async function loadStats() {
-  const gone = removedMids(), r = await fetch(SYNC + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("http " + r.status);
-  const j = await r.json(), rows = [], seen = new Set();
+  const gone = removedMids(), j = await fetchSynced(SYNC), rows = [], seen = new Set();
   for (const m of j.messages || []) {
     const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
     const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
@@ -611,7 +613,7 @@ function drawStats(rows, newCds) {
 async function openStats() {
   $("stBody").textContent = ""; $("stSub").textContent = "loading…"; $("stNote").textContent = ""; showSheet($("stSheet"));
   try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here."; }
-  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "The synced log isn't available yet. Stats appear once the first sync has run."; }
+  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment (or with the VPN on)."; }
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
 const viaMenu = (fn) => () => { hideSheet(); setTimeout(fn, 230); };
