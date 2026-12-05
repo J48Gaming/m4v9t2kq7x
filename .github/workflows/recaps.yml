@@ -1,0 +1,30 @@
+name: recaps
+on:
+  schedule:
+    - cron: "42 4 * * 0"     # weekly recap, Sunday 07:42 Damascus
+    - cron: "10 5 1 * *"     # monthly total, 1st of the month 08:10 Damascus
+    - cron: "5 6 * * *"      # on this day, 09:05 Damascus (posts only if there is something to show)
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "weekly, monthly, onthisday or stats"
+        default: "weekly"
+concurrency:
+  group: cd-log
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the latest plays
+        run: |
+          mkdir -p data
+          git fetch --depth 1 origin data && git show FETCH_HEAD:plays.json > data/plays.json || echo "no data yet"
+      - name: Post
+        env:
+          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '42 4 * * 0' && 'weekly') || (github.event.schedule == '10 5 1 * *' && 'monthly') || 'onthisday' }}
+        run: node scripts/post.mjs "$KIND" data/plays.json arrivals.json index.html
