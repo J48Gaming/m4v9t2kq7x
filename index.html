@@ -84,6 +84,9 @@
   [hidden] { display: none !important; }
   #actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 4px; }
   #actions #pick5 { margin: 0; }
+  #tbtn { border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
+  #tbtn:active { transform: scale(.97); }
+  .qslot .qb.sure { width: auto; border-radius: 18px; padding: 0 12px; background: #c0392b; color: #fff; font-weight: 700; font-size: 13px; }
   #qbtn { border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
   #qbtn:active { transform: scale(.97); }
   #qbtn.live { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 16px rgba(0,0,0,.25); }
@@ -112,11 +115,12 @@
 </head>
 <body>
 <div id="grid" class="grid"></div>
-<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button></div>
+<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button><button type="button" id="tbtn">📅 Today</button></div>
 <div id="foot"><div id="pend" hidden></div><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button><textarea id="bk" hidden></textarea><button type="button" id="rsGo" hidden>Merge this backup in</button></div>
 <div id="scrim"></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
+<div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b>Played today</b><span id="tSub"></span></div></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
 <div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo">Undo</button></div>
 
@@ -481,11 +485,91 @@ $("undo").addEventListener("click", () => {
   $("toast").classList.remove("show");
 });
 
+
+// ---------- Today: every play from every device, read from #music-log-27, with a remove button ----------
+const CHAN = "1578012957701312533", botTok = () => (store.get("cdlog-bot") || "").trim();
+let tData = { rows: [], note: "", local: true };
+function cleanTitle(x) { return (x || "").replace(/^[^\p{L}\p{N}]+/u, "").trim(); }
+function localToday() {
+  const today = dayStr(new Date());
+  return plays.filter((p) => p.day === today).map((p) => {
+    const c = CDS.find((x) => x.id === p.cd) || {};
+    return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
+  });
+}
+async function loadToday() {
+  const tok = botTok(), start = new Date(); start.setHours(0, 0, 0, 0);
+  if (!tok) return { rows: localToday(), note: "Showing this device only. Connect the reader to see plays from every device.", local: true };
+  const rows = []; let before = "";
+  try {
+    for (let pg = 0; pg < 8; pg++) {
+      const r = await fetch("https://discord.com/api/v10/channels/" + CHAN + "/messages?limit=100" + (before ? "&before=" + before : ""), { headers: { Authorization: "Bot " + tok } });
+      if (r.status === 401) return { rows: localToday(), note: "Discord rejected the reader token, so this shows this device only.", local: true };
+      if (r.status === 403 || r.status === 404) return { rows: localToday(), note: "The reader can't see #music-log-27 (it needs View Channel + Read Message History there). Showing this device only.", local: true };
+      if (!r.ok) throw new Error("http " + r.status);
+      const list = await r.json(); if (!list.length) break;
+      let older = false;
+      for (const m of list) {
+        if (new Date(m.timestamp) < start) { older = true; continue; }
+        const e = (m.embeds || [])[0]; if (!e) continue;
+        const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime()) continue;
+        rows.push({ pid: (e.footer && e.footer.text) || "", mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.proxy_url || e.thumbnail.url)) || "", t });
+      }
+      before = list[list.length - 1].id;
+      if (older || list.length < 100) break;
+    }
+  } catch (e) { return { rows: localToday(), note: "Discord blocked the reader from this page, so this shows this device only.", local: true }; }
+  return { rows, note: "", local: false };
+}
+function drawToday() {
+  const d = tData, box = $("tRows"); box.innerHTML = "";
+  d.rows.sort((a, b) => b.t - a.t);
+  $("tSub").textContent = d.rows.length ? d.rows.length + (d.rows.length === 1 ? " play" : " plays") + (d.local ? " · this device" : " · all devices") : (d.local ? "nothing logged on this device yet today" : "nothing logged yet today");
+  $("tNote").textContent = d.note || "";
+  d.rows.forEach((row) => {
+    const el = document.createElement("div"); el.className = "qslot";
+    const cv = document.createElement("div"); cv.className = "qc";
+    if (row.thumb) { const im = document.createElement("img"); im.src = row.thumb; im.alt = ""; im.loading = "lazy"; cv.appendChild(im); }
+    const t = document.createElement("div"); t.className = "qt"; const b = document.createElement("b"), sp = document.createElement("span");
+    b.textContent = row.title || "(unknown)";
+    const tm = new Date(row.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    sp.textContent = (row.sub ? row.sub + " · " : "") + tm;
+    t.append(b, sp);
+    const x = document.createElement("button"); x.type = "button"; x.className = "qb"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove from log");
+    let timer = null;
+    x.addEventListener("click", async () => {
+      if (!x.classList.contains("sure")) { x.classList.add("sure"); x.textContent = "Remove?"; timer = setTimeout(() => { x.classList.remove("sure"); x.textContent = "✕"; }, 3500); return; }
+      clearTimeout(timer); x.disabled = true; x.textContent = "…";
+      if (!row.mid && row.local) removePlay(row.pid);
+      else if (row.mid) {
+        let r; try { r = await fetch(HOOK + "/messages/" + row.mid, { method: "DELETE" }); } catch (e) { r = null; }
+        if (!r || (!r.ok && r.status !== 404)) { x.disabled = false; x.classList.remove("sure"); x.textContent = "✕"; showToast("Couldn't remove it, try again"); return; }
+        if (row.pid) { plays = plays.filter((p) => p.id !== row.pid); saveLog(); outbox = outbox.filter((p) => p.id !== row.pid); delete sent[row.pid]; delete undone[row.pid]; saveQ(); }
+      }
+      d.rows = d.rows.filter((y) => y !== row); drawToday();
+    });
+    el.append(cv, t, x); box.appendChild(el);
+  });
+  const on = !!botTok(); $("tState").textContent = on ? "Reader connected" : "Reader not connected"; $("tBtn").textContent = on ? "disconnect" : "connect";
+}
+async function openToday() {
+  tData = { rows: localToday(), note: botTok() ? "Loading…" : "", local: true }; drawToday(); showSheet($("tSheet"));
+  tData = await loadToday(); drawToday();
+}
+$("tbtn").addEventListener("click", openToday);
+$("tBtn").addEventListener("click", () => {
+  if (botTok()) { store.set("cdlog-bot", ""); openToday(); } else { $("tForm").hidden = !$("tForm").hidden; if (!$("tForm").hidden) $("tTok").focus(); }
+});
+$("tSave").addEventListener("click", () => {
+  const t = $("tTok").value.trim(); if (!/^[A-Za-z0-9_.=+\/-]{20,}$/.test(t)) { $("tNote").textContent = "That doesn't look like a token."; return; }
+  store.set("cdlog-bot", t); $("tTok").value = ""; $("tForm").hidden = true; openToday();
+});
+
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
 const qsTok = () => (store.get("cdlog-qstash") || "").trim();
 // a launch link ending in #qs=<token> saves the token on this device, then removes it from the address bar (so it never has to be pasted again, and is never stored in the public page)
-(function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash); if (m) { const t = decodeURIComponent(m[1]).trim(); if (/^[A-Za-z0-9_.=+\/-]{20,}$/.test(t)) store.set("cdlog-qstash", t); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
+(function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash), b = /[#&]bt=([^&]+)/.exec(location.hash); if (m || b) { const ok = (x) => { const t = decodeURIComponent(x[1]).trim(); return /^[A-Za-z0-9_.=+\/-]{20,}$/.test(t) ? t : ""; }; if (m && ok(m)) store.set("cdlog-qstash", ok(m)); if (b && ok(b)) store.set("cdlog-bot", ok(b)); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
 let qsBusy = false, qsNote = "";
 async function qSync() {
   const tok = qsTok(); if (!tok || qsBusy) return; qsBusy = true;
