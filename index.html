@@ -545,6 +545,12 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
+const BUILD = "v11";   // bumped on every update; open copies of the page notice and reload themselves
+async function checkUpdate() {
+  try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
+    if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
+}
+setTimeout(checkUpdate, 4000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); }); setInterval(checkUpdate, 600000);
 const SYNC = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
 // Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
 const SYNC_CDN = "https://cdn.jsdelivr.net/gh/J48Gaming/m4v9t2kq7x@data/plays.json";
@@ -565,8 +571,8 @@ async function loadToday() {   // plays.json is copied from #music-log-27 by a G
       rows.push({ pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
     localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
-    return { rows, note: "Plays from other devices can take a few minutes to show up here. (v10)", local: false };
-  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v10: " + syncErr + "]", local: true }; }
+    return { rows, note: "Plays from other devices can take a few minutes to show up here. (v11)", local: false };
+  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v11: " + syncErr + "]", local: true }; }
 }
 function drawToday() {
   const d = tData, box = $("tRows"); box.innerHTML = "";
@@ -645,8 +651,8 @@ function drawStats(rows, newCds) {
 }
 async function openStats() {
   $("stBody").textContent = ""; $("stSub").textContent = "loading…"; $("stNote").textContent = ""; showSheet($("stSheet"));
-  try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here. (v10)"; }
-  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment. [v10: " + (syncErr || (e && e.message) || e) + "]"; }
+  try { const [rows, nc] = await Promise.all([loadStats(), loadNewCds()]); drawStats(rows, nc); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here. (v11)"; }
+  catch (e) { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment. [v11: " + (syncErr || (e && e.message) || e) + "]"; }
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
 const viaMenu = (fn) => () => { hideSheet(); setTimeout(fn, 230); };
@@ -656,15 +662,27 @@ $("mStats").addEventListener("click", viaMenu(openStats));
 $("mShare").addEventListener("click", viaMenu(openShare));
 
 // ---------- Now playing: the latest play on this phone, while it should still be spinning ----------
+let syncedLast = null;   // the newest play from any device, refreshed from the synced log
+async function refreshSyncedLast() {
+  try { const j = await fetchSynced(SYNC), m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
+    const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
+    const c = CDS.find((x) => x.a === artist && x.t === album) || {};
+    syncedLast = { id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? cleanTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
+    drawNP();
+  } catch (e) {}
+}
+setTimeout(refreshSyncedLast, 1500); setInterval(refreshSyncedLast, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSyncedLast(); });
 function nowPlaying() {
-  const now = Date.now(), p = plays.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
+  const now = Date.now(), cand = plays.concat(syncedLast && !plays.some((x) => x.id === syncedLast.id) ? [syncedLast] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
   if (!p) return null; const len = p.secs || Math.round((p.mins || 0) * 60) || 0;
   return len && now - p.t < len * 1000 ? { p, len, el: Math.floor((now - p.t) / 1000) } : null;
 }
 function drawNP() {
   const n = nowPlaying(), box = $("np"); if (!n) { box.hidden = true; return; }
   const c = byId[n.p.cd] || {}; box.hidden = false;
-  const img = box.querySelector("img"), src = coverSrc(c) || (c.c ? big(c.c) : ""); if (src && img.getAttribute("src") !== src) img.src = src;
+  const img = box.querySelector("img"), src = coverSrc(c) || (c.c ? big(c.c) : "") || n.p.thumb || ""; if (src && img.getAttribute("src") !== src) img.src = src;
   box.querySelector("b").textContent = "▶ " + (n.p.kind === "song" ? n.p.song : n.p.title);
   box.querySelector("span").textContent = n.p.artist + (n.p.kind === "song" ? " · " + n.p.title : "");
   box.querySelector(".npbar i").style.width = (100 * n.el / n.len).toFixed(1) + "%";
@@ -732,9 +750,14 @@ async function openShare() {
 $("shGo").addEventListener("click", async () => {
   if (!shareBlob) return; const f = new File([shareBlob], "my-week-in-music.png", { type: "image/png" });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "My week in music" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-  $("shSave").click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(shareBlob); a.download = "my-week-in-music.png"; document.body.appendChild(a); a.click(); a.remove();
 });
-$("shSave").addEventListener("click", () => { if (!shareBlob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(shareBlob); a.download = "my-week-in-music.png"; document.body.appendChild(a); a.click(); a.remove(); });
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS) { $("shSave").textContent = "Save to Photos"; }
+$("shSave").addEventListener("click", async () => { if (!shareBlob) return;
+  if (isIOS) { const f = new File([shareBlob], "my-week-in-music.png", { type: "image/png" });   // iOS only puts web images in Photos through the share sheet's "Save Image"
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { $("shSub").textContent = "pick “Save Image” to put it in Photos"; await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    $("shSub").textContent = "press and hold the picture, then “Save to Photos”"; return; } const a = document.createElement("a"); a.href = URL.createObjectURL(shareBlob); a.download = "my-week-in-music.png"; document.body.appendChild(a); a.click(); a.remove(); });
 
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
