@@ -81,15 +81,43 @@
 
   #toast button { border: 0; background: rgba(0,0,0,.18); color: inherit; font: inherit; font-weight: 700;
     border-radius: 10px; min-height: 42px; padding: 0 16px; cursor: pointer; }
+  [hidden] { display: none !important; }
+  #actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 4px; }
+  #actions #pick5 { margin: 0; }
+  #qbtn { border: 0; border-radius: 999px; padding: 13px 22px; font: inherit; font-weight: 700; font-size: 16px; background: rgba(127,127,127,.22); color: var(--text); cursor: pointer; }
+  #qbtn:active { transform: scale(.97); }
+  #qbtn.live { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .qslot { display: flex; align-items: center; gap: 12px; padding: 7px 10px; margin: 2px 0; border-radius: 12px; min-height: 66px; }
+  .qslot.empty { border: 1.5px dashed rgba(127,127,127,.45); color: var(--muted); font-size: 14px; }
+  .qslot.now { background: rgba(127,127,127,.16); }
+  .qslot.past { opacity: .55; }
+  .qc { width: 52px; height: 52px; border-radius: 6px; flex: none; overflow: hidden; position: relative; background: #333; }
+  .qc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qc i { position: absolute; left: 3px; top: 3px; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(0,0,0,.65); color: #fff; border-radius: 6px; padding: 1px 5px; }
+  .qt { flex: 1; min-width: 0; } .qt b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qt span { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qslot .qb { border: 0; background: rgba(127,127,127,.2); color: var(--text); border-radius: 50%; width: 36px; height: 36px; font-size: 16px; cursor: pointer; flex: none; }
+  #qSearch { display: block; width: calc(100% - 8px); margin: 12px 4px 4px; box-sizing: border-box; font: inherit; font-size: 16px; border-radius: 12px; border: 1px solid var(--muted); background: transparent; color: var(--text); padding: 10px 12px; }
+  .qgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 6px 4px 12px; }
+  .qgrid button { position: relative; aspect-ratio: 1/1; border: 0; padding: 0; border-radius: 6px; overflow: hidden; background: #333; cursor: pointer; }
+  .qgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .qgrid button.in { opacity: .3; }
+  .qgrid button.in::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: #fff; }
+  #qBar { flex-wrap: wrap; align-items: center; }
+  #qBar button.go { background: var(--accent); color: var(--accent-ink); }
+  #qTimeBox { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  #qTime { font: inherit; border-radius: 999px; border: 1px solid var(--muted); background: transparent; color: var(--text); padding: 8px 12px; }
+  .qhint { color: var(--muted); font-size: 12px; text-align: center; padding: 0 16px 2px; }
 </style>
 </head>
 <body>
 <div id="grid" class="grid"></div>
-<button type="button" id="pick5">🎲 Pick 5 for me</button>
+<div id="actions"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button></div>
 <div id="foot"><div id="pend" hidden></div><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button><textarea id="bk" hidden></textarea><button type="button" id="rsGo" hidden>Merge this backup in</button></div>
 <div id="scrim"></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div></div>
-<div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button></div></div>
+<div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
+<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo">Undo</button></div>
 
 <script>
@@ -123,14 +151,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 let lastPlayId = null, toastTimer = null;
 const lastTap = {}, byId = {};
 
-function addPlay(c) {
-  const t = Date.now();
-  const id = "p" + t.toString(36) + Math.random().toString(36).slice(2, 6);
-  const play = { id, cd: c.id, artist: c.a, title: c.t, genre: c.g, secs: c.sec, mins: Math.round(c.sec / 6) / 10, year: c.y, day: dayStr(new Date(t)), t };
+function buildPlay(c, t, id) {
+  return { id: id || "p" + t.toString(36) + Math.random().toString(36).slice(2, 6), cd: c.id, artist: c.a, title: c.t, genre: c.g, secs: c.sec, mins: Math.round(c.sec / 6) / 10, year: c.y, day: dayStr(new Date(t)), t };
+}
+function addPlay(c, at, opts) {     // opts.noPost: the cloud scheduler already posts this one to Discord
+  const t = at || Date.now(), play = buildPlay(c, t, opts && opts.id), quiet = !!(opts && opts.noPost);
   plays.unshift(play);
-  lastPlayId = id;
+  lastPlayId = quiet ? null : play.id;
   saveLog();
-  outbox.push(play); saveQ(); flush();
+  if (!quiet) { outbox.push(play); saveQ(); flush(); }
+  return play;
 }
 function addSong(c, n) {
   const t = Date.now(), tr = c.tr[n];
@@ -146,7 +176,7 @@ function statsLine() {
   const secs = plays.filter((p) => p.day === today).reduce((a, p) => a + (p.secs || Math.round((p.mins || 0) * 60)), 0);
   const days = new Set(plays.map((p) => p.day)); let streak = 0; const d = new Date();
   while (days.has(dayStr(d))) { streak++; d.setDate(d.getDate() - 1); }
-  const h = Math.floor(secs / 3600), m = Math.round(secs % 3600 / 60);
+  const tm = Math.round(secs / 60), h = Math.floor(tm / 60), m = tm % 60;
   return (h ? h + "h " + m + "m" : m + "m") + " today" + (streak > 1 ? " · 🔥 " + streak + "-day streak" : "");
 }
 function removePlay(id) {
@@ -174,10 +204,12 @@ function embedFor(p, thumb) {
   }
   return e;
 }
-async function postInit(p) {   // one embed per play: cover, title, artist, length, genre, time; covers without a web address are attached as a picture
+async function postInit(p, noFile) {   // one embed per play: cover, title, artist, length, genre, time; covers without a web address are attached as a picture
   const c = CDS.find((x) => x.id === p.cd) || {};
   let u = c.c || "", file = null;
-  if (u.startsWith("data:")) { try { file = await (await fetch(u)).blob(); } catch (e) {} u = file ? "attachment://cover.jpg" : ""; }
+  const HOSTED = { "scorpions-scorpions-1998-compilation": "covers/scorpions-scorpions-1998-compilation.jpg", "louis-armstrong-at-his-very-best": "covers/louis-armstrong-at-his-very-best.jpg" };   // covers saved in the repo so Discord can load them by address
+  if (u.startsWith("data:") && HOSTED[p.cd]) u = new URL(HOSTED[p.cd], "https://j48gaming.github.io/m4v9t2kq7x/").href;
+  else if (u.startsWith("data:")) { if (noFile) u = ""; else { try { file = await (await fetch(u)).blob(); } catch (e) {} u = file ? "attachment://cover.jpg" : ""; } }
   else if (/mzstatic/.test(u)) u = u.replace(/\/\d+x\d+bb\./, "/300x300bb.");
   const payload = { username: "CD Log", allowed_mentions: { parse: [] }, embeds: [embedFor(p, u)] };
   if (file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(payload)); fd.append("files[0]", file, "cover.jpg"); return { method: "POST", body: fd }; }
@@ -425,8 +457,9 @@ function pickFive() {
   }
   return out;
 }
+let lastFive = [];
 function dealFive() {
-  const five = pickFive(), box = $("p5"); box.textContent = "";
+  const five = pickFive(), box = $("p5"); box.textContent = ""; lastFive = five;
   five.forEach((c, i) => {
     const b = document.createElement("button"); b.type = "button"; b.style.animationDelay = (i * 70) + "ms"; b.setAttribute("aria-label", c.a + " – " + c.t);
     b.style.background = document.querySelector('.tile[data-id="' + c.id + '"]').style.background;
@@ -446,6 +479,244 @@ $("p5again").addEventListener("click", () => { dealFive(); try { if (navigator.v
 $("undo").addEventListener("click", () => {
   if (lastPlayId) { removePlay(lastPlayId); lastPlayId = null; }
   $("toast").classList.remove("show");
+});
+
+// ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
+const QS = "https://qstash.upstash.io/v2";
+const qsTok = () => (store.get("cdlog-qstash") || "").trim();
+let qsBusy = false, qsNote = "";
+async function qSync() {
+  const tok = qsTok(); if (!tok || qsBusy) return; qsBusy = true;
+  const H = { Authorization: "Bearer " + tok };
+  try {
+    qReload();
+    while (Q.cancel && Q.cancel.length) {
+      const id = Q.cancel[0];
+      const r = await fetch(QS + "/messages/" + encodeURIComponent(id), { method: "DELETE", headers: H });
+      if (r.ok || r.status === 404) { qReload(); Q.cancel = (Q.cancel || []).filter((x) => x !== id); store.set(QKEY, JSON.stringify(Q)); qsNote = ""; }
+      else { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
+    }
+    if (qRunning() && !qsNote) {
+      for (const snap of Q.items.slice()) {
+        qReload();
+        const it = Q.items.find((x) => x.u === snap.u), now = Date.now();
+        if (!it || it.pid || it.qs || it.at < now + 5000 || it.at > now + 6.5 * 864e5) continue;
+        const c = byId[it.cd]; if (!c) continue;
+        const pre = it.pre || ("p" + it.at.toString(36) + Math.random().toString(36).slice(2, 6));
+        const init = await postInit(buildPlay(c, it.at, pre), true);   // scheduled posts are plain JSON (no attached cover file)
+        const headers = Object.assign({}, init.headers || {}, H, { "Upstash-Not-Before": String(Math.floor(it.at / 1000)), "Upstash-Retries": "3", "Upstash-Deduplication-Id": pre });
+        const r = await fetch(QS + "/publish/" + HOOK, { method: "POST", headers, body: init.body });
+        if (!r.ok) { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
+        const j = await r.json();
+        qReload();
+        const it2 = Q.items.find((x) => x.u === snap.u);
+        if (it2 && it2.at === it.at && !it2.pid && !it2.qs) { it2.qs = { id: j.messageId, at: it.at }; it2.pre = pre; store.set(QKEY, JSON.stringify(Q)); }
+        else { (Q.cancel = Q.cancel || []).push(j.messageId); store.set(QKEY, JSON.stringify(Q)); }   // plan changed while sending: drop it
+        qsNote = "";
+      }
+    }
+  } catch (e) { qsNote = "can't reach QStash"; }
+  finally { qsBusy = false; if (openSheet === $("qSheet")) qDraw(); }
+}
+async function qsCheck() {
+  const tok = qsTok(); if (!tok) return;
+  try {
+    const r = await fetch(QS + "/keys", { headers: { Authorization: "Bearer " + tok } });
+    qsNote = r.ok ? "" : (r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status);
+  } catch (e) { qsNote = "can't reach QStash"; }
+  if (openSheet === $("qSheet")) qDraw();
+  return !qsNote;
+}
+$("qsBtn").addEventListener("click", () => {
+  if (qsTok()) { store.set("cdlog-qstash", ""); qsNote = ""; qDraw(); showToast("Background posting off", false, "posts go out while this page is open"); }
+  else { $("qsForm").hidden = !$("qsForm").hidden; if (!$("qsForm").hidden) $("qsTok").focus(); }
+});
+$("qsSave").addEventListener("click", async () => {
+  const v = $("qsTok").value.trim(); if (!v) return;
+  store.set("cdlog-qstash", v); $("qsTok").value = ""; $("qsForm").hidden = true;
+  const ok = await qsCheck(); qDraw();
+  showToast(ok ? "Background posting is on ☁️" : "Couldn't use that token", false, ok ? "queued CDs now post even with the app closed" : qsNote);
+  if (ok) qSync();
+});
+
+// ---------- listening queue: line up to 5 CDs; each one posts itself to Discord when its turn starts ----------
+const QKEY = "cdlog-queue-v1", MAXQ = 5;
+let Q = { items: [] };
+(function () { const q = readJ(QKEY, null); if (q && Array.isArray(q.items)) Q = q; })();
+const qSecs = (it) => (byId[it.cd] ? byId[it.cd].sec : 0);
+const qEnd = (it) => it.at + qSecs(it) * 1000;
+const qEff = (i) => (Q.items[i + 1] && Q.items[i + 1].pid ? Q.items[i + 1].at : qEnd(Q.items[i]));   // a skipped-ahead CD ends when the next one starts
+const qRunning = () => Q.items.length > 0 && Q.items[0].at != null;
+const qSave = () => { store.set(QKEY, JSON.stringify(Q)); setTimeout(qSync, 0); };
+const mkItem = (cd) => ({ u: Math.random().toString(36).slice(2, 10), cd, at: null, pid: null, qs: null, pre: null });
+const qReload = () => { const q = readJ(QKEY, null); if (q && Array.isArray(q.items)) Q = q; };   // another tab may have changed it
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const tileBg = (c) => { const t = document.querySelector('.tile[data-id="' + c.id + '"]'); return t ? t.style.background : "#333"; };
+const hm = (s) => { const t = Math.round(s / 60), h = Math.floor(t / 60), m = t % 60; return h ? h + "h " + m + "m" : m + "m"; };
+function qCancelLater(it) { if (it.qs) { (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; } }
+function qChain(from, base) { for (let i = from; i < Q.items.length; i++) { const it = Q.items[i]; if (it.qs && it.qs.at !== base) qCancelLater(it); it.at = base; base = qEnd(it); } }
+function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c }; qSave(); }
+
+function qAdd(id) {
+  qReload();
+  if (Q.items.length >= MAXQ) { showToast("Queue is full (" + MAXQ + ")", false); return; }
+  if (Q.items.some((it) => it.cd === id)) return;
+  const it = mkItem(id);
+  if (qRunning()) it.at = Math.max(Date.now(), qEnd(Q.items[Q.items.length - 1]));
+  Q.items.push(it); qSave(); qRender();
+  showToast("Added: " + byId[id].t, false, Q.items.length + " of " + MAXQ);
+}
+function qRemove(i) {
+  const run = qRunning(), start = run ? Q.items[0].at : null;
+  qCancelLater(Q.items[i]); Q.items.splice(i, 1);
+  if (run && Q.items.length) qChain(i, i > 0 ? Math.max(Date.now(), qEnd(Q.items[i - 1])) : Math.max(Date.now(), start));
+  qSave(); qRender();
+}
+function qUp(i) {
+  const run = qRunning(), base = run ? Q.items[i - 1].at : null, a = Q.items[i - 1];
+  Q.items[i - 1] = Q.items[i]; Q.items[i] = a;
+  if (run) qChain(i - 1, base);
+  qSave(); qRender();
+}
+function qTimeVal() {
+  const v = $("qTime").value; if (!v) return Date.now();
+  const p = v.split(":").map(Number), d = new Date(); d.setHours(p[0], p[1], 0, 0); return d.getTime();
+}
+function qStart() {
+  if (!Q.items.length) return;
+  const start = qTimeVal();
+  Q.items.forEach((it) => { it.pid = null; }); qChain(0, start); qSave(); tickQueue();
+}
+function tickQueue() {
+  qReload();
+  const posted = [];
+  if (qRunning()) {
+    const now = Date.now();
+    for (const it of Q.items) {
+      if (it.pid) continue;
+      if (it.at > now) break;
+      const c = byId[it.cd];
+      it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true } : null).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
+      qSave();
+      if (c) posted.push([c, it.at]);
+    }
+    if (Q.items.every((it) => it.pid) && now >= qEff(Q.items.length - 1)) qReset();
+  }
+  if (posted.length === 1 && Date.now() - posted[0][1] < 120000) showToast("▶ Now playing: " + posted[0][0].t, !!lastPlayId, "from your queue · " + statsLine());
+  else if (posted.length) { lastPlayId = null; showToast("Caught up " + posted.length + " plays from your queue", false); }
+  qRender();
+}
+let wl = null;
+async function wakeSync() {
+  const want = store.get("cdlog-awake") === "1" && qRunning() && !document.hidden;
+  try {
+    if (want && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => { wl = null; }); }
+    else if (!want && wl) { const w = wl; wl = null; await w.release(); }
+  } catch (e) { wl = null; }
+}
+function qRender() {
+  const run = qRunning(), n = Q.items.length, b = $("qbtn");
+  b.classList.toggle("live", run);
+  if (!run) b.textContent = n ? "🎶 Queue (" + n + "/" + MAXQ + ")" : "🎶 Queue 5";
+  else { const nx = Q.items.find((it) => !it.pid); b.textContent = nx ? "▶ Queue · next " + clock(nx.at) : "▶ Playing · ends " + clock(qEff(n - 1)); }
+  wakeSync();
+  if (openSheet === $("qSheet")) qDraw();
+}
+function qGridBuild() {
+  const box = $("qGrid"), q = norm($("qSearch").value || ""); box.textContent = "";
+  CDS.forEach((c) => {
+    if (q && !norm(c.a + c.t).includes(q)) return;
+    const b = document.createElement("button"); b.type = "button"; b.dataset.id = c.id; b.setAttribute("aria-label", c.a + " – " + c.t); b.style.background = tileBg(c);
+    const src = coverSrc(c); if (src) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = src; b.appendChild(im); }
+    b.addEventListener("click", () => qAdd(c.id));
+    box.appendChild(b);
+  });
+}
+function qDraw() {
+  const run = qRunning(), now = Date.now(), n = Q.items.length, box = $("qSlots"); box.textContent = "";
+  for (let i = 0; i < MAXQ; i++) {
+    const it = Q.items[i], row = document.createElement("div"); row.className = "qslot";
+    if (!it) { row.classList.add("empty"); row.textContent = "＋ " + (i + 1) + " · tap a cover below to add"; box.appendChild(row); continue; }
+    const c = byId[it.cd], cv = document.createElement("div"); cv.className = "qc"; cv.style.background = tileBg(c);
+    const src = coverSrc(c); if (src) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = src; cv.appendChild(im); }
+    const tag = document.createElement("i"); tag.textContent = i + 1; cv.appendChild(tag);
+    let sub;
+    if (!run) sub = fmtLen(c.sec) + " · " + c.g;
+    else if (it.pid) { const eff = qEff(i); if (now < eff) { row.classList.add("now"); sub = "▶ playing now · until " + clock(eff); } else { row.classList.add("past"); sub = "✓ played " + clock(it.at); } }
+    else sub = "starts " + clock(it.at) + (it.qs ? " ☁️" : "") + " · " + fmtLen(c.sec);
+    const t = document.createElement("div"); t.className = "qt"; const tb = document.createElement("b"), ts = document.createElement("span");
+    tb.textContent = c.t; ts.textContent = c.a + " · " + sub; t.append(tb, ts); row.append(cv, t);
+    if (!it.pid) {
+      if (i > 0 && !Q.items[i - 1].pid) { const u = document.createElement("button"); u.type = "button"; u.className = "qb"; u.textContent = "↑"; u.setAttribute("aria-label", "Move up"); u.addEventListener("click", () => qUp(i)); row.appendChild(u); }
+      const x = document.createElement("button"); x.type = "button"; x.className = "qb"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove"); x.addEventListener("click", () => qRemove(i)); row.appendChild(x);
+    }
+    box.appendChild(row);
+  }
+  const total = Q.items.reduce((a, it) => a + qSecs(it), 0);
+  $("qSub").textContent = !n ? "Up to 5 — each posts to Discord by itself when its turn starts"
+    : run ? "Running · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(now + total * 1000) + " if started now";
+  document.querySelectorAll("#qGrid button").forEach((b) => b.classList.toggle("in", Q.items.some((it) => it.cd === b.dataset.id)));
+  const cloud = !!qsTok();
+  $("qHint").textContent = run ? (cloud ? "Scheduled in the cloud: each CD posts to Discord on time, even with the app closed." : "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back.")
+    : "Tip: pick a past time next to Start to log what you already played.";
+  $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : "☁️ Background posting is on") : "☁️ Background posting is off";
+  $("qsBtn").textContent = cloud ? "turn off" : "set up";
+  const v = $("qTime").value, st = qTimeVal();
+  $("qStart").textContent = v ? (st < now - 60000 ? "▶ Log from " : "▶ Start at ") + v : "▶ Start now";
+  $("qStart").disabled = !n;
+  $("qFill").hidden = run || n >= MAXQ; $("qSleepBox").hidden = run; $("qTimeBox").hidden = run; $("qStart").hidden = run; $("qClear").hidden = run || !n;
+  $("qSkip").hidden = !run; $("qStop").hidden = !run; $("qAwake").hidden = !run || cloud;
+  $("qAwake").textContent = "📱 Screen on: " + (store.get("cdlog-awake") === "1" ? "on" : "off");
+}
+$("qbtn").addEventListener("click", () => { qReload(); qGridBuild(); qDraw(); showSheet($("qSheet")); });
+$("qSearch").addEventListener("input", () => { qGridBuild(); qDraw(); });
+$("qTime").addEventListener("input", qDraw);
+$("qStart").addEventListener("click", qStart);
+$("qFill").addEventListener("click", () => {
+  const have = new Set(Q.items.map((it) => it.cd));
+  for (const c of pickFive()) { if (Q.items.length >= MAXQ) break; if (!have.has(c.id)) { Q.items.push(mkItem(c.id)); have.add(c.id); } }
+  qSave(); qRender();
+});
+$("qClear").addEventListener("click", () => { qReset(); qRender(); });
+$("qSkip").addEventListener("click", () => {
+  const i = Q.items.findIndex((it) => !it.pid);
+  if (i < 0) { showToast("Nothing left in the queue", false); return; }
+  qChain(i, Date.now()); qSave(); tickQueue();
+});
+$("qStop").addEventListener("click", () => { qReset(); qRender(); showToast("Queue stopped", false, "plays already posted stay in your log"); });
+$("qAwake").addEventListener("click", () => { store.set("cdlog-awake", store.get("cdlog-awake") === "1" ? "0" : "1"); qRender(); });
+$("p5queue").addEventListener("click", () => {
+  if (qRunning()) { showToast("Your queue is already running", false); return; }
+  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [] }; qSave(); qRender();
+  hideSheet(); qGridBuild(); qDraw(); showSheet($("qSheet"));
+});
+
+// ---------- sleep timer: pick the hours, get up to 5 CDs whose runtimes add up to about that long ----------
+function fitQueue(hours) {
+  const target = hours * 3600, now = Date.now(), last = {};
+  for (const p of plays) last[p.cd] = Math.max(last[p.cd] || 0, p.t);
+  const w = (c) => Math.min(last[c.id] ? (now - last[c.id]) / 864e5 : 45, 45) + 3;    // CDs you haven't played lately are likelier
+  let best = null;
+  for (let trial = 0; trial < 20000; trial++) {
+    const k = 1 + Math.floor(Math.random() * MAXQ), pool = CDS.slice(), pick = [], artists = new Set();
+    while (pick.length < k && pool.length) {
+      const ok = pool.filter((c) => !artists.has(c.a)), from = ok.length ? ok : pool;
+      let r = Math.random() * from.reduce((a, c) => a + w(c), 0), c = from[from.length - 1];
+      for (const x of from) { r -= w(x); if (r <= 0) { c = x; break; } }
+      pick.push(c); artists.add(c.a); pool.splice(pool.indexOf(c), 1);
+    }
+    const total = pick.reduce((a, c) => a + c.sec, 0), score = Math.abs(total - target) - pick.reduce((a, c) => a + w(c), 0) * 0.5;
+    if (!best || score < best.score) best = { pick, total, score };
+  }
+  return best;
+}
+$("qSleep").addEventListener("click", () => {
+  if (qRunning()) return;
+  const hours = parseFloat($("qHours").value), best = fitQueue(hours);
+  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [] }; qSave(); qRender();
+  const off = Math.round((best.total - hours * 3600) / 60);
+  showToast("😴 " + best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
+    Math.abs(off) < 2 ? "right on " + hours + " h" : (off > 0 ? off + " min over " : -off + " min under ") + hours + " h");
 });
 
 // ---------- backup and restore ----------
@@ -475,6 +746,9 @@ $("rsGo").addEventListener("click", () => {
 showPending(); flush(); markToday();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) markToday(); });
 setInterval(markToday, 60000);
+tickQueue(); setInterval(tickQueue, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tickQueue(); });
+window.addEventListener("focus", tickQueue);
 </script>
 </body>
 </html>
