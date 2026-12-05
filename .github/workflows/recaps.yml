@@ -4,10 +4,11 @@ on:
     - cron: "42 4 * * 0"     # weekly recap, Sunday 07:42 Damascus
     - cron: "10 5 1 * *"     # monthly total, 1st of the month 08:10 Damascus
     - cron: "5 6 * * *"      # on this day, 09:05 Damascus (posts only if there is something to show)
+    - cron: "15 6 15 * *"    # Wrapped teaser, the 15th at 09:15 Damascus (posts in Jan, Mar, May, Jul, Sep, Oct)
   workflow_dispatch:
     inputs:
       kind:
-        description: "weekly, monthly, onthisday or stats"
+        description: "weekly, monthly, onthisday, stats or teaser"
         default: "weekly"
 concurrency:
   group: cd-log
@@ -27,5 +28,5 @@ jobs:
       - name: Post
         env:
           RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
-          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '42 4 * * 0' && 'weekly') || (github.event.schedule == '10 5 1 * *' && 'monthly') || 'onthisday' }}
+          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '42 4 * * 0' && 'weekly') || (github.event.schedule == '10 5 1 * *' && 'monthly') || (github.event.schedule == '15 6 15 * *' && 'teaser') || 'onthisday' }}
         run: node scripts/post.mjs "$KIND" data/plays.json arrivals.json index.html
