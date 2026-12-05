@@ -44,6 +44,13 @@ jobs:
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push -q -f origin data
           echo "published"
+      - name: Milestones
+        env:
+          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
+        run: |
+          [ -f data/plays.json ] && [ -f /tmp/prev.json ] || exit 0
+          if cmp -s data/plays.json /tmp/prev.json; then exit 0; fi
+          PREV=/tmp/prev.json node scripts/post.mjs milestones data/plays.json arrivals.json index.html || true
       - name: Copy to the site (same address as the page)
         run: |
           [ -f data/plays.json ] || exit 0
