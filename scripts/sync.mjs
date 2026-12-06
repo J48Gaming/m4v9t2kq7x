@@ -31,9 +31,9 @@ for (let p = 0; p < (full ? 250 : 2); p++) {
   before = list.reduce((a, m) => (cmp(m.id, a) < 0 ? m.id : a), list[0].id); covered = before;
   if (list.length < 100) { covered = "0"; break; }
 }
-let added = 0, removed = 0;
-for (const [id, s] of fetched) if (s && !have.has(id)) { have.set(id, s); added++; }
+let added = 0, removed = 0, changed = 0;
+for (const [id, s] of fetched) { if (!s) continue; if (!have.has(id)) { have.set(id, s); added++; } else if (JSON.stringify(have.get(id)) !== JSON.stringify(s)) { have.set(id, s); changed++; } }   // changed: a post edited later (e.g. the Stop button shortens its Length)
 for (const id of [...have.keys()]) if (covered !== null && cmp(id, covered) >= 0 && !(fetched.get(id))) { have.delete(id); removed++; }   // deleted from Discord (e.g. via the Remove button)
 const messages = [...have.values()].sort((a, b) => cmp(a.id, b.id));
-console.log(`fetched ${fetched.size}, added ${added}, removed ${removed}, total ${messages.length}${full ? " (full re-read)" : ""}`);
-if (added || removed || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ v: 1, updated: new Date().toISOString(), messages })); }
+console.log(`fetched ${fetched.size}, added ${added}, changed ${changed}, removed ${removed}, total ${messages.length}${full ? " (full re-read)" : ""}`);
+if (added || removed || changed || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ v: 1, updated: new Date().toISOString(), messages })); }
