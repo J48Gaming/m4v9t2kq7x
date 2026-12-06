@@ -564,7 +564,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v13";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v14";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1085,8 +1085,9 @@ function qUp(i) {
   if (run) qChain(i - 1, base);
   qSave(); qRender();
 }
+function qAfter() { const n = nowPlaying(); return n ? Date.now() + Math.max(0, n.len - n.el) * 1000 : Date.now(); }   // when what is playing now ends
 function qTimeVal() {
-  const v = $("qTime").value; if (!v) return Date.now();
+  const v = $("qTime").value; if (!v) return qAfter();
   const p = v.split(":").map(Number), d = new Date(); d.setHours(p[0], p[1], 0, 0); return d.getTime();
 }
 function qStart() {
@@ -1161,7 +1162,7 @@ function qDraw() {
   }
   const total = Q.items.reduce((a, it) => a + qSecs(it), 0);
   $("qSub").textContent = !n ? "Up to 5 — each posts to Discord by itself when its turn starts"
-    : run ? "Running · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(now + total * 1000) + " if started now";
+    : run ? "Running · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(qTimeVal() + total * 1000) + (qTimeVal() > now + 30000 ? " if it starts after this CD" : " if started now");
   document.querySelectorAll("#qGrid button").forEach((b) => b.classList.toggle("in", Q.items.some((it) => it.cd === b.dataset.id)));
   const cloud = !!qsTok();
   $("qHint").textContent = run ? (cloud ? "Scheduled in the cloud: each CD posts to Discord on time, even with the app closed." : "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back.")
@@ -1169,7 +1170,7 @@ function qDraw() {
   $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : "☁️ Background posting is on") : "☁️ Background posting is off";
   $("qsBtn").textContent = cloud ? "turn off" : "set up";
   const v = $("qTime").value, st = qTimeVal();
-  $("qStart").textContent = v ? (st < now - 60000 ? "▶ Log from " : "▶ Start at ") + v : "▶ Start now";
+  $("qStart").textContent = v ? (st < now - 60000 ? "▶ Log from " : "▶ Start at ") + v : st > now + 30000 ? "▶ Start after this CD · " + clock(st) : "▶ Start now";
   $("qStart").disabled = !n;
   $("qFill").hidden = run || n >= MAXQ; $("qSleepBox").hidden = run; $("qTimeBox").hidden = run; $("qStart").hidden = run; $("qClear").hidden = run || !n;
   $("qSkip").hidden = !run; $("qStop").hidden = !run; $("qAwake").hidden = !run || cloud;
