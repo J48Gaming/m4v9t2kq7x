@@ -317,8 +317,8 @@ function roadToTame() {   // 14: countdown with how many Tame Impala plays so fa
   const n = plays.filter((p) => norm(p.artist) === norm("Tame Impala")).length;
   return "\n🎟️ Road to Tame Impala: **" + plural(left, "day") + "** to Rotterdam · " + plural(n, "Tame Impala play") + " so far";
 }
-function tameRecap() {   // the week before the concert
-  if (today !== TAME - 7) return null;
+function tameRecap(force) {   // the week before the concert
+  if (today !== TAME - 7 && !force) return null;
   const tp = plays.filter((p) => norm(p.artist) === norm("Tame Impala")), alb = topBy(tp, albumKey)[0], song = topBy(tp, songKey, "n")[0];
   return { title: "🎟️ One week to Tame Impala", color: 0xff7a3d, description: "Rotterdam Ahoy, Wed 9 Jun.\n\n" + (tp.length ? "You've played Tame Impala **" + plural(tp.length, "time") + "** (" + fmtDur(sumSecs(tp)) + ")" + (alb ? "\n💿 Most played: **" + alb.album + "**" : "") + (song ? "\n🎶 On repeat: **" + song.song + "**" : "") : "No Tame Impala plays logged yet. Seven days to fix that.") };
 }
@@ -343,8 +343,8 @@ function monthHighlights(ps, a, b, name) {   // 15 rivalry, 12 honeymoon, D10 al
 }
 // 13: original release dates (Wikipedia; Hotel California and Come On Over re-checked Dec 2026); a post goes up when one turns 10, 20, 30…
 const RELEASED = { "Eagles|Hotel California": "1976-12-08", "Shania Twain|Come On Over": "1997-11-04", "Radiohead|In Rainbows": "2007-10-10", "Black Sabbath|Paranoid": "1970-09-18", "Pink Floyd|Atom Heart Mother": "1970-10-02", "Pink Floyd|The Wall": "1979-11-30", "Dire Straits|Brothers In Arms": "1985-05-13", "Pink Floyd|Delicate Sound Of Thunder": "1988-11-22", "Nirvana|Nevermind": "1991-09-24", "Nirvana|In Utero": "1993-09-21", "Nirvana|MTV Unplugged In New York": "1994-11-01", "Creed|Human Clay": "1999-09-28", "Britney Spears|Oops!... I Did It Again": "2000-05-16", "Coldplay|Parachutes": "2000-07-10", "Radiohead|Kid A": "2000-10-02", "Michael Jackson|Invincible": "2001-10-30", "Red Hot Chili Peppers|By The Way": "2002-07-09", "Evanescence|Fallen": "2003-03-04", "Green Day|American Idiot": "2004-09-21", "Bruno Mars|Doo-Wops & Hooligans": "2010-10-04", "Black Sabbath|13": "2013-06-10", "Daft Punk|Random Access Memories": "2013-05-17", "Red Hot Chili Peppers|Unlimited Love": "2022-04-01" };
-function anniversaries() {
-  const d = new Date(now + TZ), md = String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"), out = [];
+function anniversaries(force) {
+  const d = new Date(now + TZ), md = force || (String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0")), out = [];
   for (const [k, iso] of Object.entries(RELEASED)) {
     const age = d.getUTCFullYear() - +iso.slice(0, 4); if (iso.slice(5) !== md || age <= 0 || age % 10) continue;
     const [artist, album] = k.split("|"), cd = cdFor(artist, album), mine = plays.filter((p) => norm(p.album) === norm(album) && norm(p.artist) === norm(artist));
@@ -469,7 +469,43 @@ async function collage() {   // D6: the covers you played this week in one pictu
   try { execFileSync("montage", [...files, "-resize", "300x300^", "-gravity", "center", "-extent", "300x300", "-tile", cols + "x", "-geometry", "+6+6", "-background", "#111111", out]); } catch (err) { console.log("montage failed: " + err.message); return null; }
   return { path: out, name: "week-in-covers.jpg", count: files.length };
 }
+async function selftest() {   // posts one 🧪 TEST message per feature (silent), checks edit/thread/pin, then deletes everything
+  const T = (e) => Object.assign(e, { title: "🧪 TEST · " + (e.title || (e.author && e.author.name) || "") }), ids = [], res = [];
+  const ok = (name, v) => { res.push((v ? "✅ " : "❌ ") + name); console.log("TEST " + name + ": " + (v ? "ok" : "FAIL")); return v; };
+  const post = async (name, embeds, opt = {}) => { const m = await send(embeds.map(T), Object.assign({ silent: true }, opt)); if (m && m.id) ids.push({ id: m.id, thread: opt.thread }); ok(name, !!(m && m.id)); return m; };
+  const w = await weekly(); if (w) await post("weekly recap (+vs last week, Tame countdown)", stamp(w)); else ok("weekly recap (no plays this week)", false);
+  const c = await collage(); if (c) await post("week in covers collage", [{ title: "Your week in covers", color: GREEN, description: plural(c.count, "CD"), image: { url: "attachment://" + c.name } }], { file: c }); else ok("collage (needs covers + ImageMagick)", false);
+  const mon = inRange(plays, at(today - 31), at(today + 1)), hl = monthHighlights(mon, today - 31, today + 1, "Test month");
+  if (hl.length) await post("monthly highlights (rivalry, honeymoon, pairs)", hl); else ok("monthly highlights", false);
+  const an = anniversaries("12-08"); if (an.length) await post("album anniversary (Hotel California 50)", an); else ok("anniversary", false);
+  const wk = Math.floor((today + 3) / 7); for (let k = 0; k < 3; k++) { const q = quizFor(wk + k); if (q) await post("CD quiz type " + ((wk + k) % 3), [{ title: "CD quiz", color: 0xb36bff, description: q.q + "\n\nAnswer: ||" + q.a + "||" }]); }
+  const sf = await songFact(); if (sf) await post("song fact of the day", [sf]); else ok("song fact (needs a play yesterday with a Wikipedia page)", false);
+  await post("Tame Impala week-before recap", [tameRecap(true)]);
+  const last = plays[plays.length - 1], fakeQ = { mid: "1", items: [[last.artist, last.album, now + 60e3, 2400], ["Radiohead", "Kid A", now + 2500e3, 2997]] };
+  prevData = { messages: [] }; curData = Object.assign({}, curData, { queue: fakeQ }); await post("queue summary (start)", [queueSummary()]);
+  prevData = { queue: fakeQ }; curData = Object.assign({}, curData, { queue: null }); await post("queue summary (stopped)", [queueSummary()]);
+  curData = JSON.parse(fs.readFileSync(playsFile, "utf8"));
+  const ns = nowSpinning(), m1 = await post("now spinning (post)", [ns.e]); if (m1) ok("now spinning (edit in place)", await edit(m1.id, [T(Object.assign({}, ns.e, { description: (ns.e.description || "") + "\n(edited)" }))]));
+  await post("sync health warning", [{ title: "Your CD log hasn't synced for a while", color: 0xff9f1c, description: "sample" }]);
+  await post("sync failed warning", [{ title: "A sync run failed", color: 0xff4d6d, description: "sample" }]);
+  await post("milestones", [{ title: "Shelf milestone", color: 0xffd34d, description: "💿 **50th CD** on your shelf (sample)" }]);
+  ok("silent flag between 03:00 and 11:00 (now " + (quietNow() ? "quiet" : "normal") + " hours)", true);
+  const st = await post("monthly thread starter", [{ title: "Test month", color: BLUE, description: "thread test" }]);
+  const th = st ? await bot("POST", "/channels/" + st.channel_id + "/messages/" + st.id + "/threads", { name: "🧪 test thread", auto_archive_duration: 60 }) : null;
+  if (ok("bot can open a monthly thread", !!(th && th.id))) await post("post inside the thread", [{ title: "inside thread", color: BLUE, description: "ok" }], { thread: th.id });
+  const pm = st ? await bot("PUT", "/channels/" + st.channel_id + "/pins/" + st.id) : null;
+  if (ok("bot can pin", !!pm)) ok("bot can unpin", !!(await bot("DELETE", "/channels/" + st.channel_id + "/pins/" + st.id)));
+  const sum = await send([{ title: "🧪 TEST summary · deleted in 2 minutes", color: 0x7d8a93, description: res.join("\n") }], { silent: true }); if (sum) ids.push({ id: sum.id });
+  console.log(res.join("\n"));
+  if (DRY) return;
+  console.log("waiting 120s, then cleaning up"); await new Promise((r) => setTimeout(r, 120000));
+  let del = 0;
+  for (const x of ids.reverse()) { const r = await fetch(hook + "/messages/" + x.id + (x.thread ? "?thread_id=" + x.thread : ""), { method: "DELETE" }); if (r.ok || r.status === 404) del++; await new Promise((z) => setTimeout(z, 400)); }
+  if (th && th.id) ok("thread deleted", !!(await bot("DELETE", "/channels/" + th.id)));
+  console.log("deleted " + del + " of " + ids.length + " test messages");
+}
 async function run() {
+  if (kind === "selftest") return selftest();
   if (kind === "after-sync" || kind === "milestones") {
     if (!WH.test(own) && !DRY) { console.log("no RECAP_WEBHOOK: after-sync posts only go to #music, skipping"); return; }
     const posts = [milestones(), shelfMilestone(), queueSummary()].filter(Boolean);
