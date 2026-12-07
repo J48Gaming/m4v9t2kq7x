@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>J's CDs</title>
+<style>
+  :root { --bg: #14171a; --text: #eef1f3; --muted: #7d8a93; --accent: #6bb7c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 22px 14px 60px; }
+  h1 { font-size: 22px; margin: 0 0 2px; } .sub { color: var(--muted); margin: 0 0 18px; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 10px; }
+  .now { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: rgba(107,183,196,.12); }
+  .now img, .row img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #222; flex: none; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 6px 0; } .row b, .now b { display: block; } .row span, .now span { color: var(--muted); font-size: 13px; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .nums div { background: rgba(127,127,127,.1); border-radius: 12px; padding: 10px; } .nums b { display: block; font-size: 20px; } .nums span { color: var(--muted); font-size: 12px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .cal div { aspect-ratio: 1/1; border-radius: 6px; background: rgba(127,127,127,.1); position: relative; overflow: hidden; }
+  .cal img { width: 100%; height: 100%; object-fit: cover; display: block; } .cal i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: #fff; text-shadow: 0 1px 2px #000; } .cal .wd { background: none; aspect-ratio: auto; text-align: center; color: var(--muted); font-size: 11px; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<main id="app"><p class="sub">Loading…</p></main>
+<script>
+// A read-only view of J's CD listening, for friends. Nothing here can change the log.
+const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h; return d; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
+const dur = (s) => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? h + "h " + (m % 60) + "m" : m + "m"; };
+const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+async function go() {
+  const app = document.getElementById("app");
+  let data, CDS = [];
+  try { data = await (await fetch("./plays.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (e) { app.innerHTML = '<p class="sub">Couldn\'t load the log right now.</p>'; return; }
+  try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
+  const cov = (artist, album) => { const c = CDS.find((x) => x.a === artist && x.t === album); return c && c.c && !c.c.startsWith("data:") ? c.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") : ""; };
+  const plays = [], seen = new Set();
+  for (const m of data.messages || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "")) continue;
+    const id = (e.footer && e.footer.text) || m.id; if (seen.has(id)) continue; seen.add(id);
+    const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
+    const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : clean(e.title);
+    plays.push({ t: Date.parse(e.timestamp || m.timestamp), secs: secs(f.Length), song: song ? clean(e.title) : "", artist, album, img: (e.thumbnail && e.thumbnail.url) || cov(artist, album) });
+  }
+  plays.sort((a, b) => a.t - b.t);
+  const now = Date.now(), last = plays[plays.length - 1], on = last && now - last.t < last.secs * 1000;
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0); const mon = plays.filter((p) => p.t >= m0.getTime());
+  const albs = new Map(); mon.forEach((p) => { if (!p.album) return; const o = albs.get(p.album) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(p.album, o); });
+  const top = [...albs.values()].sort((a, b) => b.s - a.s).slice(0, 5);
+  const days = new Set(mon.map((p) => dayStr(new Date(p.t)))).size;
+  let h = "<h1>J's CDs</h1><p class=\"sub\">What I've been spinning on CD · " + esc(m0.toLocaleDateString([], { month: "long", year: "numeric" })) + "</p>";
+  if (on) h += '<div class="now"><img alt="" src="' + esc(last.img) + '"><div><span>Playing now</span><b>' + esc(last.song || last.album) + "</b><span>" + esc(last.artist) + "</span></div></div>";
+  h += '<h2>This month</h2><div class="nums"><div><b>' + dur(mon.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + mon.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + days + "</b><span>days listening</span></div></div>";
+  if (top.length) h += "<h2>Top albums</h2>" + top.map((a, i) => '<div class="row"><img alt="" src="' + esc(a.img) + '"><div><b>' + (i + 1) + ". " + esc(a.album) + "</b><span>" + esc(a.artist) + " · " + dur(a.s) + "</span></div></div>").join("");
+  // calendar: the most-played cover of each day this month
+  const byDay = new Map(); mon.forEach((p) => { const k = dayStr(new Date(p.t)), v = byDay.get(k) || new Map(); v.set(p.album, (v.get(p.album) || 0) + p.secs); byDay.set(k, v); });
+  const imgOf = (album) => (plays.find((p) => p.album === album && p.img) || {}).img || "";
+  const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+  let cal = ["M", "T", "W", "T", "F", "S", "S"].map((w) => '<div class="wd">' + w + "</div>").join("") + "<div></div>".repeat(lead);
+  for (let d = 1; d <= dim; d++) { const v = byDay.get(dayStr(new Date(m0.getFullYear(), m0.getMonth(), d))); const a = v ? [...v.entries()].sort((x, y) => y[1] - x[1])[0][0] : ""; cal += "<div>" + (a ? '<img alt="" src="' + esc(imgOf(a)) + '">' : "") + "<i>" + d + "</i></div>"; }
+  h += '<h2>Calendar</h2><div class="cal">' + cal + "</div>";
+  h += "<h2>Recently played</h2>" + plays.slice(-10).reverse().map((p) => '<div class="row"><img alt="" src="' + esc(p.img) + '"><div><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + "</span></div></div>").join("");
+  h += '<p class="foot">Read-only · updates every few minutes</p>';
+  app.innerHTML = h;
+}
+go();
+</script>
+</body>
+</html>
