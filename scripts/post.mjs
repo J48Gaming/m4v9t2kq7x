@@ -520,6 +520,7 @@ async function selftest() {   // posts one 🧪 TEST message per feature (silent
 }
 async function run() {
   if (kind === "selftest") return selftest();
+  if (kind === "notice") { const e = JSON.parse(fs.readFileSync("notice.json", "utf8")); const r = await send(e); if (!r) process.exitCode = 1; return; }   // a one-off message from notice.json
   if (kind === "after-sync" || kind === "milestones") {
     if (!WH.test(own) && !DRY) { console.log("no RECAP_WEBHOOK: after-sync posts only go to #music, skipping"); return; }
     const posts = [milestones(), shelfMilestone(), queueSummary()].filter(Boolean);
