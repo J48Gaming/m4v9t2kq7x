@@ -22,18 +22,27 @@ const slim = (m) => {   // keep only play posts, in the same shape the pages alr
 };
 let store = { v: 1, updated: null, messages: [] };
 try { const j = JSON.parse(fs.readFileSync(OUT, "utf8")); if (Array.isArray(j.messages)) store = j; } catch (e) {}
-const have = new Map(store.messages.map((m) => [m.id, m])), fetched = new Map();
+const have = new Map(store.messages.map((m) => [m.id, m])), fetched = new Map(), rawById = new Map();
 const full = FULL || !store.messages.length; let before = "", covered = null;
 for (let p = 0; p < (full ? 250 : 2); p++) {
   const list = await get("limit=100" + (before ? "&before=" + before : ""));
   if (!list.length) { covered = "0"; break; }
-  for (const m of list) fetched.set(m.id, slim(m));
+  for (const m of list) { fetched.set(m.id, slim(m)); rawById.set(m.id, m); }
   before = list.reduce((a, m) => (cmp(m.id, a) < 0 ? m.id : a), list[0].id); covered = before;
   if (list.length < 100) { covered = "0"; break; }
+}
+// the "🗒️ Up next" post the log page keeps in the channel while a queue runs: copied as data.queue for the widget and the #music summary
+let queue = null;
+for (const m of [...fetched.keys()].sort(cmp).reverse().map((id) => rawById.get(id))) {
+  const e = m && (m.embeds || [])[0]; if (!e || !String(e.title || "").startsWith("🗒️")) continue;
+  const ft = (e.footer && e.footer.text) || ""; if (!ft.startsWith("q1:")) continue;
+  try { const items = JSON.parse(ft.slice(3)).filter((x) => Array.isArray(x) && x.length >= 4).map((x) => [String(x[0]), String(x[1]), +x[2], +x[3]]); queue = { mid: m.id, items, edited: m.edited_timestamp || m.timestamp }; } catch (err) {}
+  break;
 }
 let added = 0, removed = 0, changed = 0;
 for (const [id, s] of fetched) { if (!s) continue; if (!have.has(id)) { have.set(id, s); added++; } else if (JSON.stringify(have.get(id)) !== JSON.stringify(s)) { have.set(id, s); changed++; } }   // changed: a post edited later (e.g. the Stop button shortens its Length)
 for (const id of [...have.keys()]) if (covered !== null && cmp(id, covered) >= 0 && !(fetched.get(id))) { have.delete(id); removed++; }   // deleted from Discord (e.g. via the Remove button)
 const messages = [...have.values()].sort((a, b) => cmp(a.id, b.id));
-console.log(`fetched ${fetched.size}, added ${added}, changed ${changed}, removed ${removed}, total ${messages.length}${full ? " (full re-read)" : ""}`);
-if (added || removed || changed || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ v: 1, updated: new Date().toISOString(), messages })); }
+const qChanged = JSON.stringify(queue || null) !== JSON.stringify(store.queue || null);
+console.log(`fetched ${fetched.size}, added ${added}, changed ${changed}, removed ${removed}, total ${messages.length}${full ? " (full re-read)" : ""}${qChanged ? ", queue " + (queue ? queue.items.length + " CDs" : "cleared") : ""}`);
+if (added || removed || changed || qChanged || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(Object.assign({ v: 1, updated: new Date().toISOString(), messages }, queue ? { queue } : {}))); }
