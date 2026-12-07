@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: read
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -25,39 +26,64 @@ jobs:
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch --depth 1 origin data
             git show FETCH_HEAD:plays.json > data/plays.json 2>/dev/null || rm -f data/plays.json
+            git show FETCH_HEAD:state.json > data/state.json 2>/dev/null || rm -f data/state.json
           fi
           cp data/plays.json /tmp/prev.json 2>/dev/null || true
+          cp data/state.json /tmp/prevstate.json 2>/dev/null || true
       - name: Read the channel
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           FULL: ${{ (github.event.schedule == '17 0 * * *' || github.event.inputs.full == '1') && '1' || '0' }}
         run: node scripts/sync.mjs data/plays.json
+      - name: Posts in #music (milestones, queue, now spinning)
+        env:
+          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          [ -f data/plays.json ] || exit 0
+          PREV=/tmp/prev.json STATE=data/state.json node scripts/post.mjs after-sync data/plays.json arrivals.json index.html || true
+      - name: Sync health check
+        if: github.event_name == 'schedule'
+        env:
+          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST_AUTO=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/sync-log.yml/runs?event=workflow_dispatch&status=success&per_page=1" --jq '.workflow_runs[0].created_at' 2>/dev/null || true)
+          LAST_AUTO="$LAST_AUTO" STATE=data/state.json node scripts/post.mjs health data/plays.json arrivals.json index.html || true
       - name: Publish the data branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -f data/plays.json ] || exit 0
-          if cmp -s data/plays.json /tmp/prev.json; then echo "unchanged"; exit 0; fi
+          if cmp -s data/plays.json /tmp/prev.json && { [ ! -f data/state.json ] || cmp -s data/state.json /tmp/prevstate.json; }; then echo "unchanged"; exit 0; fi
           cd data && rm -rf .git && git init -q -b data
           git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
-          git add plays.json && git commit -q -m "sync"
+          git add plays.json && { [ -f state.json ] && git add state.json || true; } && git commit -q -m "sync"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push -q -f origin data
           echo "published"
-      - name: Milestones
-        env:
-          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
-        run: |
-          [ -f data/plays.json ] && [ -f /tmp/prev.json ] || exit 0
-          if cmp -s data/plays.json /tmp/prev.json; then exit 0; fi
-          PREV=/tmp/prev.json node scripts/post.mjs milestones data/plays.json arrivals.json index.html || true
-      - name: Copy to the site (same address as the page)
+      - name: Copy to the site (same address as the page) and keep a monthly backup
         run: |
           [ -f data/plays.json ] || exit 0
-          if [ -f plays.json ] && cmp -s data/plays.json plays.json; then echo "site copy is current"; exit 0; fi
-          cp data/plays.json plays.json
+          CHANGED=0
+          if ! { [ -f plays.json ] && cmp -s data/plays.json plays.json; }; then cp data/plays.json plays.json; git add plays.json; CHANGED=1; fi
+          if [ "${{ github.event.schedule }}" = "17 0 * * *" ]; then
+            M=$(date -u -d '+3 hours' +%Y-%m); mkdir -p backups
+            if ! cmp -s data/plays.json "backups/plays-$M.json"; then cp data/plays.json "backups/plays-$M.json"; git add "backups/plays-$M.json"; CHANGED=1; fi
+          fi
+          [ "$CHANGED" = 1 ] || { echo "site copy is current"; exit 0; }
           git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
-          git add plays.json && git commit -q -m "sync data"
+          git commit -q -m "sync data"
           git pull -q --rebase origin main || true
           git push -q origin HEAD:main
           echo "site copy updated"
+      - name: Warn in #music if this run failed (once, not every time)
+        if: failure()
+        env:
+          RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PREV=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/sync-log.yml/runs?status=completed&per_page=2" --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }})][0].conclusion' 2>/dev/null || echo success)
+          if [ "$PREV" = "failure" ]; then echo "already warned"; exit 0; fi
+          node scripts/post.mjs syncfail data/plays.json arrivals.json index.html || true
