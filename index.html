@@ -283,6 +283,7 @@ function embedFor(p, thumb) {
   if (p.stopped) e.fields.push({ name: "Full length", value: fmtLen(p.fullSecs || p.secs), inline: true }, { name: "Stopped", value: "⏹ " + p.stopped, inline: false });
   return e;
 }
+const quietHour = (t) => { const h = new Date(t + 3 * 3600e3).getUTCHours(); return h >= 3 && h < 11; };   // Damascus 03:00–11:00
 async function postInit(p, noFile) {   // one embed per play: cover, title, artist, length, genre, time; covers without a web address are attached as a picture
   const c = CDS.find((x) => x.id === p.cd) || {};
   let u = c.c || "", file = null;
@@ -291,6 +292,8 @@ async function postInit(p, noFile) {   // one embed per play: cover, title, arti
   else if (u.startsWith("data:")) { if (noFile) u = ""; else { try { file = await (await fetch(u)).blob(); } catch (e) {} u = file ? "attachment://cover.jpg" : ""; } }
   else if (/mzstatic/.test(u)) u = u.replace(/\/\d+x\d+bb\./, "/300x300bb.");
   const payload = { username: "CD Log", allowed_mentions: { parse: [] }, embeds: [embedFor(p, u)] };
+  if (quietHour(p.t)) payload.flags = 4096;   // posts during your sleeping hours don't ping your phone
+  try { const t = await Promise.race([coverTint(c.c && !c.c.startsWith("data:") ? big(c.c) : ""), new Promise((r) => setTimeout(() => r(null), 2500))]); if (t && t.ac) payload.embeds[0].color = (t.ac[0] << 16) | (t.ac[1] << 8) | t.ac[2]; } catch (e) {}   // embed colour from the cover
   if (file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(payload)); fd.append("files[0]", file, "cover.jpg"); return { method: "POST", body: fd }; }
   return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
 }
@@ -669,7 +672,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v18";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v19";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1322,7 +1325,7 @@ async function togglePause() {
     if (qRunning()) for (const it of Q.items) if (!it.pid && it.at) { it.at += gap; qCancelLater(it); }   // the rest of the queue waits too
   }
   if (!pz.since && qRunning()) for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it);   // hold queued CDs while paused
-  const np = Q.pause; qSave(); drawNP(); if (openSheet === $("plSheet")) drawPlayer();
+  const np = Q.pause; qSave(); drawNP(); clearTimeout(qAnnT); qAnnT = setTimeout(qAnnounce, 1500); if (openSheet === $("plSheet")) drawPlayer();
   const local = plays.find((x) => x.id === p.id); if (local) { local.pause = { since: np.since, off: np.off }; local.pausedTxt = pauseTxt(np); saveLog(); }
   showToast(np.since ? "⏸ Paused" : "▶ Resumed", false, np.since ? "the clock stops until you resume" : "paused " + dur(Math.round((np.off) / 1000)) + " in total");
   const ok = await patchPlay(p.id, (q, ed) => { if (q) { q.pausedTxt = pauseTxt(np); return; } ed.fields = (ed.fields || []).filter((f) => f.name !== "Paused"); ed.fields.push({ name: "Paused", value: pauseTxt(np), inline: false }); });
@@ -1405,7 +1408,27 @@ const qEnd = (it) => it.at + qSecs(it) * 1000;
 const qEff = (i) => (Q.items[i + 1] && Q.items[i + 1].pid ? Q.items[i + 1].at : qEnd(Q.items[i]));   // a skipped-ahead CD ends when the next one starts
 const qRunning = () => Q.items.length > 0 && Q.items[0].at != null;
 const qCommit = () => { Q.rev = Date.now(); store.set(QKEY, JSON.stringify(Q)); qDirty = true; store.set("cdlog-qdirty", "1"); };   // every change gets a newer revision; the newest one wins on every device
-const qSave = () => { qCommit(); setTimeout(qSync, 0); };
+const qSave = () => { qCommit(); setTimeout(qSync, 0); clearTimeout(qAnnT); qAnnT = setTimeout(qAnnounce, 4000); };
+let qAnnT = null, qAnnBusy = false;
+async function qAnnounce() {   // one "Up next" post in the log channel, edited as the queue changes and deleted when it ends
+  if (qAnnBusy) return; qAnnBusy = true;
+  try {
+    qReload(); const now = Date.now(), run = qRunning() && !(Q.pause && Q.pause.since), left = run ? Q.items.filter((it) => !it.pid || qEnd(it) > now) : [];
+    const sig = run ? JSON.stringify(left.map((it) => [it.cd, it.at])) : "";
+    if (sig === (Q.annSig || "")) return;
+    const mid = Q.annMid;
+    if (!sig) { if (mid) { const r = await fetch(HOOK + "/messages/" + mid, { method: "DELETE" }); if (!r.ok && r.status !== 404) return; } qReload(); Q.annMid = null; Q.annSig = ""; qCommit(); return; }
+    const lines = left.map((it, i) => { const c = byId[it.cd] || {}; return (i + 1) + ". **" + c.t + "** · " + c.a + " — <t:" + Math.floor(it.at / 1000) + ":t>"; });
+    const end = qEnd(left[left.length - 1]), data = left.map((it) => { const c = byId[it.cd] || {}; return [c.a, c.t, it.at, c.sec || 0]; });
+    const emb = { title: "🗒️ Up next", color: 0x7d8a93, description: lines.join("\n") + "\n-# ends about <t:" + Math.floor(end / 1000) + ":t>", footer: { text: "q1:" + JSON.stringify(data) } };
+    const body = JSON.stringify({ username: "CD Log", flags: 4096, allowed_mentions: { parse: [] }, embeds: [emb] });
+    let r = mid ? await fetch(HOOK + "/messages/" + mid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [emb] }) }) : null;
+    let newMid = mid;
+    if (!r || r.status === 404) { r = await fetch(HOOK + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body }); if (r.ok) newMid = (await r.json()).id; }
+    if (r.ok) { qReload(); Q.annMid = newMid; Q.annSig = sig; qCommit(); }
+  } catch (e) {} finally { qAnnBusy = false; }
+}
+setInterval(() => { if (!document.hidden) qAnnounce(); }, 60000);
 const qPre = (it) => "q" + it.u + "-" + it.at.toString(36);   // same id on every device, so two devices can never double-post a CD
 const mkItem = (cd) => ({ u: Math.random().toString(36).slice(2, 10), cd, at: null, pid: null, qs: null, pre: null });
 const qReload = () => { const q = readJ(QKEY, null); if (q && Array.isArray(q.items)) Q = q; };   // another tab may have changed it
@@ -1414,7 +1437,7 @@ const tileBg = (c) => { const t = document.querySelector('.tile[data-id="' + c.i
 const hm = (s) => { const t = Math.round(s / 60), h = Math.floor(t / 60), m = t % 60; return h ? h + "h " + m + "m" : m + "m"; };
 function qCancelLater(it) { if (it.qs) { (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; it.pre = null; } }
 function qChain(from, base) { for (let i = from; i < Q.items.length; i++) { const it = Q.items[i]; if (it.qs && it.qs.at !== base) qCancelLater(it); it.at = base; base = qEnd(it); } }
-function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, pause: Q.pause }; qSave(); }
+function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig }; qSave(); }
 
 function qAdd(id) {
   qReload();
@@ -1551,7 +1574,7 @@ $("qStop").addEventListener("click", () => { qReset(); qRender(); showToast("Que
 $("qAwake").addEventListener("click", () => { store.set("cdlog-awake", store.get("cdlog-awake") === "1" ? "0" : "1"); qRender(); });
 $("p5queue").addEventListener("click", () => {
   if (qRunning()) { showToast("Your queue is already running", false); return; }
-  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, pause: Q.pause }; qSave(); qRender();
+  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig }; qSave(); qRender();
   hideSheet(); qGridBuild(); qDraw(); showSheet($("qSheet"));
 });
 
@@ -1577,7 +1600,7 @@ function fitQueue(hours) {
 $("qSleep").addEventListener("click", () => {
   if (qRunning()) return;
   const hours = parseFloat($("qHours").value), best = fitQueue(hours);
-  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, pause: Q.pause }; qSave(); qRender();
+  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig }; qSave(); qRender();
   const off = Math.round((best.total - hours * 3600) / 60);
   showToast("😴 " + best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
     Math.abs(off) < 2 ? "right on " + hours + " h" : (off > 0 ? off + " min over " : -off + " min under ") + hours + " h");
