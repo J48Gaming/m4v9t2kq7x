@@ -219,8 +219,10 @@ async function weekly() {
     if (cover) e.thumbnail = { url: cover };
     embeds.push(e);
   }
+  const lastPick = shelfPick(today - 7);   // 17: last week's "from the shelf" CD was the challenge
+  if (lastPick && inRange(plays, at(today - 14), at(today - 7)).length) { const c = lastPick.cd, done = ps.some((p) => cdFor(p.artist, p.album) === c); embeds.push({ title: (done ? "✅" : "❌") + " Last week's challenge: " + c.t, color: done ? 0x2ee66b : 0x7d8a93, description: done ? "You dug it out and played it. Nice." : "It's still waiting on the shelf." }); }
   const sh = shelfPick(today);
-  if (sh) { const c = sh.cd, e = { author: { name: "🗂️  FROM THE SHELF" }, title: c.t, color: 0x7d8a93, description: "by **" + c.a + "**" + (c.y ? " (" + c.y + ")" : "") + "\n" + (sh.days != null ? "You haven't spun this one in **" + sh.days + " days**." : "Not played once since the log began " + plural(sh.sinceStart, "day") + " ago.") + " Give it a go this week?" };
+  if (sh) { const c = sh.cd, e = { author: { name: "🎯  THIS WEEK'S CHALLENGE · FROM THE SHELF" }, title: c.t, color: 0x7d8a93, description: "by **" + c.a + "**" + (c.y ? " (" + c.y + ")" : "") + "\n" + (sh.days != null ? "You haven't spun this one in **" + sh.days + " days**." : "Not played once since the log began " + plural(sh.sinceStart, "day") + " ago.") + " Give it a go this week?" };
     if (c.c) e.thumbnail = { url: c.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") }; embeds.push(e); }
   if (nc.length) embeds.push({ title: "🆕 " + plural(nc.length, "new CD") + " this week", color: 0x9b6bff, description: clip(nc.slice(0, 8).map((x) => "`" + x.title + "`").join("  ") + (nc.length > 8 ? "  + " + (nc.length - 8) + " more" : ""), 1000) });
   embeds.recapSources = [...new Set([...af.src, ...sf.src, ...(art ? ["Wikipedia"] : []), ...(aa.url || sa.url ? ["Apple Music"] : [])])];
@@ -241,7 +243,7 @@ async function monthly() {
   const [aa, gl] = await Promise.all([alb ? apple(alb.album, alb.artist) : {}, song ? genius(song.song, song.artist) : ""]);
   const fav = artists ? topBy(ps.filter((p) => p.artist === artists.artist), albumKey)[0] : null;
   const embeds = [{ title: "🗓️ " + name + " in music", color: BLUE,
-    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + (fav ? ", mostly *" + fav.album + "*" : "") + ")" : "") + rotationLine(ps) }];
+    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🔮 Poll answer: **" + (alb ? alb.album : "?") + "** topped the month\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + (fav ? ", mostly *" + fav.album + "*" : "") + ")" : "") + rotationLine(ps) }];
   if (alb) { const e = { author: { name: "💿  ALBUM OF THE MONTH" }, title: alb.album, url: aa.url, color: 0x2e8bff, description: "by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + "  ·  " + plural(alb.n, "play") }; const cv = aa.art || coverFor(alb.artist, alb.album, ps); if (cv) e.image = { url: cv }; embeds.push(e); }
   if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
   const w = wrappedOpens(now), left = w.dn - dayKey(now);
@@ -384,6 +386,17 @@ function quizToday() {
   if (dow === 4) { const q = quizFor(wk); if (!q) return null; const e = { title: "🧠 Yesterday's quiz answer", color: 0xb36bff, description: q.a + "\n-# from the track list of your copy" }; if (q.cd.c && !q.cd.c.startsWith("data:")) e.thumbnail = { url: q.cd.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") }; return e; }
   return null;
 }
+function monthPoll() {   // 18: on the last day of the month, a Discord poll: which album topped it? (answer in tomorrow's recap)
+  const d = new Date(now + TZ), next = new Date(d.getTime() + DAY); if (next.getUTCDate() !== 1 && !process.env.FORCE_POLL) return null;
+  const a = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY, top = topBy(inRange(plays, at(a), at(today + 1)), albumKey).slice(0, 4);
+  if (top.length < 2) return null; const opts = top.map((x) => x.album).sort();
+  return { question: { text: "Guess: which album topped " + d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }) + "? (answer in tomorrow's recap)" }, answers: opts.map((t) => ({ poll_media: { text: t.slice(0, 55) } })), duration: 24, allow_multiselect: false };
+}
+async function sendPoll(poll, silent) {
+  const body = { username: "CD Log", poll }; if (quietNow() || silent) body.flags = 4096;
+  if (DRY) { dry.push({ poll }); return { id: "drypoll" }; }
+  const r = await fetch(hook + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); console.log("poll: " + r.status); if (!r.ok) { console.log(await r.text().catch(() => "")); return null; } return r.json();
+}
 async function daily() {   // on this day + anniversaries + song fact + quiz + the Tame Impala week-before recap
   const e = (await onthisday()) || [];
   const extra = [...anniversaries(), tameRecap(), quizToday(), await songFact()].filter(Boolean);
@@ -490,6 +503,7 @@ async function selftest() {   // posts one 🧪 TEST message per feature (silent
   await post("sync failed warning", [{ title: "A sync run failed", color: 0xff4d6d, description: "sample" }]);
   await post("milestones", [{ title: "Shelf milestone", color: 0xffd34d, description: "💿 **50th CD** on your shelf (sample)" }]);
   ok("silent flag between 03:00 and 11:00 (now " + (quietNow() ? "quiet" : "normal") + " hours)", true);
+  { process.env.FORCE_POLL = "1"; const pl = monthPoll(); const pm2 = pl ? await sendPoll(Object.assign(pl, { question: { text: "🧪 TEST · " + pl.question.text } }), true) : null; if (pm2 && pm2.id) ids.push({ id: pm2.id }); ok("month-end guess poll", !!(pm2 && pm2.id)); }
   const st = await post("monthly thread starter", [{ title: "Test month", color: BLUE, description: "thread test" }]);
   const th = st ? await bot("POST", "/channels/" + st.channel_id + "/messages/" + st.id + "/threads", { name: "🧪 test thread", auto_archive_duration: 60 }) : null;
   if (ok("bot can open a monthly thread", !!(th && th.id))) await post("post inside the thread", [{ title: "inside thread", color: BLUE, description: "ok" }], { thread: th.id });
@@ -547,6 +561,7 @@ async function run() {
     const c = await collage(); if (c) await send([{ title: "🖼️ Your week in covers", color: GREEN, description: plural(c.count, "CD") + " you played this week", image: { url: "attachment://" + c.name } }], { file: c.path ? c : null });
     return;
   }
+  if (kind === "onthisday" || kind === "daily") { const pl = monthPoll(); if (pl) await sendPoll(pl); }
   const fn = { onthisday: daily, daily, stats: async () => { const x = await weekly(); if (x) x[0].title = "📈 Stats · last 7 days"; return x; }, teaser }[kind];
   const e = fn ? await fn() : null; if (!e) { console.log("nothing to post for " + kind); return; }
   const list = Array.isArray(e) ? e : [e]; await send(stamp(list, e.recapSources));
