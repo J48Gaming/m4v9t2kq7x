@@ -475,6 +475,11 @@ function build() {
     const rank = Object.entries(el).filter(([id]) => S.cd[id]).sort((x, y) => y[1] - x[1]).slice(0, 5);
     if (votes.length >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + votes.length + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
   } catch (e) {}
+  // 27. moods you tagged in the player
+  if (S.moods && S.moods.reduce((a, m) => a + m[1].n, 0) >= 5) {
+    const MN = { "😌": "chill", "🔥": "hype", "🥲": "in your feelings", "🎯": "focus", "🌙": "late night" };
+    H.push(scene(220, R(.03, '<div class="kicker">Your moods</div><div class="say">Mostly ' + esc(S.moods[0][0] + " " + (MN[S.moods[0][0]] || "")) + "</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.moods.slice(0, 5).map(([m, o], i) => { const top = [...o.cds.entries()].sort((a, b) => b[1] - a[1])[0]; return R(.2 + i * .1, '<div class="fact"><div><b>' + m + " " + esc(MN[m] || "") + " · " + o.n + "×</b><span>soundtrack: " + esc(al(top[0])[1]) + "</span></div></div>"); }).join("") + "</div>"));
+  }
   // 26. liner notes: a short written piece about the year (made from your numbers, nothing quoted)
   H.push(scene(240, R(.03, '<div class="kicker">Liner notes</div>') + R(.15, '<div class="liner">' + linerNotes(a, g, hl, T).map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>")));
   // 23. summary card
@@ -702,11 +707,11 @@ function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   const title = e.title.replace(/^[^\p{L}\p{N}]+/u, "").trim(), desc = (e.description || "").replace(/\*/g, "");
   const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
   const t = Date.parse(e.timestamp || m.timestamp), id = (e.footer && e.footer.text) || m.id;
-  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec }; }
+  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "" }; }
   const i = desc.indexOf(" · from "), art = i < 0 ? desc : desc.slice(0, i), cdt = i < 0 ? "" : desc.slice(i + 8), c = byAT[nrm(art) + "|" + nrm(cdt)];
   if (!c) return { miss: desc + " – " + title };
   let tr = parseInt(f.Track, 10) - 1; if (!(tr >= 0 && tr < c.tr.length)) tr = c.tr.findIndex((x) => nrm(x[0]) === nrm(title)); if (tr < 0) return { miss: desc + " – " + title };
-  return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1] };
+  return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1], mood: f.Mood || "" };
 }
 const DATA = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
 // Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
@@ -818,6 +823,7 @@ async function boot() {
   S = computeS(plays, CDSL, win);
   if (!S) return say("<h2>Nothing logged in " + Y + " yet</h2><p>Log a CD and come back. This page fills itself in.</p>");
   S.newCds = await loadArrivals(win);
+  { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
   try { build(); endBar(); }
   catch (e) { console.error(e); say("<h2>Not enough plays yet</h2><p>So far: " + fmt(plays.length) + " plays across " + S.daysListened + " day" + (S.daysListened === 1 ? "" : "s") + ". The Wrapped needs some songs and a few sessions to fill in. Keep logging.</p>"); }
 }
