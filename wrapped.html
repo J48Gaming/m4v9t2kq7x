@@ -162,6 +162,8 @@
   .shbtn { background: linear-gradient(90deg,#2ee66b,#2e8bff); color:#04110b; border:0; border-radius: 999px; font: 700 16px inherit; padding: 12px 22px; margin-bottom: 14px; cursor: pointer; } .shov { position: fixed; inset: 0; z-index: 99; background: rgba(2,8,6,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; } .shov img { max-height: 76vh; max-width: 92vw; border-radius: 14px; } .shrow { display: flex; gap: 10px; } .shrow button, .shrow a { background: #fff; color: #04110b; border: 0; border-radius: 999px; padding: 11px 22px; font: 700 15px inherit; text-decoration: none; cursor: pointer; }
   .end { padding: 30px 20px 80px; text-align: center; color: var(--muted); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { .r { transition: none; filter: none; } }
+  .liner { max-width: 560px; margin: 0 auto; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #dfe8ec; text-align: left; } .liner p { margin: 0 0 14px; } .liner p:first-child::first-letter { font-size: 2.6em; float: left; line-height: .9; margin: 4px 8px 0 0; color: var(--lime, #9be15d); }
+  .gform select { display: block; width: 100%; margin: 6px 0 12px; font: inherit; font-size: 16px; border-radius: 10px; padding: 10px; background: #0f1b20; color: #e8f0f2; border: 1px solid #2b3c44; }
 </style>
 </head>
 <body>
@@ -454,6 +456,27 @@ function build() {
   H.push(scene(260, R(.03, '<div class="kicker">Your listening personality</div>') + R(.14, '<div class="persona">' + esc(T[0][0]) + '</div><div class="say" style="margin-top:6px;color:var(--lime)">' + esc(T[1][0]) + "</div>", "pop") +
     T.map((t, i) => R(.35 + i * .12, '<div class="trait"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>")).join(""), true));
   if (S.newCds && S.newCds.length) H.push(scene(210, R(.03, '<div class="kicker">New on the shelf</div><div class="say">' + S.newCds.length + (S.newCds.length === 1 ? " CD" : " CDs") + " joined the collection</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.newCds.slice(0, 6).map((x, i) => R(.2 + i * .1, '<div class="fact"><div><b>' + esc(x.title) + "</b><span>" + esc(x.artist) + " · " + fmtD(x.received) + "</span></div></div>")).join("") + "</div>" + (S.newCds.length > 6 ? R(.85, '<div class="sm" style="text-align:center;margin-top:8px">and ' + (S.newCds.length - 6) + " more</div>") : "")));
+  // 24. guess-your-Wrapped score (the guesses were made before the reveal)
+  try {
+    const gs = JSON.parse(lsGet("cdlog-guess-" + Y) || "null");
+    if (gs && (gs.album || gs.song)) {
+      const ta = S.topAlbums.map((x) => x[0]), tsg = S.topSongs.map((x) => x[0] + "|" + x[1]);
+      const pa = gs.album ? (ta[0] === gs.album ? 50 : ta.indexOf(gs.album) > 0 ? 25 : 0) : 0, psg = gs.song ? (tsg[0] === gs.song ? 50 : tsg.indexOf(gs.song) > 0 ? 25 : 0) : 0;
+      const sp = (gs.song || "|").split("|"), gsn = gs.song ? song(sp[0], +sp[1]) : "";
+      H.push(scene(220, R(.03, '<div class="kicker">Your guesses</div><div class="say">You scored <b>' + (pa + psg) + '</b> out of 100</div>') + '<div class="facts" style="grid-template-columns:1fr">' +
+        (gs.album ? R(.2, '<div class="fact"><div><b>' + esc(al(gs.album)[1]) + (pa === 50 ? " ✅" : pa ? " · close" : " ✗") + '</b><span>your guess for album of the year · it was ' + esc(al(ta[0])[1]) + '</span></div></div>') : "") +
+        (gs.song ? R(.32, '<div class="fact"><div><b>' + esc(gsn) + (psg === 50 ? " ✅" : psg ? " · close" : " ✗") + '</b><span>your guess for song of the year · it was ' + esc(song(S.topSongs[0][0], S.topSongs[0][1])) + '</span></div></div>') : "") + "</div>"));
+    }
+  } catch (e) {}
+  // 25. album tournament: the ranking you built by picking favourites, next to what you actually played most
+  try {
+    const votes = JSON.parse(lsGet("cdlog-tour") || "[]"), el = {};
+    votes.forEach(([w, l]) => { const ra = el[w] || 1000, rb = el[l] || 1000, ea = 1 / (1 + Math.pow(10, (rb - ra) / 400)); el[w] = ra + 32 * (1 - ea); el[l] = rb - 32 * (1 - ea); });
+    const rank = Object.entries(el).filter(([id]) => S.cd[id]).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    if (votes.length >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + votes.length + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
+  } catch (e) {}
+  // 26. liner notes: a short written piece about the year (made from your numbers, nothing quoted)
+  H.push(scene(240, R(.03, '<div class="kicker">Liner notes</div>') + R(.15, '<div class="liner">' + linerNotes(a, g, hl, T).map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>")));
   // 23. summary card
   H.push('<section class="scene" style="height:auto;min-height:100vh"><div class="stage" style="position:relative;height:auto;min-height:100vh"><div class="inner" style="display:flex;justify-content:center">' +
     R(.0, '<div class="card"><h3>Wrapped</h3><div class="yr">' + Y + ' on CD</div><div class="top">' + cv(a[0]) + "<div><div class=k>Album of the year</div><b>" + esc(al(a[0])[1]) + "</b><div style='color:#c9d6dc;font-size:13px'>" + esc(al(a[0])[0]) + "</div></div></div>" +
@@ -467,6 +490,17 @@ function build() {
   if (sh) sh.onclick = () => { uw.classList.add("swap"); setTimeout(() => { uw.querySelectorAll(".fact").forEach((f) => { const x = UNITS[uAt++ % UNITS.length]; f.innerHTML = "<div><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }); uw.classList.remove("swap"); }, 250); };
 }
 
+function linerNotes(a, g, hl, T) {   // a liner-notes style summary built from the year's numbers
+  const [art, alb] = al(a[0]), hrs = Math.round(S.minutes / 60), sg = S.topSongs[0], gen = (g[0] && g[0][0]) || "music";
+  const tod = hl < 5 ? "long after midnight" : hl < 12 ? "in the morning" : hl < 17 ? "in the afternoon" : hl < 21 ? "in the evening" : "late at night";
+  const pick = (arr) => arr[(Y + S.daysListened) % arr.length];
+  return [
+    pick(["This record was made over " + S.daysListened + " days, one disc at a time.", "Recorded live in one room, across " + S.daysListened + " days of " + Y + ".", "Some years are playlists. This one was " + S.collection + " CDs and a changer that never really cooled down."]) + " " + hrs + " hours of music, most of it " + tod + ".",
+    "At the centre of it all sat " + alb + " by " + art + ", spun more than anything else on the shelf." + (sg ? " The song that kept coming back was " + song(sg[0], sg[1]) + "." : ""),
+    "The year leaned " + gen.toLowerCase() + ", with a best run of " + S.streak[0] + " days in a row" + (S.newCds && S.newCds.length ? " and " + S.newCds.length + " new CDs finding their way onto the shelf" : "") + ". " + (T && T[0] ? "If it had a sleeve note, it would read: " + T[0][0] + "." : ""),
+    pick(["Thanks to everyone who pressed play.", "Play it loud. Flip it over. Start again.", "Side B starts on 1 November."])
+  ];
+}
 function setupTips() {
   document.querySelectorAll(".bx").forEach((bx) => {
     if (!bx.querySelector("[data-tip]")) return;
@@ -743,6 +777,22 @@ function lockScreen(win) {   // before the year closes the Wrapped stays shut un
   const left = Math.max(1, win.endDn + 1 - todayDn());
   say("<h2>🔒 Your " + Y + " Wrapped is waiting</h2><p>It opens on <b>1 Nov " + Y + "</b>, in " + left + " day" + (left === 1 ? "" : "s") + ". Everything you log until then stays a surprise.</p><div class=\"frm\"><button type=\"button\" id=\"pk\">Peek anyway</button></div><p class=\"sm\">A peek shows a live preview, so it spoils the surprise.</p>");
   document.getElementById("pk").onclick = () => { const u = new URLSearchParams(location.search); u.set("peek", "1"); location.search = u.toString(); };
+  guessForm();
+}
+async function guessForm() {   // guess your #1 album and #1 song before the reveal; scored when the Wrapped opens
+  let cds = []; try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); cds = JSON.parse(m[1]); } catch (e) { return; }
+  const box = document.createElement("div"), gs = (() => { try { return JSON.parse(lsGet("cdlog-guess-" + Y) || "null") || {}; } catch (e) { return {}; } })();
+  box.className = "gform"; box.style.cssText = "max-width:420px;margin:26px auto 0;text-align:left";
+  const opt = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(t) + "</option>";
+  const albums = cds.slice().sort((x, y) => (x.t < y.t ? -1 : 1)), songs = []; cds.forEach((c) => (c.tr || []).forEach((t, i) => songs.push([c.id + "|" + i, t[0] + " · " + c.a])));
+  songs.sort((x, y) => (x[1] < y[1] ? -1 : 1));
+  box.innerHTML = '<h3 style="margin:0 0 6px">🎯 Guess your Wrapped</h3><p class="sm" style="margin:0 0 10px">Pick what you think will top your year. You\'ll get a score when it opens.</p>' +
+    '<label>Album of the year<select id="gA">' + opt("", "—") + albums.map((c) => opt(c.id, c.t + " · " + c.a, gs.album === c.id)).join("") + "</select></label>" +
+    '<label>Song of the year<select id="gS">' + opt("", "—") + songs.map(([k, t]) => opt(k, t, gs.song === k)).join("") + "</select></label>" +
+    '<p class="sm" id="gOk" style="margin:0">' + (gs.album || gs.song ? "Saved ✓ (you can change it until 1 Nov)" : "") + "</p>";
+  document.querySelector(".boot").appendChild(box);
+  const save = () => { lsSet("cdlog-guess-" + Y, JSON.stringify({ album: document.getElementById("gA").value, song: document.getElementById("gS").value, at: Date.now() })); document.getElementById("gOk").textContent = "Saved ✓ (you can change it until 1 Nov)"; };
+  document.getElementById("gA").onchange = save; document.getElementById("gS").onchange = save;
 }
 async function boot() {
   try { localStorage.removeItem("cdlog-bot"); Object.keys(localStorage).forEach((k) => { if (/^cdlog-wcache-\d+$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}   // old reader token and old saved copies (they could hold test plays that never reached Discord)
