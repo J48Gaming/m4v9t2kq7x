@@ -1,0 +1,17 @@
+[
+ {
+  "title": "🛠️ CD Log · your setup checklist",
+  "color": 7059396,
+  "description": "Everything is built, tested and live. You need to do these yourself, because Claude can't do them for you:\n\n**1. Let the bot pin messages** (2 min)\nServer Settings → Roles (or #music → Edit Channel → Permissions) → the CD Log bot → turn on **Pin Messages** (or **Manage Messages**). Until then the monthly recap posts but can't pin itself.\n\n**2. Delete the old GitHub token** (1 min)\ngithub.com → Settings → Developer settings → Personal access tokens → delete the token you pasted in chat. Treat it as leaked.\n\n**3. Open the CD Log once on every device** (phone + laptop)\nIt reloads itself to the new version (v24). After that, the 5-CD changer and the queue stay in sync between devices.\n\n**4. iPhone home-screen app**\nIn Safari, open the CD Log → ⋯ → 📲 **Home-screen app** → **Copy setup** → Share → **Add to Home Screen**. Open the new icon, then tap **Paste setup**. No token pasting needed."
+ },
+ {
+  "title": "📱 Widget and Siri",
+  "color": 7059396,
+  "description": "**5. Update the widget**\nOpen Scriptable → your CD Log script → replace everything with the new **CD Log widget.js** Claude sent in chat → Done. It now shows **Up next** from your queue and a **Paused** state. Send Claude a screenshot of it.\n\n**6. Siri logging (optional)**\nShortcuts app → **+** → add **Dictate Text** → add **URL** with `https://j48gaming.github.io/m4v9t2kq7x/?log=` followed by the Dictated Text → add **Open URLs** → name the shortcut **Log a CD**. Say *\"Hey Siri, log a CD\"*, then the album name.\nOther shortcuts work the same way with `?pause`, `?resume`, `?next`, `?stats`, `?queue` or `?player` at the end of the link."
+ },
+ {
+  "title": "✨ What's new today",
+  "color": 7059396,
+  "description": "• **In the player** fills itself: queued CDs go in first, then every CD you tap. When it's full, the disc you played longest ago comes out. The one playing now spins. Tap **In the player** to swap or take out a disc.\n• **Stats & records** are one screen now, and they open after a **10 second countdown**, like Rotation.\n• Moods, sessions, decades, Side A vs Side B, album completion, listening twin, the weekly forgotten-CD challenge and the month-end poll are all live.\n• Friends page (read-only, safe to share): https://j48gaming.github.io/m4v9t2kq7x/friends.html\n\n🛍️ And pace the CD buying: 1, maybe 2 Eido CDs a month max."
+ }
+]
