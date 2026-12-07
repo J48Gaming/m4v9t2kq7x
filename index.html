@@ -160,9 +160,9 @@
 <div id="scrim"></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
-<div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b>Played today</b><span id="tSub"></span></div></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
+<div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b id="tTitle">Played today</b><span id="tSub"></span></div></div><div class="robar"><button type="button" id="tPrev" aria-label="Earlier day">‹</button><b id="tDay"></b><button type="button" id="tNext" aria-label="Later day">›</button></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
 <div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
-<div id="mSheet" class="sheet" role="dialog" aria-label="More"><div class="grab"></div><div class="shead"><div><b>More</b><span>your numbers and tools</span></div></div><div class="tracks"><button type="button" class="mi" id="mToday"><i>📅</i><div><b>Today</b><span>what you've logged today</span></div></button><button type="button" class="mi" id="mStats"><i>📊</i><div><b>Stats</b><span>your last 7 days</span></div></button><button type="button" class="mi" id="mShare"><i>🖼️</i><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mRot"><i>🔥</i><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mAuto"><i>☁️</i><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><div class="mtools"><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button></div><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></div></div>
+<div id="mSheet" class="sheet" role="dialog" aria-label="More"><div class="grab"></div><div class="shead"><div><b>More</b><span>your numbers and tools</span></div></div><div class="tracks"><button type="button" class="mi" id="mToday"><i>📅</i><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><button type="button" class="mi" id="mStats"><i>📊</i><div><b>Stats</b><span>your last 7 days</span></div></button><button type="button" class="mi" id="mShare"><i>🖼️</i><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mRot"><i>🔥</i><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mAuto"><i>☁️</i><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><div class="mtools"><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button></div><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></div></div>
 <div id="stSheet" class="sheet" role="dialog" aria-label="Your stats"><div class="grab"></div><div class="shead"><div><b>Your numbers</b><span id="stSub"></span></div></div><div class="tracks"><div id="stBody"></div></div><div class="qhint" id="stNote"></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
 <div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><button type="button" id="plStop">⏹ Stop</button></div></div>
@@ -564,7 +564,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v15";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v16";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -579,25 +579,28 @@ function firstOk(ps) { return new Promise((res, rej) => { let left = ps.length, 
 async function fetchSynced(raw) { const srcs = ["./plays.json", raw, SYNC_CDN]; try { return await firstOk(srcs.slice(0, 2).map((u) => getSync(u, 9000))); } catch (e) { try { return await getSync(SYNC_CDN, 9000); } catch (e2) { syncErr = e.message + ", " + (e2.name === "AbortError" ? "timeout" : e2.message); throw e2; } } }
 const removedMids = () => { try { return new Set(JSON.parse(store.get("cdlog-removed") || "[]")); } catch (e) { return new Set(); } };
 const markRemoved = (mid) => { try { const a = [...removedMids(), mid].slice(-200); store.set("cdlog-removed", JSON.stringify(a)); } catch (e) {} };
-async function loadToday() {   // plays.json is copied from #music-log-27 by a GitHub Action every few minutes (Discord won't let a web page read the channel itself)
-  const start = new Date(), gone = removedMids(); start.setHours(0, 0, 0, 0);
+let tOff = 0;
+async function loadToday(off) {
+  off = off || 0;   // plays.json is copied from #music-log-27 by a GitHub Action every few minutes (Discord won't let a web page read the channel itself)
+  const start = new Date(), gone = removedMids(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - off); const endT = start.getTime() + 864e5;
   try {
     const j = await fetchSynced(SYNC), rows = [], seen = new Set();
     for (const m of j.messages || []) {
       const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
-      const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime()) continue;
+      const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime() || t >= endT) continue;
       const pid = (e.footer && e.footer.text) || ""; seen.add(pid);
-      rows.push({ pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
+      rows.push({ emb: e, pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
-    localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
+    if (off === 0) localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
     return { rows, note: "Plays from other devices can take a few minutes to show up here. (v13)", local: false };
-  } catch (e) { return { rows: localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v13: " + syncErr + "]", local: true }; }
+  } catch (e) { return { rows: off ? [] : localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v13: " + syncErr + "]", local: true }; }
 }
 function drawToday() {
   const d = tData, box = $("tRows"); box.innerHTML = "";
   d.rows.sort((a, b) => b.t - a.t);
   $("tSub").textContent = d.rows.length ? d.rows.length + (d.rows.length === 1 ? " play" : " plays") + (d.local ? " · this device" : " · all devices") : (d.local ? "nothing logged on this device yet today" : "nothing logged yet today");
   $("tNote").textContent = d.note || "";
+  { const dd = new Date(); dd.setDate(dd.getDate() - tOff); $("tDay").textContent = tOff === 0 ? "Today" : tOff === 1 ? "Yesterday" : dd.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }); $("tTitle").textContent = tOff === 0 ? "Played today" : "Played " + $("tDay").textContent.toLowerCase(); $("tNext").disabled = tOff === 0; }
   d.rows.forEach((row) => {
     const el = document.createElement("div"); el.className = "qslot";
     const cv = document.createElement("div"); cv.className = "qc";
@@ -621,14 +624,37 @@ function drawToday() {
       }
       d.rows = d.rows.filter((y) => y !== row); drawToday();
     });
-    el.append(cv, t, x); box.appendChild(el);
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "qb"; ed.textContent = "✎"; ed.setAttribute("aria-label", "Change the time"); ed.hidden = !row.mid || !row.emb;
+    ed.addEventListener("click", () => {
+      if (el.querySelector(".tedit")) return;
+      const w = document.createElement("div"); w.className = "tedit"; w.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:6px;grid-column:1/-1";
+      const inp = document.createElement("input"); inp.type = "time"; const cur = new Date(row.t); inp.value = String(cur.getHours()).padStart(2, "0") + ":" + String(cur.getMinutes()).padStart(2, "0");
+      inp.style.cssText = "font:inherit;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:6px 8px";
+      const sv = document.createElement("button"); sv.type = "button"; sv.textContent = "Save time"; sv.style.cssText = "border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)";
+      const cx = document.createElement("button"); cx.type = "button"; cx.textContent = "Cancel"; cx.style.cssText = "border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer";
+      cx.addEventListener("click", () => w.remove());
+      sv.addEventListener("click", async () => {
+        const [hh, mm] = inp.value.split(":").map(Number); if (isNaN(hh)) return;
+        const nt = new Date(row.t); nt.setHours(hh, mm, 0, 0); sv.disabled = true; sv.textContent = "Saving…";
+        const e2 = Object.assign({}, row.emb, { timestamp: nt.toISOString() }); delete e2.type; delete e2.video; delete e2.provider; if (e2.thumbnail) e2.thumbnail = { url: e2.thumbnail.url || e2.thumbnail.proxy_url };
+        let r; try { r = await fetch(HOOK + "/messages/" + row.mid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [e2] }) }); } catch (er) { r = null; }
+        if (!r || !r.ok) { sv.disabled = false; sv.textContent = "Save time"; showToast("Couldn't change it, try again"); return; }
+        row.t = nt.getTime(); row.emb = e2; const lp = plays.find((p) => p.id === row.pid); if (lp) { lp.t = row.t; lp.day = dayStr(nt); saveLog(); }
+        d.rows = d.rows.filter((y) => dayStr(new Date(y.t)) === dayStr(new Date(Date.now() - tOff * 864e5))); drawToday(); showToast("Time changed ✓");
+      });
+      w.append(inp, sv, cx); el.appendChild(w);
+    });
+    el.append(cv, t, ed, x); box.appendChild(el);
   });
   $("tState").textContent = "Synced from Discord"; $("tBtn").hidden = true; $("tForm").hidden = true; $("tForm").style.display = "none";
 }
-async function openToday() {
-  tData = { rows: localToday(), note: "Loading…", local: true }; drawToday(); showSheet($("tSheet"));
-  tData = await loadToday(); drawToday();
+async function showDay(off) {
+  tOff = off; tData = { rows: off ? [] : localToday(), note: "Loading…", local: true }; drawToday();
+  const mine = off; const r = await loadToday(off); if (mine !== tOff) return; tData = r; drawToday();
 }
+async function openToday() { tOff = 0; showSheet($("tSheet")); await showDay(0); }
+$("tPrev").addEventListener("click", () => showDay(tOff + 1));
+$("tNext").addEventListener("click", () => { if (tOff > 0) showDay(tOff - 1); });
 // ---------- Stats: the last 7 days, worked out from the synced log (never from this phone's own old copy) ----------
 const DAYMS_ = 864e5, TZ3 = 3 * 3600e3, dk = (t) => Math.floor((t + TZ3) / DAYMS_);
 const lenS = (v) => { const p = String(v || "").split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, x) => a * 60 + x, 0); };
