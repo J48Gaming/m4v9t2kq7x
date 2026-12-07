@@ -195,7 +195,7 @@ async function weekly() {
   embeds.push({ title: "📊 Your week in music", color: GREEN,
     description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(today - 1) + "\n\n" +
       "💿 **" + nAlb + "** " + (nAlb === 1 ? "album" : "albums") + "  ·  🎶 **" + nSong + "** " + (nSong === 1 ? "song" : "songs") + "  ·  📅 **" + days + "**/7 days" + (st > 1 ? "  ·  🔥 **" + st + "**-day streak" : "") +
-      (total >= 5400 ? "\n-# about " + (total / 5400).toFixed(1) + " football matches of music" : "") });
+      (total >= 5400 ? "\n-# about " + (total / 5400).toFixed(1) + " football matches of music" : "") + vsLastWeek(total) + roadToTame() });
   if (alb) {
     const cover = aa.art || coverFor(alb.artist, alb.album, ps), cd = cdFor(alb.artist, alb.album);
     const e = { author: { name: "💿  ALBUM OF THE WEEK" }, title: alb.album, color: 0x2e8bff, url: aa.url || (af.page ? wikiUrl(af.page) : undefined),
@@ -239,13 +239,16 @@ async function monthly() {
   const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], artists = topBy(ps, (p) => ({ key: p.artist, artist: p.artist }))[0];
   const days = new Set(ps.map((p) => dayKey(p.t))).size, total = sumSecs(ps), nAlb = ps.filter((p) => !p.song).length, nSong = ps.filter((p) => p.song).length;
   const [aa, gl] = await Promise.all([alb ? apple(alb.album, alb.artist) : {}, song ? genius(song.song, song.artist) : ""]);
+  const fav = artists ? topBy(ps.filter((p) => p.artist === artists.artist), albumKey)[0] : null;
   const embeds = [{ title: "🗓️ " + name + " in music", color: BLUE,
-    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + ")" : "") + rotationLine(ps) }];
+    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + (fav ? ", mostly *" + fav.album + "*" : "") + ")" : "") + rotationLine(ps) }];
   if (alb) { const e = { author: { name: "💿  ALBUM OF THE MONTH" }, title: alb.album, url: aa.url, color: 0x2e8bff, description: "by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + "  ·  " + plural(alb.n, "play") }; const cv = aa.art || coverFor(alb.artist, alb.album, ps); if (cv) e.image = { url: cv }; embeds.push(e); }
   if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
   const w = wrappedOpens(now), left = w.dn - dayKey(now);
   if (left > 0) embeds.push({ title: "🎁 Your " + w.year + " Wrapped unlocks in " + plural(left, "day"), color: 0x2ee66b, description: "_" + TEASE[(m + y) % TEASE.length] + "_\n-# opens 1 Nov " + w.year + " · no peeking" });
   embeds.recapSources = aa.url ? ["Apple Music"] : [];
+  embeds.highlights = monthHighlights(ps, a, b, name);
+  embeds.pinIndex = alb ? 1 : -1; embeds.monthName = name;
   return embeds;
 }
 // ---- Wrapped teasers: one mystery stat on the 15th of Jan, Mar, May, Jul, Sep and Oct; the answers are in the Wrapped ----
@@ -298,17 +301,219 @@ function onthisday() {   // a card per look-back date that had plays: cover, wha
   }
   return embeds.length ? embeds : null;
 }
-async function stats() { const e = await weekly(); if (e) e[0].title = "📈 Stats · last 7 days"; return e; }
-const e = await { weekly, monthly, onthisday, stats, milestones, teaser }[kind]?.();
-if (!e) { console.log("nothing to post for " + kind); process.exit(0); }
-const list = Array.isArray(e) ? e : [e], srcs = e.recapSources || [], last = list[list.length - 1];
-last.footer = { text: "CD Log" + (srcs.length ? " · facts from " + srcs.join(" + ") : "") }; last.timestamp = new Date(now).toISOString();
-const body = JSON.stringify({ username: "CD Log", embeds: list });
-if (process.env.DRY === "1") { console.log(JSON.stringify(list, null, 2)); process.exit(0); }
-const WH = /^https:\/\/(?:[\w-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, own = (process.env.RECAP_WEBHOOK || "").trim();
+
+// =====================================================================================================================
+// Added Dec 2026: week vs last week, Road to Tame Impala, month highlights, anniversaries, song fact, quiz,
+// after-sync jobs (queue summary, now spinning, shelf milestones, sync health), cover collage, threads and pins.
+// =====================================================================================================================
+const signed = (s) => (s >= 0 ? "+" : "−") + fmtDur(Math.abs(s));
+function vsLastWeek(total) {   // 16: this week against the 7 days before it
+  const prev = sumSecs(inRange(plays, at(today - 14), at(today - 7))); if (!prev && !total) return "";
+  return "\n📈 " + (prev ? signed(total - prev) + " vs last week (" + fmtDur(prev) + ")" : "first week with music");
+}
+const TAME = Date.UTC(2027, 5, 9) / DAY;   // Tame Impala, Rotterdam Ahoy, Wed 9 Jun 2027
+function roadToTame() {   // 14: countdown with how many Tame Impala plays so far
+  const left = TAME - today; if (left < 0 || left > 400) return "";
+  const n = plays.filter((p) => norm(p.artist) === norm("Tame Impala")).length;
+  return "\n🎟️ Road to Tame Impala: **" + plural(left, "day") + "** to Rotterdam · " + plural(n, "Tame Impala play") + " so far";
+}
+function tameRecap() {   // the week before the concert
+  if (today !== TAME - 7) return null;
+  const tp = plays.filter((p) => norm(p.artist) === norm("Tame Impala")), alb = topBy(tp, albumKey)[0], song = topBy(tp, songKey, "n")[0];
+  return { title: "🎟️ One week to Tame Impala", color: 0xff7a3d, description: "Rotterdam Ahoy, Wed 9 Jun.\n\n" + (tp.length ? "You've played Tame Impala **" + plural(tp.length, "time") + "** (" + fmtDur(sumSecs(tp)) + ")" + (alb ? "\n💿 Most played: **" + alb.album + "**" : "") + (song ? "\n🎶 On repeat: **" + song.song + "**" : "") : "No Tame Impala plays logged yet. Seven days to fix that.") };
+}
+function monthHighlights(ps, a, b, name) {   // 15 rivalry, 12 honeymoon, D10 album pairs
+  const out = [], albs = topBy(ps, albumKey);
+  if (albs.length >= 2) {
+    const [x, y] = albs, w = x.s >= y.s ? x : y;
+    out.push({ title: "⚔️ Album rivalry · " + name, color: 0xff4d6d, description: "**" + x.album + "** (" + x.artist + ")\n" + plural(x.n, "play") + " · " + fmtDur(x.s) + "\n\n**vs**\n\n**" + y.album + "** (" + y.artist + ")\n" + plural(y.n, "play") + " · " + fmtDur(y.s) + "\n\n🏆 **" + w.album + "** wins by " + fmtDur(Math.abs(x.s - y.s)) });
+  }
+  const arrived = arrivalsIn(arr, a, b);
+  if (arrived.length) {
+    const lines = arrived.map((x) => { const d0 = Date.parse(x.received + "T00:00:00Z") / DAY, mine = (pp) => norm(pp.album) === norm(x.title) && (!x.artist || norm(pp.artist) === norm(x.artist));
+      const first = inRange(plays, at(d0), at(d0 + 7)).filter(mine).length, later = inRange(plays, at(d0 + 7), at(d0 + 37)).filter(mine).length;
+      return { x, first, later }; }).sort((p, q) => q.first - p.first);
+    out.push({ title: "🆕 New-CD honeymoon", color: 0x9b6bff, description: clip(lines.map((l) => "**" + l.x.title + "** · " + plural(l.first, "play") + " in its first week" + (l.later ? " · still spinning ✅" : l.first && at(Date.parse(l.x.received + "T00:00:00Z") / DAY + 37) <= now ? " · faded" : "")).join("\n"), 1800) });
+  }
+  const albPlays = ps.filter((p) => !p.song), pairs = new Map();
+  for (let i = 1; i < albPlays.length; i++) { const p0 = albPlays[i - 1], p1 = albPlays[i]; if (p0.album === p1.album || p1.t - (p0.t + p0.secs * 1000) > 2 * 3600e3) continue; const k = p0.album + " → " + p1.album; pairs.set(k, (pairs.get(k) || 0) + 1); }
+  const pr = [...pairs.entries()].filter(([, n]) => n >= 3).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  if (pr.length) out.push({ title: "🔗 Album pairs", color: 0x2ec4b6, description: pr.map(([k, n]) => "**" + k + "**, " + n + " times").join("\n") + "\n-# played back to back" });
+  return out;
+}
+// 13: original release dates (Wikipedia; Hotel California and Come On Over re-checked Dec 2026); a post goes up when one turns 10, 20, 30…
+const RELEASED = { "Eagles|Hotel California": "1976-12-08", "Shania Twain|Come On Over": "1997-11-04", "Radiohead|In Rainbows": "2007-10-10", "Black Sabbath|Paranoid": "1970-09-18", "Pink Floyd|Atom Heart Mother": "1970-10-02", "Pink Floyd|The Wall": "1979-11-30", "Dire Straits|Brothers In Arms": "1985-05-13", "Pink Floyd|Delicate Sound Of Thunder": "1988-11-22", "Nirvana|Nevermind": "1991-09-24", "Nirvana|In Utero": "1993-09-21", "Nirvana|MTV Unplugged In New York": "1994-11-01", "Creed|Human Clay": "1999-09-28", "Britney Spears|Oops!... I Did It Again": "2000-05-16", "Coldplay|Parachutes": "2000-07-10", "Radiohead|Kid A": "2000-10-02", "Michael Jackson|Invincible": "2001-10-30", "Red Hot Chili Peppers|By The Way": "2002-07-09", "Evanescence|Fallen": "2003-03-04", "Green Day|American Idiot": "2004-09-21", "Bruno Mars|Doo-Wops & Hooligans": "2010-10-04", "Black Sabbath|13": "2013-06-10", "Daft Punk|Random Access Memories": "2013-05-17", "Red Hot Chili Peppers|Unlimited Love": "2022-04-01" };
+function anniversaries() {
+  const d = new Date(now + TZ), md = String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"), out = [];
+  for (const [k, iso] of Object.entries(RELEASED)) {
+    const age = d.getUTCFullYear() - +iso.slice(0, 4); if (iso.slice(5) !== md || age <= 0 || age % 10) continue;
+    const [artist, album] = k.split("|"), cd = cdFor(artist, album), mine = plays.filter((p) => norm(p.album) === norm(album) && norm(p.artist) === norm(artist));
+    const e = { title: "🎂 " + album + " turns " + age + " today", color: 0xffb347, description: "by **" + artist + "** · released " + new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) + "\n" + (mine.length ? "You've played it **" + plural(mine.length, "time") + "** since the log began (" + fmtDur(sumSecs(mine)) + ")." : "Not played yet since the log began. Today's a good day for it.") };
+    if (cd && cd.c && !cd.c.startsWith("data:")) e.thumbnail = { url: cd.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") }; out.push(e);
+  }
+  return out;
+}
+async function songFact() {   // D7: one short fact about a song you played yesterday, only from its own Wikipedia page
+  const ps = inRange(plays, at(today - 1), at(today)); if (!ps.length) return null;
+  let cands = topBy(ps, songKey, "n");
+  if (!cands.length) { for (const a of topBy(ps, albumKey)) { const cd = cdFor(a.artist, a.album); if (cd && cd.tr) cands = cands.concat(cd.tr.map((t, i) => ({ song: t[0], artist: a.artist, album: a.album, track: i + 1 }))); } }
+  if (!cands.length) return null;
+  const start = today % cands.length;
+  for (let k = 0; k < Math.min(6, cands.length); k++) {
+    const c = cands[(start + k) % cands.length], f = await wiki(c.song, c.artist, "song"); if (!f.length) continue;
+    const fact = f.find((x, i) => i > 0 && /\d/.test(x)) || f[0];
+    return { author: { name: "🎵  SONG FACT OF THE DAY" }, title: c.song, url: f.page ? wikiUrl(f.page) : undefined, color: 0x6bb7c4, description: "by **" + c.artist + "**" + (c.album ? " · from *" + c.album + "*" : "") + "\n> " + clip(fact, 300) + "\n-# you played it yesterday · source: Wikipedia" };
+  }
+  return null;
+}
+// D12: a weekly CD quiz from your own CDs' track lists (answer behind a spoiler on Wednesday, explained on Thursday)
+function quizFor(weekNo) {
+  const pool = CDS.filter((c) => c.tr && c.tr.length >= 4); if (pool.length < 4) return null;
+  const pick = (i) => pool[(weekNo * 7 + i * 13) % pool.length], c = pick(0), kind = weekNo % 3;
+  if (kind === 0) {   // which album is this track on?
+    const t = c.tr[(weekNo * 5) % c.tr.length][0], opts = [c]; for (let i = 1; opts.length < 4 && i < 60; i++) { const o = pick(i); if (!opts.includes(o) && o.a !== c.a) opts.push(o); }
+    const sorted = opts.slice().sort((x, y) => (x.t < y.t ? -1 : 1));
+    return { q: "Which of your CDs has **" + t + "** on it?\n" + sorted.map((o, i) => "ABCD"[i] + ") " + o.t + " · " + o.a).join("\n"), a: "ABCD"[sorted.indexOf(c)] + ") " + c.t + " by " + c.a + " (track " + (c.tr.findIndex((x) => x[0] === t) + 1) + ")", cd: c };
+  }
+  if (kind === 1) return { q: "How many tracks are on your CD of **" + c.t + "** by " + c.a + "?", a: c.tr.length + " tracks", cd: c };
+  const L = c.tr.reduce((x, y) => (y[1] > x[1] ? y : x)); return { q: "What's the longest track on **" + c.t + "** by " + c.a + "?", a: L[0] + " (" + mmss(L[1]) + ")", cd: c };
+}
+function quizToday() {
+  const dow = new Date(now + TZ).getUTCDay(), wk = Math.floor((today + 3) / 7);
+  if (dow === 3) { const q = quizFor(wk); if (!q) return null; return { title: "🧠 CD quiz", color: 0xb36bff, description: q.q + "\n\nAnswer: ||" + q.a + "||\n-# tap the black bar to check · the answer is explained tomorrow" }; }
+  if (dow === 4) { const q = quizFor(wk); if (!q) return null; const e = { title: "🧠 Yesterday's quiz answer", color: 0xb36bff, description: q.a + "\n-# from the track list of your copy" }; if (q.cd.c && !q.cd.c.startsWith("data:")) e.thumbnail = { url: q.cd.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") }; return e; }
+  return null;
+}
+async function daily() {   // on this day + anniversaries + song fact + quiz + the Tame Impala week-before recap
+  const e = (await onthisday()) || [];
+  const extra = [...anniversaries(), tameRecap(), quizToday(), await songFact()].filter(Boolean);
+  const all = e.concat(extra); return all.length ? all.slice(0, 10) : null;
+}
+// ---- after every sync: queue summary (D3), now spinning (7), shelf milestones (D8), sync back to normal (D2) ----
+const STATE = process.env.STATE || ""; let state = {};
+try { if (STATE && fs.existsSync(STATE)) state = JSON.parse(fs.readFileSync(STATE, "utf8")) || {}; } catch (err) { state = {}; }
+const saveState = () => { if (STATE) fs.writeFileSync(STATE, JSON.stringify(state)); };
+let prevData = null; try { if (process.env.PREV && fs.existsSync(process.env.PREV)) prevData = JSON.parse(fs.readFileSync(process.env.PREV, "utf8")); } catch (err) {}
+let curData = null; try { curData = JSON.parse(fs.readFileSync(playsFile, "utf8")); } catch (err) {}
+const ts = (ms) => "<t:" + Math.floor(ms / 1000) + ":t>";
+function queueSummary() {   // D3
+  const q0 = prevData && prevData.queue, q1 = curData && curData.queue, sig = (q) => (q && q.items.length ? JSON.stringify(q.items.map((x) => [x[0], x[1]])) : "");
+  if (!prevData || sig(q0) === sig(q1)) return null;
+  if (sig(q1)) {
+    const it = q1.items, end = it[it.length - 1][2] + it[it.length - 1][3] * 1000, total = it.reduce((a, x) => a + x[3], 0);
+    return { title: sig(q0) ? "🔁 Queue changed" : "🗒️ Tonight's queue", color: 0x7d8a93, description: it.map((x) => "**" + x[1] + "**").join(" → ") + "\n-# " + plural(it.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
+  }
+  const done = q0.items.filter((x) => x[2] <= now);
+  if (!done.length) return { title: "⏹ Queue stopped", color: 0x7d8a93, description: "Nothing from it was played." };
+  return { title: done.length < q0.items.length && q0.items[q0.items.length - 1][2] > now ? "⏹ Queue stopped early" : "✅ Queue finished", color: 0x7d8a93, description: plural(done.length, "CD") + " · " + fmtDur(done.reduce((a, x) => a + x[3], 0)) + " of music" };
+}
+function nowSpinning() {   // 7: one message in #music that edits itself
+  const last = plays[plays.length - 1]; if (!last) return null;
+  const m = (curData.messages || []).slice().reverse().find((x) => { const e = (x.embeds || [])[0]; return e && e.footer && e.footer.text === last.id; });
+  const f = {}; ((m && m.embeds[0].fields) || []).forEach((x) => { f[x.name] = x.value; });
+  const pz = String(f.Paused || ""), since = /<t:(\d+)/.exec(pz), offm = /(\d+(?::\d{2}){1,2}) (?:paused|earlier)/.exec(pz), off = offm ? secs(offm[1]) : 0;
+  const gone = (now - last.t) / 1000 - off - (since ? now / 1000 - +since[1] : 0), playing = last.secs && gone < last.secs;
+  const cover = coverFor(last.artist, last.album, plays), thumb = cover && !cover.startsWith("data:") ? { url: cover } : undefined;
+  if (!playing) return { key: "idle:" + last.id, e: { author: { name: "🎧  NOW SPINNING" }, title: "Nothing on right now", color: 0x3a3f44, description: "Last: **" + (last.song || last.album) + "** · " + last.artist + " · ended <t:" + Math.floor((last.t + last.secs * 1000) / 1000) + ":R>", thumbnail: thumb } };
+  let trackTxt = "", key = "play:" + last.id + (since ? ":p" : "");
+  const cd = cdFor(last.artist, last.album);
+  if (!last.song && cd && cd.tr && cd.tr.length) { let acc = 0, i = 0; for (; i < cd.tr.length; i++) { if (gone < acc + cd.tr[i][1]) break; acc += cd.tr[i][1]; } i = Math.min(i, cd.tr.length - 1); trackTxt = "\n♪ " + cd.tr[i][0] + " · track " + (i + 1) + "/" + cd.tr.length; key += ":" + i; }
+  const ends = since ? "paused" : "ends <t:" + Math.floor((now + (last.secs - gone) * 1000) / 1000) + ":R>";
+  return { key, e: { author: { name: since ? "⏸  PAUSED" : "🎧  NOW SPINNING" }, title: last.song || last.album, color: 0x2ee66b, description: "by **" + last.artist + "**" + (last.song && last.album ? " · from *" + last.album + "*" : "") + trackTxt + "\n-# " + ends, thumbnail: thumb } };
+}
+const SHELF = [25, 50, 75, 100, 125, 150, 200, 250, 300];
+function shelfMilestone() {   // D8: the Nth CD on your shelf
+  const n = CDS.length; if (!n) return null; const was = state.shelf; state.shelf = n; if (!was) return null;
+  const hit = SHELF.filter((v) => was < v && v <= n); if (!hit.length) return null;
+  return { title: "🏁 Shelf milestone", color: 0xffd34d, description: "💿 **" + hit[hit.length - 1] + "th CD** on your shelf\n-# pace yourself 😉" };
+}
+// ---- sending ----
+const DRY = process.env.DRY === "1", WH = /^https:\/\/(?:[\w-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, own = (process.env.RECAP_WEBHOOK || "").trim();
 if (own && !WH.test(own)) console.log("RECAP_WEBHOOK doesn't look like a Discord webhook URL, ignoring it");
 const hook = WH.test(own) ? own : (fs.readFileSync(indexFile, "utf8").match(/https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+/) || [])[0];
-console.log(WH.test(own) ? "posting to the recap channel" : "no RECAP_WEBHOOK secret, posting to the log channel");
-if (!hook) { console.error("webhook URL not found in " + indexFile); process.exit(1); }
-const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body });
-console.log("posted " + kind + ": " + r.status); if (!r.ok) process.exit(1);
+const quietNow = () => { const h = new Date(now + TZ).getUTCHours(); return h >= 3 && h < 11; };   // D1: Damascus 03:00–11:00, no phone ping
+const dry = [];
+async function send(embeds, opt = {}) {
+  const body = { username: "CD Log", allowed_mentions: { parse: [] }, embeds };
+  if (quietNow() || opt.silent) body.flags = 4096;
+  if (DRY) { dry.push({ send: body, thread: opt.thread || null, file: opt.file ? opt.file.name : null }); return { id: "dry" + dry.length, channel_id: "drychan" }; }
+  if (!hook) { console.error("no webhook"); return null; }
+  const url = hook + "?wait=true" + (opt.thread ? "&thread_id=" + opt.thread : "");
+  let init;
+  if (opt.file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(body)); fd.append("files[0]", new Blob([fs.readFileSync(opt.file.path)], { type: "image/jpeg" }), opt.file.name); init = { method: "POST", body: fd }; }
+  else init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(url, init); console.log("posted: " + r.status); if (!r.ok) { console.log(await r.text().catch(() => "")); return null; }
+  return r.json();
+}
+async function edit(mid, embeds) {
+  if (DRY) { dry.push({ edit: mid, embeds }); return true; }
+  const r = await fetch(hook + "/messages/" + mid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds }) }); console.log("edited: " + r.status); return r.ok;
+}
+async function bot(method, path, body) {   // the sync bot, for threads and pins; quietly does nothing if it lacks the permission
+  const tok = process.env.DISCORD_BOT_TOKEN; if (DRY) { dry.push({ bot: method + " " + path }); return method === "GET" ? [] : null; } if (!tok) return null;
+  try {
+    const r = await fetch("https://discord.com/api/v10" + path, { method, headers: { Authorization: "Bot " + tok, "Content-Type": "application/json", "User-Agent": "DiscordBot (cd-log, 1.0)" }, body: body ? JSON.stringify(body) : undefined });
+    console.log("bot " + method + " " + path.replace(/\d{6,}/g, "#") + ": " + r.status); return r.ok ? (r.status === 204 ? {} : await r.json()) : null;
+  } catch (err) { return null; }
+}
+const stamp = (list, srcs) => { const last = list[list.length - 1]; last.footer = { text: "CD Log" + (srcs && srcs.length ? " · facts from " + srcs.join(" + ") : "") }; last.timestamp = new Date(now).toISOString(); return list; };
+async function collage() {   // D6: the covers you played this week in one picture (ImageMagick on the runner)
+  const ps = inRange(plays, at(today - 7), at(today)), seen = [], urls = [];
+  for (const p of ps.slice().reverse()) { const k = p.artist + "|" + p.album; if (!p.album || seen.includes(k)) continue; seen.push(k); const u = coverFor(p.artist, p.album, plays); if (u && !u.startsWith("data:")) urls.push(u); if (urls.length >= 16) break; }
+  if (urls.length < 2) return null;
+  if (DRY) return { path: "", name: "week-in-covers.jpg", count: urls.length };
+  const { execFileSync } = await import("node:child_process"), dir = fs.mkdtempSync("/tmp/cov-"), files = [];
+  for (const [i, u] of urls.entries()) { try { const r = await fetch(u, { signal: AbortSignal.timeout(12000) }); if (!r.ok) continue; const f = dir + "/" + String(i).padStart(2, "0") + ".jpg"; fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); files.push(f); } catch (err) {} }
+  if (files.length < 2) return null;
+  const cols = files.length <= 4 ? 2 : files.length <= 9 ? 3 : 4, out = dir + "/week.jpg";
+  try { execFileSync("montage", [...files, "-resize", "300x300^", "-gravity", "center", "-extent", "300x300", "-tile", cols + "x", "-geometry", "+6+6", "-background", "#111111", out]); } catch (err) { console.log("montage failed: " + err.message); return null; }
+  return { path: out, name: "week-in-covers.jpg", count: files.length };
+}
+async function run() {
+  if (kind === "after-sync" || kind === "milestones") {
+    if (!WH.test(own) && !DRY) { console.log("no RECAP_WEBHOOK: after-sync posts only go to #music, skipping"); return; }
+    const posts = [milestones(), shelfMilestone(), queueSummary()].filter(Boolean);
+    if (state.health === "down" && process.env.EVENT === "workflow_dispatch") { posts.push({ title: "✅ Sync is back to normal", color: 0x2ee66b, description: "Your log is being copied every few minutes again." }); state.health = "ok"; }
+    if (posts.length) await send(stamp(posts));
+    const ns = curData && nowSpinning();
+    if (ns && ns.key !== state.nsKey) {
+      let ok = false; if (state.nsMid) ok = await edit(state.nsMid, [ns.e]);
+      if (!ok) { const m = await send([ns.e], { silent: true }); if (m) state.nsMid = m.id; }
+      state.nsKey = ns.key;
+    }
+    saveState(); return;
+  }
+  if (kind === "health") {   // D2: run by GitHub's own (occasional) scheduled runs, with the time of the last auto-sync run
+    const lastAuto = Date.parse(process.env.LAST_AUTO || ""), late = !lastAuto || now - lastAuto > 2 * 3600e3;
+    if (late && state.health !== "down") { await send([{ title: "⚠️ Your CD log hasn't synced for a while", color: 0xff9f1c, description: (lastAuto ? "The last auto-sync ran <t:" + Math.floor(lastAuto / 1000) + ":R>." : "No auto-sync runs found.") + "\nThe widget and stats may be out of date. Check ⋯ → ☁️ Auto-sync on the log page." }]); state.health = "down"; }
+    saveState(); return;
+  }
+  if (kind === "syncfail") { await send([{ title: "⚠️ A sync run failed", color: 0xff4d6d, description: "The log couldn't be copied this time. If it keeps happening, the bot token or Discord may be the problem.\n-# " + (process.env.RUN_URL || "") }]); return; }
+  if (kind === "monthly") {   // D5 + D11: recap in its own monthly thread when the bot can make one, then pin the album of the month
+    const e = await monthly(); if (!e) { console.log("nothing to post for monthly"); return; }
+    const hl = e.highlights || [], pinI = e.pinIndex, name = e.monthName;
+    const starter = await send([{ title: "🧵 " + name, color: BLUE, description: "This month's recap and highlights are in the thread." }]);
+    const th = starter && starter.channel_id ? await bot("POST", "/channels/" + starter.channel_id + "/messages/" + starter.id + "/threads", { name: name + " in music", auto_archive_duration: 10080 }) : null;
+    const thread = th && th.id ? th.id : null;
+    if (!thread && starter && !DRY) await fetch(hook + "/messages/" + starter.id, { method: "DELETE" }).catch(() => {});   // no thread: drop the starter, post in the channel
+    const msg = await send(stamp(e, e.recapSources), { thread });
+    if (hl.length) await send(stamp(hl), { thread });
+    if (msg && pinI >= 0) {   // pin the recap, and unpin last month's
+      const chan = msg.channel_id, pins = (await bot("GET", "/channels/" + chan + "/pins")) || [];
+      for (const p of pins) if ((p.embeds || []).some((x) => x.author && /ALBUM OF THE MONTH/.test(x.author.name || ""))) await bot("DELETE", "/channels/" + chan + "/pins/" + p.id);
+      await bot("PUT", "/channels/" + chan + "/pins/" + msg.id);
+    }
+    return;
+  }
+  if (kind === "weekly") {
+    const e = await weekly(); if (!e) { console.log("nothing to post for weekly"); return; }
+    await send(stamp(e, e.recapSources));
+    const c = await collage(); if (c) await send([{ title: "🖼️ Your week in covers", color: GREEN, description: plural(c.count, "CD") + " you played this week", image: { url: "attachment://" + c.name } }], { file: c.path ? c : null });
+    return;
+  }
+  const fn = { onthisday: daily, daily, stats: async () => { const x = await weekly(); if (x) x[0].title = "📈 Stats · last 7 days"; return x; }, teaser }[kind];
+  const e = fn ? await fn() : null; if (!e) { console.log("nothing to post for " + kind); return; }
+  const list = Array.isArray(e) ? e : [e]; await send(stamp(list, e.recapSources));
+}
+await run();
+if (DRY) console.log(JSON.stringify(dry, null, 2));
