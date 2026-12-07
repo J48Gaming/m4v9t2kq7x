@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "weekly, monthly, onthisday, stats or teaser"
+        description: "weekly, monthly, onthisday (daily posts), stats or teaser"
         default: "weekly"
 concurrency:
   group: cd-log
@@ -25,8 +25,12 @@ jobs:
         run: |
           mkdir -p data
           git fetch --depth 1 origin data && git show FETCH_HEAD:plays.json > data/plays.json || echo "no data yet"
+      - name: Cover collage tools
+        if: github.event.schedule == '42 4 * * 0' || github.event.inputs.kind == 'weekly'
+        run: command -v montage >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
       - name: Post
         env:
           RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           KIND: ${{ github.event.inputs.kind || (github.event.schedule == '42 4 * * 0' && 'weekly') || (github.event.schedule == '10 5 1 * *' && 'monthly') || (github.event.schedule == '15 6 15 * *' && 'teaser') || 'onthisday' }}
         run: node scripts/post.mjs "$KIND" data/plays.json arrivals.json index.html
