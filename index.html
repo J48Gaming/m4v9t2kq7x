@@ -564,7 +564,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v14";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v15";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1000,7 +1000,7 @@ async function qSync() {
     while (Q.cancel && Q.cancel.length) {
       const id = Q.cancel[0];
       const r = await fetch(QS + "/messages/" + encodeURIComponent(id), { method: "DELETE", headers: H });
-      if (r.ok || r.status === 404) { qReload(); Q.cancel = (Q.cancel || []).filter((x) => x !== id); store.set(QKEY, JSON.stringify(Q)); qsNote = ""; }
+      if (r.ok || r.status === 404) { qReload(); Q.cancel = (Q.cancel || []).filter((x) => x !== id); qCommit(); qsNote = ""; }
       else { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
     }
     if (qRunning() && !qsNote) {
@@ -1009,7 +1009,7 @@ async function qSync() {
         const it = Q.items.find((x) => x.u === snap.u), now = Date.now();
         if (!it || it.pid || it.qs || it.at < now + 5000 || it.at > now + 6.5 * 864e5) continue;
         const c = byId[it.cd]; if (!c) continue;
-        const pre = it.pre || ("p" + it.at.toString(36) + Math.random().toString(36).slice(2, 6));
+        const pre = it.pre || qPre(it);
         const init = await postInit(buildPlay(c, it.at, pre), true);   // scheduled posts are plain JSON (no attached cover file)
         const headers = Object.assign({}, init.headers || {}, H, { "Upstash-Not-Before": String(Math.floor(it.at / 1000)), "Upstash-Retries": "3", "Upstash-Deduplication-Id": pre });
         const r = await fetch(QS + "/publish/" + HOOK, { method: "POST", headers, body: init.body });
@@ -1017,13 +1017,13 @@ async function qSync() {
         const j = await r.json();
         qReload();
         const it2 = Q.items.find((x) => x.u === snap.u);
-        if (it2 && it2.at === it.at && !it2.pid && !it2.qs) { it2.qs = { id: j.messageId, at: it.at }; it2.pre = pre; store.set(QKEY, JSON.stringify(Q)); }
-        else { (Q.cancel = Q.cancel || []).push(j.messageId); store.set(QKEY, JSON.stringify(Q)); }   // plan changed while sending: drop it
+        if (it2 && it2.at === it.at && !it2.pid && !it2.qs) { it2.qs = { id: j.messageId, at: it.at }; it2.pre = pre; qCommit(); }
+        else { (Q.cancel = Q.cancel || []).push(j.messageId); qCommit(); }   // plan changed while sending: drop it
         qsNote = "";
       }
     }
   } catch (e) { qsNote = "can't reach QStash"; }
-  finally { qsBusy = false; if (openSheet === $("qSheet")) qDraw(); }
+  finally { qsBusy = false; qPush(); if (openSheet === $("qSheet")) qDraw(); }
 }
 async function qsCheck() {
   const tok = qsTok(); if (!tok) return;
@@ -1046,6 +1046,44 @@ $("qsSave").addEventListener("click", async () => {
   if (ok) qSync();
 });
 
+
+// ---------- shared queue: the whole queue is also kept in your Upstash account (one tiny yearly "schedule" that never does anything but hold it), so every device sees and edits the same queue ----------
+const QSTATE = "cdlog-queue-state", QSTATE_URL = "https://j48gaming.github.io/m4v9t2kq7x/qstate";
+let qDirty = store.get("cdlog-qdirty") === "1", qPushing = false, qPulling = false, qShared = "";
+async function qPull() {
+  const tok = qsTok(); if (!tok || qPulling || qDirty) return false; qPulling = true;
+  try {
+    const r = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) { qShared = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; return false; }
+    const s = ((await r.json()) || []).find((x) => x.scheduleId === QSTATE);
+    qShared = "";
+    if (!s || !s.body) { qReload(); if (Q.items.length || (Q.cancel && Q.cancel.length)) { qDirty = true; store.set("cdlog-qdirty", "1"); } return false; }   // nothing shared yet: share ours
+    let remote = null; try { remote = JSON.parse(s.body); } catch (e) { try { remote = JSON.parse(atob(s.body)); } catch (e2) { remote = null; } }
+    if (!remote || !remote.q || !Array.isArray(remote.q.items)) return false;
+    qReload();
+    if ((remote.rev || 0) > (Q.rev || 0)) {
+      const keep = (Q.cancel || []).filter((x) => !(remote.q.cancel || []).includes(x) && !remote.q.items.some((it) => it.qs && it.qs.id === x));
+      Q = remote.q; Q.rev = remote.rev; Q.cancel = (Q.cancel || []).concat(keep);
+      store.set(QKEY, JSON.stringify(Q)); qRender(); tickQueue();
+      return true;
+    }
+  } catch (e) { qShared = "can't reach QStash"; }
+  finally { qPulling = false; }
+  return false;
+}
+async function qPush() {
+  const tok = qsTok(); if (!tok || !qDirty || qPushing) return; qPushing = true;
+  try {
+    qReload();
+    const rev = Q.rev || Date.now();
+    const r = await fetch(QS + "/schedules/" + QSTATE_URL, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Cron": "0 0 1 1 *", "Upstash-Schedule-Id": QSTATE, "Upstash-Method": "POST", "Upstash-Retries": "0" }, body: JSON.stringify({ v: 1, rev, q: Q }) });
+    if (r.ok) { qReload(); if ((Q.rev || 0) <= rev) { qDirty = false; store.set("cdlog-qdirty", "0"); } else setTimeout(qPush, 300); qShared = ""; }
+    else qShared = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status;
+  } catch (e) { qShared = "can't reach QStash"; }
+  finally { qPushing = false; }
+}
+async function qShare() { await qPull(); await qPush(); if (openSheet === $("qSheet")) qDraw(); }
+
 // ---------- listening queue: line up to 5 CDs; each one posts itself to Discord when its turn starts ----------
 const QKEY = "cdlog-queue-v1", MAXQ = 5;
 let Q = { items: [] };
@@ -1054,13 +1092,15 @@ const qSecs = (it) => (byId[it.cd] ? byId[it.cd].sec : 0);
 const qEnd = (it) => it.at + qSecs(it) * 1000;
 const qEff = (i) => (Q.items[i + 1] && Q.items[i + 1].pid ? Q.items[i + 1].at : qEnd(Q.items[i]));   // a skipped-ahead CD ends when the next one starts
 const qRunning = () => Q.items.length > 0 && Q.items[0].at != null;
-const qSave = () => { store.set(QKEY, JSON.stringify(Q)); setTimeout(qSync, 0); };
+const qCommit = () => { Q.rev = Date.now(); store.set(QKEY, JSON.stringify(Q)); qDirty = true; store.set("cdlog-qdirty", "1"); };   // every change gets a newer revision; the newest one wins on every device
+const qSave = () => { qCommit(); setTimeout(qSync, 0); };
+const qPre = (it) => "q" + it.u + "-" + it.at.toString(36);   // same id on every device, so two devices can never double-post a CD
 const mkItem = (cd) => ({ u: Math.random().toString(36).slice(2, 10), cd, at: null, pid: null, qs: null, pre: null });
 const qReload = () => { const q = readJ(QKEY, null); if (q && Array.isArray(q.items)) Q = q; };   // another tab may have changed it
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const tileBg = (c) => { const t = document.querySelector('.tile[data-id="' + c.id + '"]'); return t ? t.style.background : "#333"; };
 const hm = (s) => { const t = Math.round(s / 60), h = Math.floor(t / 60), m = t % 60; return h ? h + "h " + m + "m" : m + "m"; };
-function qCancelLater(it) { if (it.qs) { (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; } }
+function qCancelLater(it) { if (it.qs) { (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; it.pre = null; } }
 function qChain(from, base) { for (let i = from; i < Q.items.length; i++) { const it = Q.items[i]; if (it.qs && it.qs.at !== base) qCancelLater(it); it.at = base; base = qEnd(it); } }
 function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c }; qSave(); }
 
@@ -1104,7 +1144,7 @@ function tickQueue() {
       if (it.pid) continue;
       if (it.at > now) break;
       const c = byId[it.cd];
-      it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true } : null).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
+      it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true } : { id: qPre(it) }).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
       qSave();
       if (c) posted.push([c, it.at]);
     }
@@ -1167,7 +1207,7 @@ function qDraw() {
   const cloud = !!qsTok();
   $("qHint").textContent = run ? (cloud ? "Scheduled in the cloud: each CD posts to Discord on time, even with the app closed." : "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back.")
     : "Tip: pick a past time next to Start to log what you already played.";
-  $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : "☁️ Background posting is on") : "☁️ Background posting is off";
+  $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : qShared ? "☁️ Shared queue: " + qShared : "☁️ Background posting is on · queue shared across your devices") : "☁️ Background posting is off · queue stays on this device";
   $("qsBtn").textContent = cloud ? "turn off" : "set up";
   const v = $("qTime").value, st = qTimeVal();
   $("qStart").textContent = v ? (st < now - 60000 ? "▶ Log from " : "▶ Start at ") + v : st > now + 30000 ? "▶ Start after this CD · " + clock(st) : "▶ Start now";
@@ -1176,7 +1216,7 @@ function qDraw() {
   $("qSkip").hidden = !run; $("qStop").hidden = !run; $("qAwake").hidden = !run || cloud;
   $("qAwake").textContent = "📱 Screen on: " + (store.get("cdlog-awake") === "1" ? "on" : "off");
 }
-$("qbtn").addEventListener("click", () => { qReload(); qGridBuild(); qDraw(); showSheet($("qSheet")); });
+$("qbtn").addEventListener("click", () => { qReload(); qGridBuild(); qDraw(); showSheet($("qSheet")); qShare(); });
 $("qSearch").addEventListener("input", () => { qGridBuild(); qDraw(); });
 $("qTime").addEventListener("input", qDraw);
 $("qStart").addEventListener("click", qStart);
@@ -1255,8 +1295,9 @@ showPending(); flush(); markToday();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) markToday(); });
 setInterval(markToday, 60000);
 tickQueue(); setInterval(tickQueue, 4000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) tickQueue(); });
-window.addEventListener("focus", tickQueue);
+qShare(); setInterval(() => { if (!document.hidden) qShare(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickQueue(); qShare(); } });
+window.addEventListener("focus", () => { tickQueue(); qShare(); });
 </script>
 </body>
 </html>
