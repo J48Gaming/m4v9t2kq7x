@@ -196,6 +196,7 @@
 <div id="calSheet" class="sheet" role="dialog" aria-label="Calendar"><div class="grab"></div><div class="shead"><div><b>Calendar</b><span id="calSub"></span></div></div><div class="robar"><button type="button" id="calPrev" aria-label="Previous month">‹</button><b id="calMonth"></b><button type="button" id="calNext" aria-label="Next month">›</button></div><div class="tracks"><div id="calBody" class="cal"></div></div></div>
 <div id="recSheet" class="sheet" role="dialog" aria-label="Records"><div class="grab"></div><div class="shead"><div><b>Personal records</b><span id="recSub"></span></div></div><div class="tracks"><div id="recBody"></div></div></div>
 <div id="appSheet" class="sheet" role="dialog" aria-label="Home-screen app"><div class="grab"></div><div class="shead"><div><b>Home-screen app</b><span id="appSub"></span></div></div><div class="tracks"><div id="appBody" style="padding:4px 12px 12px;line-height:1.45"></div></div><div class="p5bar"><button type="button" id="appGo" class="go"></button></div></div>
+<div id="tourSheet" class="sheet" role="dialog" aria-label="Which do you prefer?"><div class="grab"></div><div class="shead"><div><b>Which do you prefer?</b><span>tap one · the ranking stays secret until your Wrapped</span></div></div><div id="tourBox" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 14px"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
 <div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div id="plBtns"><button type="button" id="plPause">⏸ Pause</button><button type="button" id="plStop">⏹ Stop</button></div></div></div>
 <div id="roSheet" class="sheet" role="dialog" aria-label="Rotation"><div class="grab"></div><div class="shead"><div><b>Rotation</b><span id="roSub"></span></div></div><div class="robar"><button type="button" id="roPrev" aria-label="Previous month">‹</button><b id="roMonth"></b><button type="button" id="roNext" aria-label="Next month">›</button></div><div class="tracks"><div id="roCount" hidden><b></b><span>Rotation opens in a moment…</span></div><div id="roBody"></div></div></div>
@@ -677,7 +678,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v20";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v21";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1673,6 +1674,23 @@ $("appGo").addEventListener("click", async () => {
   showToast("App set up ✓", false, "queue and posting work here now"); drawApp(); qShare();
 });
 $("mApp").addEventListener("click", viaMenu(() => { drawApp(); showSheet($("appSheet")); }));
+// ---------- album tournament: now and then, pick a favourite of two; the ranking is only shown in the Wrapped ----------
+function tourPick() {
+  const pool = CDS.filter((c) => byId[c.id]); if (pool.length < 4) return null;
+  let a = pool[Math.floor(Math.random() * pool.length)], b = a; while (b === a || b.a === a.a) b = pool[Math.floor(Math.random() * pool.length)];
+  return [a, b];
+}
+function openTour() {
+  const pr = tourPick(); if (!pr) return; const box = $("tourBox"); box.textContent = "";
+  pr.forEach((c, i) => { const b = document.createElement("button"); b.type = "button"; b.style.cssText = "border:0;padding:0;background:none;color:var(--text);cursor:pointer;text-align:center;font:inherit";
+    const cv = document.createElement("div"); cv.style.cssText = "aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:" + tileBg(c); const src = coverSrc(c) || (c.c ? big(c.c) : ""); if (src) { const im = new Image(); im.alt = ""; im.style.cssText = "width:100%;height:100%;object-fit:cover"; im.onerror = () => im.remove(); im.src = src; cv.appendChild(im); }
+    const t = document.createElement("div"); t.style.cssText = "font-size:13px;margin-top:6px"; t.textContent = c.t; b.append(cv, t);
+    b.addEventListener("click", () => { let v = []; try { v = JSON.parse(store.get("cdlog-tour") || "[]"); } catch (e) {} v.push([c.id, pr[1 - i].id, Date.now()]); store.set("cdlog-tour", JSON.stringify(v.slice(-2000))); hideSheet(); showToast("Noted ✓", false, "your ranking shows up in your Wrapped"); });
+    box.appendChild(b); });
+  store.set("cdlog-tour-last", String(Date.now())); showSheet($("tourSheet"));
+}
+$("tourSkip").addEventListener("click", () => { store.set("cdlog-tour-last", String(Date.now())); hideSheet(); });
+setTimeout(() => { const last = +store.get("cdlog-tour-last") || 0; if (Date.now() - last > 2 * 864e5 && !openSheet && !location.search.length) openTour(); }, 8000);
 if (isApp()) { $("mAppSub").textContent = qsTok() ? "set up ✓" : "tap to finish setting up"; if (!qsTok()) setTimeout(() => { drawApp(); showSheet($("appSheet")); }, 1500); }
 qShare(); setInterval(() => { if (!document.hidden) qShare(); }, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickQueue(); qShare(); } });
