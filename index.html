@@ -331,7 +331,7 @@
 </head>
 <body>
 <div id="dscrim"></div>
-<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div id="ld" hidden></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
+<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
 <main id="main">
 <div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div></div><small></small></div></div>
 <div id="grid" class="grid"></div>
@@ -836,7 +836,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v32";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v33";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1683,7 +1683,7 @@ function discEl(c, tag) {
 let ldSig = "";
 function drawLoaded() {
   const L = loadedIds(), n = nowPlaying(), sig = JSON.stringify([L, n && n.p.cd, n && n.paused, (Q.items || []).filter((it) => !it.pid).map((it) => it.cd)]);
-  const box = $("ld"); if (sig === ldSig && box.childNodes.length) return; ldSig = sig; box.textContent = ""; box.hidden = false;
+  const box = $("ld"); if (!box) return; if (sig === ldSig && box.childNodes.length) return; ldSig = sig; box.textContent = ""; box.hidden = false;
   const hd = document.createElement("div"); hd.className = "ldh";
   const t = document.createElement("b"), cnt = document.createElement("span"); t.textContent = "In the player"; cnt.textContent = L.length + "/5"; t.appendChild(cnt);
   const mg = document.createElement("button"); mg.type = "button"; mg.textContent = "Manage ›"; mg.addEventListener("click", openLoaded); hd.append(t, mg); box.appendChild(hd);
@@ -1864,8 +1864,17 @@ function qStart() {
   const start = qTimeVal();
   Q.items.forEach((it) => { it.pid = null; }); qChain(0, start); qSave(); tickQueue();
 }
+function stalePause() {   // a pause left over from a CD that ended, was stopped, replaced or removed
+  if (!(Q.pause && Q.pause.since)) return false;
+  const pid = Q.pause.pid, n = nowPlaying();
+  if (n && n.p.id === pid) return false;   // that CD really is paused right now
+  if (n) return true;                      // something else is playing
+  let known = plays.some((x) => x.id === pid) || !!(syncedLast && syncedLast.id === pid) || (Q.items || []).some((it) => it.pid === pid); try { known = known || !!(Q.now && Q.now.id === pid); } catch (e) {}
+  return known || Date.now() - Q.pause.since > 20 * 60e3;
+}
 function tickQueue() {
   qReload();
+  if (stalePause()) { Q.pause = null; qSave(); }
   const posted = [];
   if (qRunning() && !(Q.pause && Q.pause.since)) {
     const now = Date.now();
@@ -1908,7 +1917,6 @@ function qGridBuild() {
     if (q && fz(q, c) < 50) return;
     const b = document.createElement("button"); b.type = "button"; b.dataset.id = c.id; b.setAttribute("aria-label", c.a + " – " + c.t); b.style.background = tileBg(c);
     const src = coverSrc(c); if (src) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = src; b.appendChild(im); }
-    if (L.includes(c.id)) b.classList.add("ld");
     b.addEventListener("click", () => qAdd(c.id));
     box.appendChild(b);
   });
