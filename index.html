@@ -246,7 +246,7 @@
 </head>
 <body>
 <div id="dscrim"></div>
-<nav id="side" aria-label="Menu"><div class="sidehead"><b>💿 CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">🎲 Pick 5 for me</button><button type="button" id="qbtn">🎶 Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mLoad"><i>💿</i><div><b>In the player</b><span>which 5 CDs are in the changer</span></div></button><button type="button" class="mi" id="mSess"><i>🎧</i><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><i>📅</i><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><i>📊</i><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><i>🔥</i><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><i>🗓️</i><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><i>🖼️</i><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><i>🌫️</i><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><i>☁️</i><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><i>📋</i><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><i>📥</i><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
+<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mLoad"><div><b>In the player</b><span>which 5 CDs are in the changer</span></div></button><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
 <main id="main">
 <div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div></div><small></small></div></div>
 <div id="ld" hidden></div>
@@ -254,18 +254,18 @@
 <div id="foot"><div id="pend" hidden></div></div>
 </main>
 <div id="scrim"></div>
-<div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div><button type="button" id="ssEarly">🕘 I played this whole CD earlier</button><div id="ssEarlyBox" hidden><input id="ssWhen" type="datetime-local" aria-label="When you played it"><button type="button" id="ssEarlyGo">Log it</button></div></div>
+<div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" class="tracks"></div><button type="button" id="ssEarly">I played this whole CD earlier</button><div id="ssEarlyBox" hidden><input id="ssWhen" type="datetime-local" aria-label="When you played it"><button type="button" id="ssEarlyGo">Log it</button></div></div>
 <div id="ldSheet" class="sheet" role="dialog" aria-label="In the player"><div class="grab"></div><div class="shead"><div><b>In the player</b><span id="ldSub"></span></div></div><div class="tracks"><div id="ldTray" class="tray"></div><div id="ldAct"></div><div id="ldPick" hidden><input id="ldSearch" type="search" placeholder="Search a CD to put in…" autocomplete="off" style="display:block;width:calc(100% - 8px);margin:4px;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:9px 12px"><div id="ldGrid" class="qgrid"></div></div><div id="ldHow">Fills itself: CDs you queue go in first, and every CD you tap goes in too. When all 5 slots are full, the disc you played longest ago comes out.</div></div><div id="ldNote"></div><div class="p5bar"><button type="button" id="ldClear">Empty the player</button><button type="button" id="ldDone" class="go">Done</button></div></div>
 <div id="siriSheet" class="sheet" role="dialog" aria-label="Which CD?"><div class="grab"></div><div class="shead"><div><b>Which CD?</b><span id="siriSub"></span></div></div><div class="tracks"><div id="siriPick"></div></div></div>
-<div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
+<div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">Queue these</button></div></div>
 <div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b id="tTitle">Played today</b><span id="tSub"></span></div></div><div class="robar"><button type="button" id="tPrev" aria-label="Earlier day">‹</button><b id="tDay"></b><button type="button" id="tNext" aria-label="Later day">›</button></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
-<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><label id="qMellowBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qMellow" style="width:18px;height:18px;accent-color:var(--accent)">🌙 Mellow</label><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
+<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><label id="qMellowBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qMellow" style="width:18px;height:18px;accent-color:var(--accent)">Mellow</label><button type="button" id="qSleep">Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">Next now</button><button type="button" id="qAwake">Screen on: off</button><button type="button" id="qStop">Stop queue</button></div></div>
 <div id="stSheet" class="sheet" role="dialog" aria-label="Your stats"><div class="grab"></div><div class="shead"><div><b>Stats &amp; records</b><span id="stSub"></span></div></div><div class="tracks"><div id="stCount" hidden><b></b><span>Your stats &amp; records open in a moment…</span></div><div id="stBody"></div></div><div class="qhint" id="stNote"></div></div>
 <div id="calSheet" class="sheet" role="dialog" aria-label="Calendar"><div class="grab"></div><div class="shead"><div><b>Calendar</b><span id="calSub"></span></div></div><div class="robar"><button type="button" id="calPrev" aria-label="Previous month">‹</button><b id="calMonth"></b><button type="button" id="calNext" aria-label="Next month">›</button></div><div class="tracks"><div id="calBody" class="cal"></div></div></div>
 <div id="tourSheet" class="sheet" role="dialog" aria-label="Which do you prefer?"><div class="grab"></div><div class="shead"><div><b>Which do you prefer?</b><span>tap one · the ranking stays secret until your Wrapped</span></div></div><div id="tourBox" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 14px"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button></div></div>
 <div id="sessSheet" class="sheet" role="dialog" aria-label="Session"><div class="grab"></div><div class="shead"><div><b id="sessT">Session</b><span id="sessS"></span></div></div><div class="tracks"><div id="sessBody"></div></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
-<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><div id="plBtns"><button type="button" id="plPause">⏸ Pause</button><button type="button" id="plStop">⏹ Stop</button></div></div></div>
+<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
 <div id="roSheet" class="sheet" role="dialog" aria-label="Rotation"><div class="grab"></div><div class="shead"><div><b>Rotation</b><span id="roSub"></span></div></div><div class="robar"><button type="button" id="roPrev" aria-label="Previous month">‹</button><b id="roMonth"></b><button type="button" id="roNext" aria-label="Next month">›</button></div><div class="tracks"><div id="roCount" hidden><b></b><span>Rotation opens in a moment…</span></div><div id="roBody"></div></div></div>
 <div id="asSheet" class="sheet" role="dialog" aria-label="Auto-sync"><div class="grab"></div><div class="shead"><div><b>Auto-sync</b><span>one-time setup</span></div></div><div class="tracks"><div id="asState"></div><div id="asSteps"><ol><li><a id="asLink" target="_blank" rel="noopener">Open GitHub's key page</a> (everything is filled in).</li><li>Under <b>Repository access</b> pick <b>Only select repositories</b> → <b>m4v9t2kq7x</b>.</li><li>Tap <b>Generate token</b> and copy it.</li><li>Paste it here and tap Turn on.</li></ol><input id="asTok" type="password" placeholder="github_pat_…" autocomplete="off"><input id="asQs" type="password" placeholder="QStash token (only needed on this device once)" autocomplete="off" hidden><button type="button" id="asGo">Turn on auto-sync</button></div></div></div>
 <div id="shSheet" class="sheet" role="dialog" aria-label="Share your week"><div class="grab"></div><div class="shead"><div><b>Your week</b><span id="shSub">making your card…</span></div></div><div id="shTabs"><button type="button" data-k="week" class="on">Week</button><button type="button" data-k="month">Month</button><button type="button" data-k="songweek">Song · week</button><button type="button" data-k="songmonth">Song · month</button></div><div id="shLock" class="shlock" hidden></div><img id="shareImg" alt="Your music card"><div class="shbar"><button type="button" id="shGo">Share</button><button type="button" id="shSave" class="alt">Save image</button></div></div>
@@ -329,7 +329,7 @@ function statsLine() {
   const days = new Set(plays.map((p) => p.day)); let streak = 0; const d = new Date();
   while (days.has(dayStr(d))) { streak++; d.setDate(d.getDate() - 1); }
   const tm = Math.round(secs / 60), h = Math.floor(tm / 60), m = tm % 60;
-  return (h ? h + "h " + m + "m" : m + "m") + " today" + (streak > 1 ? " · 🔥 " + streak + "-day streak" : "");
+  return (h ? h + "h " + m + "m" : m + "m") + " today" + (streak > 1 ? " · " + streak + "-day streak" : "");
 }
 function removePlay(id) {
   plays = plays.filter((p) => p.id !== id); saveLog();
@@ -604,7 +604,7 @@ function openSongs(c) {
       b.classList.add("on"); b.querySelector(".ct").textContent = "×" + count;
       b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
-      showToast("🎶 " + tr[0], true, statsLine());
+      showToast("Logged: " + tr[0], true, statsLine());
     });
     list.appendChild(b);
   });
@@ -746,7 +746,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v26";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v27";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1067,7 +1067,7 @@ function drawNP() {
   const n = nowPlaying(), box = $("np"); if (!n) { box.hidden = true; return; }
   const c = byId[n.p.cd] || {}; box.hidden = false;
   const img = box.querySelector("img"), src = coverSrc(c) || (c.c ? big(c.c) : "") || n.p.thumb || ""; if (src && img.getAttribute("src") !== src) img.src = src;
-  box.classList.toggle("paused", n.paused); box.querySelector("b").textContent = (n.paused ? "⏸ " : "▶ ") + (n.p.kind === "song" ? n.p.song : n.p.title);
+  box.classList.toggle("paused", n.paused); box.querySelector("b").textContent = (n.paused ? "Paused · " : "") + (n.p.kind === "song" ? n.p.song : n.p.title);
   box.querySelector("span").textContent = n.p.artist + (n.p.kind === "song" ? " · " + n.p.title : "");
   box.querySelector(".npbar i").style.width = (100 * n.el / n.len).toFixed(1) + "%";
   box.querySelector("small").textContent = fmtLen(n.el) + " / " + fmtLen(n.len);
@@ -1223,7 +1223,7 @@ async function renderCard() {
   $("shSub").textContent = "making your card…"; $("shareImg").removeAttribute("src"); shareBlob = null;
   document.querySelectorAll("#shTabs button").forEach((b) => b.classList.toggle("lock", !cardWindow(b.dataset.k, Date.now()).open));
   const win = cardWindow(cardKind, Date.now()); $("shLock").hidden = win.open; $("shareImg").hidden = !win.open; document.querySelector(".shbar").hidden = !win.open;
-  if (!win.open) { $("shLock").innerHTML = "<b>🔒</b>"; $("shLock").append(CARD_KINDS[cardKind] + " card unlocks " + win.when + " (" + win.days + (win.days === 1 ? " day" : " days") + ")."); $("shSub").textContent = "locked until the " + (/month/.test(cardKind) ? "month" : "week") + " is over"; return; }
+  if (!win.open) { $("shLock").textContent = ""; $("shLock").append(CARD_KINDS[cardKind] + " card unlocks " + win.when + " (" + win.days + (win.days === 1 ? " day" : " days") + ")."); $("shSub").textContent = "locked until the " + (/month/.test(cardKind) ? "month" : "week") + " is over"; return; }
   try { const k = cardKind, b = await drawCard(k); if (k !== cardKind) return; shareBlob = b; $("shareImg").src = URL.createObjectURL(b); $("shSub").textContent = CARD_KINDS[k] + " · tap Share for your story"; }
   catch (e) { $("shSub").textContent = "Couldn't make the card (" + ((e && e.message) || e) + ")"; }
 }
@@ -1264,7 +1264,7 @@ const PAT_URL = "https://github.com/settings/personal-access-tokens/new?name=CD+
 const DISPATCH = "https://api.github.com/repos/J48Gaming/m4v9t2kq7x/actions/workflows/sync-log.yml/dispatches";
 function drawAuto(msg) {
   const on = store.get("cdlog-autosync") === "1";
-  $("asState").textContent = msg || (on ? "✅ Auto-sync is on: your log is copied every 5 minutes." : "Off. Plays from other devices, Today and Stats only update when the sync runs.");
+  $("asState").textContent = msg || (on ? "Auto-sync is on: your log is copied every 5 minutes." : "Off. Plays from other devices, Today and Stats only update when the sync runs.");
   $("asSteps").hidden = on && !msg; if (!qsTok()) $("asQs").hidden = false;
 }
 async function turnOnAuto() {
@@ -1278,7 +1278,7 @@ async function turnOnAuto() {
     if (t.status !== 204) return drawAuto("GitHub said " + t.status + ". Make sure the token has access to m4v9t2kq7x with Actions: Read and write.");
     const r = await fetch(QS + "/schedules/" + DISPATCH, { method: "POST", headers: { Authorization: "Bearer " + q, "Content-Type": "application/json", "Upstash-Cron": "*/5 * * * *", "Upstash-Method": "POST", "Upstash-Schedule-Id": "cdlog-sync", "Upstash-Retries": "0", "Upstash-Forward-Authorization": "Bearer " + pat, "Upstash-Forward-Accept": "application/vnd.github+json", "Upstash-Forward-X-GitHub-Api-Version": "2022-11-28" }, body: JSON.stringify({ ref: "main" }) });
     if (!r.ok) return drawAuto("QStash said " + r.status + ". Try again in a minute.");
-    store.set("cdlog-autosync", "1"); $("asTok").value = ""; drawAuto("✅ Done. The first sync is running now, then every 5 minutes. The token is kept in your Upstash account, not on this phone.");
+    store.set("cdlog-autosync", "1"); $("asTok").value = ""; drawAuto("Done. The first sync is running now, then every 5 minutes. The token is kept in your Upstash account, not on this phone.");
   } catch (e) { drawAuto("Couldn't reach GitHub or QStash. Check the connection and try again."); }
 }
 $("asLink").href = PAT_URL;
@@ -1303,11 +1303,11 @@ function drawPlayer() {
   const t = trackAt(c, p, n.el), row = (k, cls) => { const x = t.list[k]; if (!x) return ""; return '<div class="pl ' + cls + '"><span>' + (k + 1) + '</span><b></b><small>' + fmtLen(x[1]) + "</small></div>"; };
   const box = $("plTracks"); box.innerHTML = row(t.i - 1, "prev") + row(t.i, "cur") + row(t.i + 1, "next");
   const names = box.querySelectorAll("b"), ks = [t.i - 1, t.i, t.i + 1].filter((k) => t.list[k]);
-  names.forEach((b, j) => { b.textContent = (ks[j] === t.i ? "▶ " : "") + t.list[ks[j]][0]; });
-  if (!t.list.length) box.innerHTML = '<div class="pl cur"><span></span><b></b></div>', box.querySelector("b").textContent = "▶ " + (p.kind === "song" ? p.song : p.title);
+  names.forEach((b, j) => { b.textContent = t.list[ks[j]][0]; });
+  if (!t.list.length) box.innerHTML = '<div class="pl cur"><span></span><b></b></div>', box.querySelector("b").textContent = (p.kind === "song" ? p.song : p.title);
   $("plState").textContent = p.kind === "song" ? "Single song" : "Track " + (t.i + 1) + " of " + t.list.length + (t.len ? " · " + fmtLen(Math.floor(t.into)) + " / " + fmtLen(t.len) : "");
   if (moodFor !== n.p.id + (n.p.mood || "")) { moodFor = n.p.id + (n.p.mood || ""); try { drawMood(); } catch (e) {} }
-  $("plStop").hidden = false; $("plPause").hidden = false; $("plPause").textContent = n.paused ? "▶ Resume" : "⏸ Pause";
+  $("plStop").hidden = false; $("plPause").hidden = false; $("plPause").textContent = n.paused ? "Resume" : "Pause";
   if (n.paused) $("plState").textContent = "Paused · " + $("plState").textContent;
 }
 function openPlayer() { if (!nowPlaying()) return; drawPlayer(); showSheet($("plSheet")); clearInterval(plTimer); plTimer = setInterval(() => { if (openSheet !== $("plSheet")) { clearInterval(plTimer); return; } drawPlayer(); }, 1000); }
@@ -1324,7 +1324,7 @@ async function stopPlay() {
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
-  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); hideSheet(); drawNP(); showToast("⏹ Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
+  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); hideSheet(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
   $("plStop").disabled = true; $("plStop").textContent = "Saving…";
   let ok = false;
   try {
@@ -1341,14 +1341,14 @@ async function stopPlay() {
       }
     }
   } catch (e) {}
-  $("plStop").disabled = false; $("plStop").textContent = "⏹ Stop";
+  $("plStop").disabled = false; $("plStop").textContent = "Stop";
   hideSheet(); drawNP();
-  showToast(ok ? "⏹ Stopped at " + at : "⏹ Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
+  showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
   if (!ok) { const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
 }
 let stopArmed = null;
 $("plStop").addEventListener("click", () => {
-  if (!stopArmed) { $("plStop").textContent = "Tap again to stop"; $("plStop").classList.add("sure"); stopArmed = setTimeout(() => { stopArmed = null; $("plStop").textContent = "⏹ Stop"; $("plStop").classList.remove("sure"); }, 3500); return; }
+  if (!stopArmed) { $("plStop").textContent = "Tap again to stop"; $("plStop").classList.add("sure"); stopArmed = setTimeout(() => { stopArmed = null; $("plStop").textContent = "Stop"; $("plStop").classList.remove("sure"); }, 3500); return; }
   clearTimeout(stopArmed); stopArmed = null; $("plStop").classList.remove("sure"); stopPlay();
 });
 
@@ -1409,7 +1409,7 @@ $("qsSave").addEventListener("click", async () => {
   const v = $("qsTok").value.trim(); if (!v) return;
   store.set("cdlog-qstash", v); $("qsTok").value = ""; $("qsForm").hidden = true;
   const ok = await qsCheck(); qDraw();
-  showToast(ok ? "Background posting is on ☁️" : "Couldn't use that token", false, ok ? "queued CDs now post even with the app closed" : qsNote);
+  showToast(ok ? "Background posting is on" : "Couldn't use that token", false, ok ? "queued CDs now post even with the app closed" : qsNote);
   if (ok) qSync();
 });
 
@@ -1438,7 +1438,7 @@ async function togglePause() {
   if (!pz.since && qRunning()) for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it);   // hold queued CDs while paused
   const np = Q.pause; qSave(); drawNP(); clearTimeout(qAnnT); qAnnT = setTimeout(qAnnounce, 1500); if (openSheet === $("plSheet")) drawPlayer();
   const local = plays.find((x) => x.id === p.id); if (local) { local.pause = { since: np.since, off: np.off }; local.pausedTxt = pauseTxt(np); saveLog(); }
-  showToast(np.since ? "⏸ Paused" : "▶ Resumed", false, np.since ? "the clock stops until you resume" : "paused " + dur(Math.round((np.off) / 1000)) + " in total");
+  showToast(np.since ? "Paused" : "Resumed", false, np.since ? "the clock stops until you resume" : "paused " + dur(Math.round((np.off) / 1000)) + " in total");
   const ok = await patchPlay(p.id, (q, ed) => { if (q) { q.pausedTxt = pauseTxt(np); return; } ed.fields = (ed.fields || []).filter((f) => f.name !== "Paused"); ed.fields.push({ name: "Paused", value: pauseTxt(np), inline: false }); });
   if (!ok) showToast("Paused here, but Discord didn't update", false, "other devices may not see the pause");
 }
@@ -1484,7 +1484,7 @@ function drawLoaded() {
   for (let i = 0; i < 5; i++) { const c = byId[L[i]], d = discEl(c, "button"); d.type = "button";
     const no = document.createElement("i"); no.className = "no"; no.textContent = i + 1;
     if (c) { d.setAttribute("aria-label", "Log " + c.t); d.title = c.a + " – " + c.t; d.appendChild(no);
-      if (n && n.p.cd === c.id) { const on = document.createElement("i"); on.className = "on"; on.textContent = n.paused ? "❚❚" : "▶"; d.appendChild(on); }
+      if (n && n.p.cd === c.id) { const on = document.createElement("i"); on.className = "on"; on.textContent = n.paused ? "paused" : "now"; d.appendChild(on); }
       d.addEventListener("click", () => logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]'))); }
     else { d.setAttribute("aria-label", "Empty slot " + (i + 1)); d.textContent = "+"; d.addEventListener("click", () => { openLoaded(); ldSel = i; ldDraw(); ldPickOpen(); }); }
     sl.appendChild(d); }
@@ -1511,9 +1511,9 @@ function ldDraw() {
     const p = document.createElement("p"); p.innerHTML = "<b></b> <span></span>"; p.firstChild.textContent = c.t; p.lastChild.textContent = "· " + c.a; act.appendChild(p);
     const row = document.createElement("div"); row.className = "row";
     const mk = (txt, fn, go) => { const x = document.createElement("button"); x.type = "button"; x.textContent = txt; if (go) x.className = "go"; x.addEventListener("click", fn); row.appendChild(x); };
-    mk("▶ Log a play", () => { hideSheet(); logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]')); }, true);
-    mk("⇄ Swap", () => ldPickOpen());
-    mk("⏏ Take out", () => { qReload(); const L2 = loadedIds().filter((x) => x !== c.id), T2 = Object.assign({}, Q.ldT || {}); delete T2[c.id]; Q.loaded = L2; Q.ldT = T2; qCommit(); setTimeout(qSync, 0); ldSel = -1; $("ldPick").hidden = true; ldDraw(); drawLoaded(); });
+    mk("Log a play", () => { hideSheet(); logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]')); }, true);
+    mk("Swap", () => ldPickOpen());
+    mk("Take out", () => { qReload(); const L2 = loadedIds().filter((x) => x !== c.id), T2 = Object.assign({}, Q.ldT || {}); delete T2[c.id]; Q.loaded = L2; Q.ldT = T2; qCommit(); setTimeout(qSync, 0); ldSel = -1; $("ldPick").hidden = true; ldDraw(); drawLoaded(); });
     act.appendChild(row);
   } else if (ldSel >= 0) { const p = document.createElement("p"); p.innerHTML = "<span>Pick a CD below for slot " + (ldSel + 1) + "</span>"; act.appendChild(p); }
   const full = L.length; $("ldSub").textContent = full ? full + " of 5" : "empty";
@@ -1530,7 +1530,7 @@ function ldGridBuild() {
       const slot = ldSel >= 0 && ldSel < cur.length ? ldSel : cur.length < 5 ? cur.length : -1;
       if (slot < 0) { showToast("Tap the disc you want to swap first", false); return; }
       if (cur[slot]) delete T[cur[slot]]; cur[slot] = c.id; T[c.id] = Date.now(); Q.loaded = cur; Q.ldT = T; qCommit(); setTimeout(qSync, 0);
-      ldSel = slot; $("ldPick").hidden = true; ldDraw(); drawLoaded(); showToast("💿 " + c.t + " is in slot " + (slot + 1), false); });
+      ldSel = slot; $("ldPick").hidden = true; ldDraw(); drawLoaded(); showToast(c.t + " is in slot " + (slot + 1), false); });
     box.appendChild(b);
   });
 }
@@ -1667,7 +1667,7 @@ function tickQueue() {
     }
     if (Q.items.every((it) => it.pid) && now >= qEff(Q.items.length - 1)) qReset();
   }
-  if (posted.length === 1 && Date.now() - posted[0][1] < 120000) showToast("▶ Now playing: " + posted[0][0].t, !!lastPlayId, "from your queue · " + statsLine());
+  if (posted.length === 1 && Date.now() - posted[0][1] < 120000) showToast("Now playing: " + posted[0][0].t, !!lastPlayId, "from your queue · " + statsLine());
   else if (posted.length) { lastPlayId = null; showToast("Caught up " + posted.length + " plays from your queue", false); }
   qRender();
 }
@@ -1683,8 +1683,8 @@ function qRender() {
   try { drawLoaded(); } catch (e) {}
   const run = qRunning(), n = Q.items.length, b = $("qbtn");
   b.classList.toggle("live", run);
-  if (!run) b.textContent = n ? "🎶 Queue (" + n + "/" + MAXQ + ")" : "🎶 Queue 5";
-  else { const nx = Q.items.find((it) => !it.pid); b.textContent = nx ? "▶ Queue · next " + clock(nx.at) : "▶ Playing · ends " + clock(qEff(n - 1)); }
+  if (!run) b.textContent = n ? "Queue (" + n + "/" + MAXQ + ")" : "Queue 5";
+  else { const nx = Q.items.find((it) => !it.pid); b.textContent = nx ? "Queue · next " + clock(nx.at) : "Playing · ends " + clock(qEff(n - 1)); }
   wakeSync();
   if (openSheet === $("qSheet")) qDraw();
 }
@@ -1711,8 +1711,8 @@ function qDraw() {
     const tag = document.createElement("i"); tag.textContent = i + 1; cv.appendChild(tag);
     let sub;
     if (!run) sub = fmtLen(c.sec) + " · " + c.g;
-    else if (it.pid) { const eff = qEff(i); if (now < eff) { row.classList.add("now"); sub = "▶ playing now · until " + clock(eff); } else { row.classList.add("past"); sub = "✓ played " + clock(it.at); } }
-    else sub = "starts " + clock(it.at) + (it.qs ? " ☁️" : "") + " · " + fmtLen(c.sec);
+    else if (it.pid) { const eff = qEff(i); if (now < eff) { row.classList.add("now"); sub = "playing now · until " + clock(eff); } else { row.classList.add("past"); sub = "✓ played " + clock(it.at); } }
+    else sub = "starts " + clock(it.at) + (it.qs ? " · scheduled" : "") + " · " + fmtLen(c.sec);
     const t = document.createElement("div"); t.className = "qt"; const tb = document.createElement("b"), ts = document.createElement("span");
     tb.textContent = c.t; ts.textContent = c.a + " · " + sub; t.append(tb, ts); row.append(cv, t);
     if (!it.pid) {
@@ -1727,14 +1727,14 @@ function qDraw() {
   document.querySelectorAll("#qGrid button").forEach((b) => b.classList.toggle("in", Q.items.some((it) => it.cd === b.dataset.id)));
   const cloud = !!qsTok();
   $("qHint").textContent = run && !cloud ? "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back." : "";
-  $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : qShared ? "☁️ Shared queue: " + qShared : "☁️ Background posting is on · queue shared across your devices") : "☁️ Background posting is off · queue stays on this device";
+  $("qsState").textContent = cloud ? (qsNote ? "Background posting: " + qsNote : qShared ? "Shared queue: " + qShared : "Background posting is on · queue shared across your devices") : "Background posting is off · queue stays on this device";
   $("qsBtn").textContent = cloud ? "turn off" : "set up";
   const v = $("qTime").value, st = qTimeVal();
-  $("qStart").textContent = v ? (st < now - 60000 ? "▶ Log from " : "▶ Start at ") + v : st > now + 30000 ? "▶ Start after this CD · " + clock(st) : "▶ Start now";
+  $("qStart").textContent = v ? (st < now - 60000 ? "Log from " : "Start at ") + v : st > now + 30000 ? "Start after this CD · " + clock(st) : "Start now";
   $("qStart").disabled = !n;
   $("qFill").hidden = run || n >= MAXQ; $("qSleepBox").hidden = run; $("qTimeBox").hidden = run; $("qStart").hidden = run; $("qClear").hidden = run || !n;
   $("qSkip").hidden = !run; $("qStop").hidden = !run; $("qAwake").hidden = !run || cloud;
-  $("qAwake").textContent = "📱 Screen on: " + (store.get("cdlog-awake") === "1" ? "on" : "off");
+  $("qAwake").textContent = "Screen on: " + (store.get("cdlog-awake") === "1" ? "on" : "off");
 }
 $("qbtn").addEventListener("click", () => { qReload(); qGridBuild(); qDraw(); showSheet($("qSheet")); qShare(); });
 $("qSearch").addEventListener("input", () => { qGridBuild(); qDraw(); });
@@ -1786,7 +1786,7 @@ $("qSleep").addEventListener("click", () => {
   const hours = parseFloat($("qHours").value), best = fitQueue(hours, $("qMellow").checked);
   Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session }; qSave(); qRender();
   const off = Math.round((best.total - hours * 3600) / 60);
-  showToast("😴 " + best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
+  showToast(best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
     Math.abs(off) < 2 ? "right on " + hours + " h" : (off > 0 ? off + " min over " : -off + " min under ") + hours + " h");
 });
 
@@ -1832,7 +1832,7 @@ function drawMood() {
 }
 let moodFor = "";
 // ---------- sessions: group a night of listening and get a summary at the end ----------
-function sessStart() { qReload(); Q.session = { start: Date.now() }; qSave(); drawSessMenu(); showToast("🎧 Session started", false, "everything you log now counts towards it"); }
+function sessStart() { qReload(); Q.session = { start: Date.now() }; qSave(); drawSessMenu(); showToast("Session started", false, "everything you log now counts towards it"); }
 async function sessStop() {
   qReload(); const s = Q.session; if (!s) return; Q.session = null; qSave(); drawSessMenu();
   let rows = []; try { rows = (await loadStats()).filter((p) => p.t >= s.start - 60000); } catch (e) { rows = plays.filter((p) => p.t >= s.start).map((p) => ({ t: p.t, secs: p.secs || 0, song: p.kind === "song", album: p.title, artist: p.artist })); }
@@ -1842,7 +1842,7 @@ async function sessStop() {
   const longest = all.reduce((a, x) => Math.max(a, x.secs), 0);
   $("sessT").textContent = "Session done"; $("sessS").textContent = new Date(s.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " – " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const b = $("sessBody"); b.textContent = ""; const r = (a, v) => { const d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("b"); d.className = "st"; x.textContent = a; y.textContent = v; d.append(x, y); b.appendChild(d); };
-  r("Music", dur(secs)); r("CDs", String(albs.length)); r("Single songs", String(sum.songs)); albs.forEach((a, i) => r(i === 0 ? "Played" : "", a)); if (secs && secs >= longest) r("🏆", "your longest session so far");
+  r("Music", dur(secs)); r("CDs", String(albs.length)); r("Single songs", String(sum.songs)); albs.forEach((a, i) => r(i === 0 ? "Played" : "", a)); if (secs && secs >= longest) r("Record", "your longest session so far");
   showSheet($("sessSheet"));
 }
 function drawSessMenu() { const on = !!(Q.session && Q.session.start); $("mSessT").textContent = on ? "Stop the session" : "Listening session"; $("mSessS").textContent = on ? "running since " + new Date(Q.session.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · tap to stop and see the summary" : "start when you sit down, stop when done, get a summary"; }
