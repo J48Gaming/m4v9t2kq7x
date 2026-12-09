@@ -236,6 +236,8 @@
   #ld .disc.q { box-shadow: 0 0 0 1.5px rgba(127,127,127,.55); }
   #ld .disc .no { position: absolute; left: 4px; top: 4px; z-index: 1; font-style: normal; font-size: 10.5px; font-weight: 700; color: #fff; background: rgba(0,0,0,.6); border-radius: 6px; padding: 1px 5px; line-height: 1.4; }
   #ld .disc .on { position: absolute; right: 4px; bottom: 4px; z-index: 1; font-style: normal; font-size: 10px; font-weight: 800; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 1px 5px; }
+  #side #ld { max-width: none; margin: 2px 0 6px; padding: 10px 10px 12px; background: color-mix(in srgb, var(--bg) 55%, var(--panel)); }
+  #side #ld .slots { gap: 6px; }
   @media (min-width: 900px) {
     :root { --side: 280px; }
     #side { width: var(--side); transform: none; transition: none; box-shadow: none; padding-top: 18px; }
@@ -257,10 +259,9 @@
 </head>
 <body>
 <div id="dscrim"></div>
-<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mLoad"><div><b>In the player</b><span>which 5 CDs are in the changer</span></div></button><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
+<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div id="ld" hidden></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
 <main id="main">
 <div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div></div><small></small></div></div>
-<div id="ld" hidden></div>
 <div id="grid" class="grid"></div>
 <div id="foot"><div id="pend" hidden></div></div>
 </main>
@@ -315,13 +316,17 @@ const lastTap = {}, byId = {};
 function buildPlay(c, t, id) {
   return { id: id || "p" + t.toString(36) + Math.random().toString(36).slice(2, 6), cd: c.id, artist: c.a, title: c.t, genre: c.g, secs: c.sec, mins: Math.round(c.sec / 6) / 10, year: c.y, day: dayStr(new Date(t)), t };
 }
+function shareNow(p) {   // the latest play (or "nothing") is shared with your other devices through the queue state
+  try { qReload(); Q.now = p ? { id: p.id, kind: p.kind, cd: p.cd, artist: p.artist, title: p.title, song: p.song || "", track: p.track, secs: p.secs, t: p.t, at: Date.now() } : { id: null, at: Date.now() };
+    qCommit(); setTimeout(qPush, 0); } catch (e) {}
+}
 function addPlay(c, at, opts) {     // opts.noPost: the cloud scheduler already posts this one to Discord
   const t = at || Date.now(), play = buildPlay(c, t, opts && opts.id), quiet = !!(opts && opts.noPost);
   plays.unshift(play);
   lastPlayId = quiet ? null : play.id;
   saveLog();
   if (!quiet) { outbox.push(play); saveQ(); flush(); }
-  if (!opts) ldTap(c.id, t);   // a CD you tap goes into the player (queue plays get there through the queue)
+  if (!opts) { ldTap(c.id, t); shareNow(play); }   // a CD you tap goes into the player (queue plays get there through the queue)
   return play;
 }
 function addSong(c, n) {
@@ -332,7 +337,7 @@ function addSong(c, n) {
   lastPlayId = id;
   saveLog();
   outbox.push(play); saveQ(); flush();
-  ldTap(c.id, t);
+  ldTap(c.id, t); shareNow(play);
 }
 function statsLine() {
   const today = dayStr(new Date());
@@ -343,6 +348,7 @@ function statsLine() {
   return (h ? h + "h " + m + "m" : m + "m") + " today" + (streak > 1 ? " · " + streak + "-day streak" : "");
 }
 function removePlay(id) {
+  try { if (Q.now && Q.now.id === id) shareNow(null); } catch (e) {}
   plays = plays.filter((p) => p.id !== id); saveLog();
   const before = outbox.length; outbox = outbox.filter((p) => p.id !== id);
   if (outbox.length === before) undone[id] = 1;   // already sent (or sending): delete it from Discord
@@ -397,13 +403,14 @@ async function flush() {
       let m = null; try { m = await r.json(); } catch (e) {}
       outbox.shift();
       if (m && m.id) sent[p.id] = m.id;
+      kickSync();
       saveQ();
     }
     for (const pid of Object.keys(undone)) {                 // undos of plays that already reached Discord
       const mid = sent[pid];
       if (!mid) { if (!outbox.some((p) => p.id === pid)) { delete undone[pid]; saveQ(); } continue; }
       let r; try { r = await fetch(HOOK + "/messages/" + mid, { method: "DELETE" }); } catch (e) { break; }
-      if (r.ok || r.status === 404) { delete undone[pid]; delete sent[pid]; saveQ(); } else break;
+      if (r.ok || r.status === 404) { delete undone[pid]; delete sent[pid]; saveQ(); kickSync(); } else break;
     }
     // keep the id map small: only recent plays can still be undone
     const keep = new Set(plays.slice(0, 50).map((p) => p.id));
@@ -757,7 +764,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v29";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v30";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -812,7 +819,7 @@ function drawToday() {
       else if (row.mid) {
         let r; try { r = await fetch(HOOK + "/messages/" + row.mid, { method: "DELETE" }); } catch (e) { r = null; }
         if (!r || (!r.ok && r.status !== 404)) { x.disabled = false; x.classList.remove("sure"); x.textContent = "✕"; showToast("Couldn't remove it, try again"); return; }
-        markRemoved(row.mid);
+        markRemoved(row.mid); kickSync(); try { if (Q.now && Q.now.id === row.pid) shareNow(null); } catch (e) {}
         if (row.pid) { plays = plays.filter((p) => p.id !== row.pid); saveLog(); outbox = outbox.filter((p) => p.id !== row.pid); delete sent[row.pid]; delete undone[row.pid]; saveQ(); }
       }
       d.rows = d.rows.filter((y) => y !== row); drawToday();
@@ -1048,9 +1055,9 @@ $("mStats").addEventListener("click", viaMenu(openStats));
 $("mShare").addEventListener("click", viaMenu(openShare));
 
 // ---------- Now playing: the latest play on this phone, while it should still be spinning ----------
-let syncedLast = null;   // the newest play from any device, refreshed from the synced log
+let syncedLast = null, syncedAt = 0;   // the newest play from any device, refreshed from the synced log
 async function refreshSyncedLast() {
-  try { const j = await fetchSynced(SYNC), m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
+  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
@@ -1058,7 +1065,7 @@ async function refreshSyncedLast() {
     drawNP();
   } catch (e) {}
 }
-setTimeout(refreshSyncedLast, 1500); setInterval(refreshSyncedLast, 120000);
+setTimeout(refreshSyncedLast, 1500); setInterval(() => { if (!document.hidden) refreshSyncedLast(); }, 45000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSyncedLast(); });
 function pauseOf(p) {   // { since: ms or 0, off: ms } — how long this play has been paused
   if (Q.pause && Q.pause.pid === p.id) return { since: Q.pause.since || 0, off: Q.pause.off || 0 };
@@ -1069,7 +1076,10 @@ function parsePause(v) {   // reads the "Paused" field of a Discord post
   return { since: m ? +m[1] * 1000 : 0, off: d ? lenS(d[1]) * 1000 : 0 };
 }
 function nowPlaying() {
-  const now = Date.now(), cand = plays.concat(syncedLast && !plays.some((x) => x.id === syncedLast.id) ? [syncedLast] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
+  let qn = null; try { qn = Q.now || null; } catch (e) {}
+  const useSynced = syncedLast && !plays.some((x) => x.id === syncedLast.id) && !(qn && qn.at > syncedAt && qn.id !== syncedLast.id);
+  const useShared = qn && qn.id && !plays.some((x) => x.id === qn.id) && !(useSynced && syncedLast.id === qn.id);
+  const now = Date.now(), cand = plays.concat(useSynced ? [syncedLast] : [], useShared ? [qn] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
   if (!p) return null; const st = stoppedMap()[p.id], len = st ? st.secs : (p.secs || Math.round((p.mins || 0) * 60) || 0);
   const pz = pauseOf(p), gone = now - p.t - pz.off - (pz.since ? now - pz.since : 0);
   return len && gone < len * 1000 ? { p, len, el: Math.max(0, Math.floor(gone / 1000)), paused: !!pz.since } : null;
@@ -1292,6 +1302,25 @@ async function turnOnAuto() {
     store.set("cdlog-autosync", "1"); $("asTok").value = ""; drawAuto("Done. The first sync is running now, then every 5 minutes. The token is kept in your Upstash account, not on this phone.");
   } catch (e) { drawAuto("Couldn't reach GitHub or QStash. Check the connection and try again."); }
 }
+
+// ---------- sync now: after a play is posted, changed or removed, ask the sync job to run (instead of waiting up to 5 minutes) ----------
+// It reuses the "cdlog-sync" job saved in Upstash, so no GitHub key lives on this device or in this page.
+let kickT = null;
+function kickSync() { if (!qsTok()) return; clearTimeout(kickT); kickT = setTimeout(doKick, 6000); }
+async function doKick() {
+  const tok = qsTok(); if (!tok) return;
+  try {
+    const r = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) return;
+    const s = ((await r.json()) || []).find((x) => x.scheduleId === "cdlog-sync"); if (!s || !s.header || s.destination !== DISPATCH) return;
+    const H = { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Method": "POST", "Upstash-Retries": "1", "Upstash-Deduplication-Id": "cdlog-kick-" + Math.floor(Date.now() / 40000) };
+    for (const [k, v] of Object.entries(s.header)) {
+      const val = Array.isArray(v) ? v[0] : v, lk = k.toLowerCase(); if (!val || lk === "content-type") continue;
+      if (lk.startsWith("upstash-forward-")) H["Upstash-Forward-" + k.slice(16)] = val;
+      else if (!lk.startsWith("upstash-")) H["Upstash-Forward-" + k] = val;
+    }
+    await fetch(QS + "/publish/" + DISPATCH, { method: "POST", headers: H, body: JSON.stringify({ ref: "main" }) });
+  } catch (e) {}
+}
 $("asLink").href = PAT_URL;
 $("asGo").addEventListener("click", turnOnAuto);
 $("mAuto").addEventListener("click", viaMenu(() => { drawAuto(); showSheet($("asSheet")); }));
@@ -1385,7 +1414,7 @@ $("plFull").addEventListener("click", async () => {
     if (syncedLast && syncedLast.id === r.pid) syncedLast = null;
   }
   lastPlayId = null; $("plFull").disabled = false; $("plFull").textContent = "Make it a full album"; $("plFull").classList.remove("sure"); plSongSig = "";
-  drawNP(); drawPlayer(); drawLoaded();
+  drawNP(); drawPlayer(); drawLoaded(); kickSync();
   showToast(c.t + " is now a full-album play", false, failed ? failed + " song " + (failed === 1 ? "log" : "logs") + " couldn't be removed · delete " + (failed === 1 ? "it" : "them") + " in History" : "replaced " + run.length + (run.length === 1 ? " song log" : " song logs"));
 });
 function openPlayer() { if (!nowPlaying()) return; drawPlayer(); showSheet($("plSheet")); clearInterval(plTimer); plTimer = setInterval(() => { if (openSheet !== $("plSheet")) { clearInterval(plTimer); return; } drawPlayer(); }, 1000); }
@@ -1400,6 +1429,7 @@ async function stopPlay() {
   const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = t.list[t.i] ? "during track " + (t.i + 1) + ", " + t.list[t.i][0] : "";
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
+  try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
   if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); hideSheet(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
@@ -1501,7 +1531,7 @@ async function patchPlay(pid, change) {   // edit one play's Discord post (or th
     const ed = Object.assign({}, e); delete ed.type; delete ed.video; delete ed.provider; if (ed.thumbnail) ed.thumbnail = { url: ed.thumbnail.url };
     change(null, ed);
     const r = await fetch(HOOK + "/messages/" + mid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [ed] }) });
-    return r.ok;
+    if (r.ok) kickSync(); return r.ok;
   } catch (e) { return false; }
 }
 function pauseTxt(pz) { return pz.since ? "⏸ paused since <t:" + Math.floor(pz.since / 1000) + ":t>" + (pz.off >= 1000 ? " · " + fmtLen(Math.round(pz.off / 1000)) + " earlier" : "") : "⏸ " + fmtLen(Math.round(pz.off / 1000)) + " paused"; }
@@ -1616,7 +1646,6 @@ function openLoaded() { qReload(); ldSel = -1; $("ldPick").hidden = true; ldDraw
 $("ldSearch").addEventListener("input", ldGridBuild);
 $("ldDone").addEventListener("click", hideSheet);
 $("ldClear").addEventListener("click", () => { qReload(); Q.loaded = []; Q.ldT = {}; qCommit(); setTimeout(qSync, 0); ldSel = -1; ldDraw(); drawLoaded(); });
-$("mLoad").addEventListener("click", viaMenu(openLoaded));
 // first run with an empty player: fill it from the last CDs you played
 setTimeout(async () => { try { qReload(); if (loadedIds().length) return; const rows = await loadStats(); const seen = []; rows.slice().sort((a, b) => b.t - a.t).forEach((p) => { const c = CDS.find((x) => x.a === p.artist && (x.t === p.album || norm(x.t) === norm(p.album))); if (c && !seen.includes(c.id) && seen.length < 5) seen.push(c.id); });
   qReload(); if (loadedIds().length || !seen.length) return; const T = {}; rows.forEach((p) => { const c = CDS.find((x) => x.a === p.artist && x.t === p.album); if (c && seen.includes(c.id)) T[c.id] = Math.max(T[c.id] || 0, p.t); });
@@ -1638,10 +1667,13 @@ async function qPull() {
     qReload();
     if ((remote.rev || 0) > (Q.rev || 0)) {
       const keep = (Q.cancel || []).filter((x) => !(remote.q.cancel || []).includes(x) && !remote.q.items.some((it) => it.qs && it.qs.id === x));
+      const myNow = Q.now;
       Q = remote.q; Q.rev = remote.rev; Q.cancel = (Q.cancel || []).concat(keep);
-      store.set(QKEY, JSON.stringify(Q)); qRender(); tickQueue();
+      if (myNow && (!Q.now || (myNow.at || 0) > (Q.now.at || 0))) { Q.now = myNow; qCommit(); setTimeout(qPush, 0); }
+      store.set(QKEY, JSON.stringify(Q)); qRender(); tickQueue(); try { drawNP(); } catch (e) {}
       return true;
     }
+    if (remote.q.now && (!Q.now || (remote.q.now.at || 0) > (Q.now.at || 0))) { Q.now = remote.q.now; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} }
   } catch (e) { qShared = "can't reach QStash"; }
   finally { qPulling = false; }
   return false;
@@ -1649,6 +1681,9 @@ async function qPull() {
 async function qPush() {
   const tok = qsTok(); if (!tok || !qDirty || qPushing) return; qPushing = true;
   try {
+    try { const g = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
+      if (g.ok) { const s = ((await g.json()) || []).find((x) => x.scheduleId === QSTATE); let rq = null; try { rq = s && s.body ? JSON.parse(s.body) : null; } catch (e) { try { rq = JSON.parse(atob(s.body)); } catch (e2) {} }
+        qReload(); const rn = rq && rq.q && rq.q.now; if (rn && (!Q.now || (rn.at || 0) > (Q.now.at || 0))) { Q.now = rn; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} } } } catch (e) {}
     qReload();
     const rev = Q.rev || Date.now();
     const r = await fetch(QS + "/schedules/" + QSTATE_URL, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Cron": "0 0 1 1 *", "Upstash-Schedule-Id": QSTATE, "Upstash-Method": "POST", "Upstash-Retries": "0" }, body: JSON.stringify({ v: 1, rev, q: Q }) });
