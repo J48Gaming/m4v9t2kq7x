@@ -208,7 +208,7 @@
 <div id="siriSheet" class="sheet" role="dialog" aria-label="Which CD?"><div class="grab"></div><div class="shead"><div><b>Which CD?</b><span id="siriSub"></span></div></div><div class="tracks"><div id="siriPick"></div></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">🔀 Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">🎶 Queue these</button></div></div>
 <div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b id="tTitle">Played today</b><span id="tSub"></span></div></div><div class="robar"><button type="button" id="tPrev" aria-label="Earlier day">‹</button><b id="tDay"></b><button type="button" id="tNext" aria-label="Later day">›</button></div><div class="tracks"><div id="tRows"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
-<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
+<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">🎲 Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><label id="qMellowBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qMellow" style="width:18px;height:18px;accent-color:var(--accent)">🌙 Mellow</label><button type="button" id="qSleep">😴 Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">▶ Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">⏭ Next now</button><button type="button" id="qAwake">📱 Screen on: off</button><button type="button" id="qStop">■ Stop queue</button></div></div>
 <div id="mSheet" class="sheet" role="dialog" aria-label="More"><div class="grab"></div><div class="shead"><div><b>More</b><span>your numbers and tools</span></div></div><div class="tracks"><button type="button" class="mi" id="mToday"><i>📅</i><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><button type="button" class="mi" id="mLoad"><i>💿</i><div><b>In the player</b><span>which 5 CDs are in the changer</span></div></button><button type="button" class="mi" id="mStats"><i>📊</i><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mShare"><i>🖼️</i><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mRot"><i>🔥</i><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mSess"><i>🎧</i><div><b id="mSessT">Start a session</b><span id="mSessS">group tonight's listening and get a summary</span></div></button><button type="button" class="mi" id="mCal"><i>🗓️</i><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mDust"><i>🌫️</i><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><button type="button" class="mi" id="mApp"><i>📲</i><div><b>Home-screen app</b><span id="mAppSub">set up the CD Log app icon</span></div></button><button type="button" class="mi" id="mAuto"><i>☁️</i><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><div class="mtools"><button type="button" id="bkBtn">Copy backup</button><button type="button" id="rsBtn">Restore backup</button></div><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></div></div>
 <div id="stSheet" class="sheet" role="dialog" aria-label="Your stats"><div class="grab"></div><div class="shead"><div><b>Stats &amp; records</b><span id="stSub"></span></div></div><div class="tracks"><div id="stCount" hidden><b></b><span>Your stats &amp; records open in a moment…</span></div><div id="stBody"></div></div><div class="qhint" id="stNote"></div></div>
 <div id="calSheet" class="sheet" role="dialog" aria-label="Calendar"><div class="grab"></div><div class="shead"><div><b>Calendar</b><span id="calSub"></span></div></div><div class="robar"><button type="button" id="calPrev" aria-label="Previous month">‹</button><b id="calMonth"></b><button type="button" id="calNext" aria-label="Next month">›</button></div><div class="tracks"><div id="calBody" class="cal"></div></div></div>
@@ -512,9 +512,7 @@ function logAlbum(id, tile) {
   if (tile) { tile.classList.remove("flash"); void tile.offsetWidth; tile.classList.add("flash"); }
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
   addPlay(byId[id]); drawNP();
-  let tip = null;
-  if (!store.get("cdlog-tip-hold")) { store.set("cdlog-tip-hold", "1"); tip = "Tip: hold a cover to log single songs"; }
-  showToast("Logged ✓", true, tip || statsLine());
+  showToast("Logged ✓", true, statsLine());
 }
 
 // ---------- bottom sheets ----------
@@ -699,7 +697,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v24";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v25";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -727,7 +725,7 @@ async function loadToday(off) {
       rows.push({ emb: e, pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
     if (off === 0) localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
-    return { rows, note: "Plays from other devices can take a few minutes to show up here. (v13)", local: false };
+    return { rows, note: "", local: false };
   } catch (e) { return { rows: off ? [] : localToday(), note: "Couldn't reach the synced log (a slow or blocked connection can cause this), so this shows this device only. [v13: " + syncErr + "]", local: true }; }
 }
 function drawToday() {
@@ -972,7 +970,7 @@ async function openStats() {   // like Rotation: a 10 second wait before the num
   await new Promise((res) => { stTick = setInterval(() => { if (openSheet !== sheet) { clearInterval(stTick); res(); return; } n--; $("stCount").querySelector("b").textContent = n; if (n <= 0) { clearInterval(stTick); res(); } }, 1000); });
   if (openSheet !== sheet) return; $("stCount").hidden = true;
   const d = await dataP; if (openSheet !== sheet) return;
-  if (d.r) { drawStats(d.r[0], d.r[1]); $("stNote").textContent = "Plays from other devices can take a few minutes to show up here."; }
+  if (d.r) { drawStats(d.r[0], d.r[1]); $("stNote").textContent = ""; }
   else { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment. [" + (syncErr || (d.e && d.e.message) || d.e) + "]"; }
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
@@ -1458,7 +1456,7 @@ function ldDraw() {
     mk("⏏ Take out", () => { qReload(); const L2 = loadedIds().filter((x) => x !== c.id), T2 = Object.assign({}, Q.ldT || {}); delete T2[c.id]; Q.loaded = L2; Q.ldT = T2; qCommit(); setTimeout(qSync, 0); ldSel = -1; $("ldPick").hidden = true; ldDraw(); drawLoaded(); });
     act.appendChild(row);
   } else if (ldSel >= 0) { const p = document.createElement("p"); p.innerHTML = "<span>Pick a CD below for slot " + (ldSel + 1) + "</span>"; act.appendChild(p); }
-  const full = L.length; $("ldSub").textContent = full ? full + " of 5 · tap a disc for options" : "empty · tap a CD or queue some and it fills itself";
+  const full = L.length; $("ldSub").textContent = full ? full + " of 5" : "empty";
   $("ldNote").textContent = "";
 }
 function ldPickOpen() { $("ldPick").hidden = false; $("ldSearch").value = ""; ldGridBuild(); }
@@ -1664,12 +1662,11 @@ function qDraw() {
     box.appendChild(row);
   }
   const total = Q.items.reduce((a, it) => a + qSecs(it), 0);
-  $("qSub").textContent = !n ? "Up to 5 — each posts to Discord by itself when its turn starts"
+  $("qSub").textContent = !n ? ""
     : run ? "Running · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(qTimeVal() + total * 1000) + (qTimeVal() > now + 30000 ? " if it starts after this CD" : " if started now");
   document.querySelectorAll("#qGrid button").forEach((b) => b.classList.toggle("in", Q.items.some((it) => it.cd === b.dataset.id)));
   const cloud = !!qsTok();
-  $("qHint").textContent = run ? (cloud ? "Scheduled in the cloud: each CD posts to Discord on time, even with the app closed." : "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back.")
-    : "Tip: pick a past time next to Start to log what you already played.";
+  $("qHint").textContent = run && !cloud ? "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back." : "";
   $("qsState").textContent = cloud ? (qsNote ? "☁️ Background posting: " + qsNote : qShared ? "☁️ Shared queue: " + qShared : "☁️ Background posting is on · queue shared across your devices") : "☁️ Background posting is off · queue stays on this device";
   $("qsBtn").textContent = cloud ? "turn off" : "set up";
   const v = $("qTime").value, st = qTimeVal();
@@ -1703,13 +1700,14 @@ $("p5queue").addEventListener("click", () => {
 });
 
 // ---------- sleep timer: pick the hours, get up to 5 CDs whose runtimes add up to about that long ----------
-function fitQueue(hours) {
-  const target = hours * 3600, now = Date.now(), last = {};
+const MELLOW = new Set(["eagles-hotel-california", "gary-moore-still-got-the-blues", "louis-armstrong-at-his-very-best", "deep-purple-30-very-best-of", "sting-brand-new-day", "sade-the-best-of-sade", "dire-straits-brothers-in-arms", "pink-floyd-delicate-sound-of-thunder", "pink-floyd-atom-heart-mother", "nirvana-mtv-unplugged-in-new-york", "coldplay-parachutes", "radiohead-in-rainbows", "radiohead-kid-a", "daft-punk-random-access-memories"]);
+function fitQueue(hours, mellowOnly) {
+  const target = hours * 3600, now = Date.now(), last = {}, POOL = mellowOnly ? CDS.filter((c) => MELLOW.has(c.id)) : CDS;
   for (const p of plays) last[p.cd] = Math.max(last[p.cd] || 0, p.t);
   const w = (c) => Math.min(last[c.id] ? (now - last[c.id]) / 864e5 : 45, 45) + 3;    // CDs you haven't played lately are likelier
   let best = null;
   for (let trial = 0; trial < 20000; trial++) {
-    const k = 1 + Math.floor(Math.random() * MAXQ), pool = CDS.slice(), pick = [], artists = new Set();
+    const k = 1 + Math.floor(Math.random() * MAXQ), pool = POOL.slice(), pick = [], artists = new Set();
     while (pick.length < k && pool.length) {
       const ok = pool.filter((c) => !artists.has(c.a)), from = ok.length ? ok : pool;
       let r = Math.random() * from.reduce((a, c) => a + w(c), 0), c = from[from.length - 1];
@@ -1721,9 +1719,11 @@ function fitQueue(hours) {
   }
   return best;
 }
+$("qMellow").checked = store.get("cdlog-mellow") !== "0";
+$("qMellow").addEventListener("change", () => store.set("cdlog-mellow", $("qMellow").checked ? "1" : "0"));
 $("qSleep").addEventListener("click", () => {
   if (qRunning()) return;
-  const hours = parseFloat($("qHours").value), best = fitQueue(hours);
+  const hours = parseFloat($("qHours").value), best = fitQueue(hours, $("qMellow").checked);
   Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session }; qSave(); qRender();
   const off = Math.round((best.total - hours * 3600) / 60);
   showToast("😴 " + best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
