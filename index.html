@@ -241,15 +241,17 @@
     #side { width: var(--side); transform: none; transition: none; box-shadow: none; padding-top: 18px; }
     #sideX, #mbtn, #dscrim { display: none; }
     body.drawer { overflow: auto; }
-    #main { max-width: 1280px; margin: 0 0 0 var(--side); padding: 6px 32px 48px; }
+    body { padding-left: var(--side); }
+    #main { max-width: 1240px; margin: 0 auto; padding: 6px 32px 48px; }
     #top { padding-top: 18px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .tile { border-radius: 10px; }
     .tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.35); transition: transform .15s, box-shadow .15s; }
-    #ld { max-width: 520px; }
+    #ld { max-width: 520px; margin: 0 auto 14px; }
     .sheet { left: var(--side); max-width: 680px; border-radius: 20px 20px 0 0; }
     #toast { left: calc(var(--side) + 12px); }
-    #np { max-width: 680px; }
+    #np { max-width: 680px; margin: 0 auto 6px; }
+    #top .bar { max-width: 680px; margin: 0 auto 8px; }
   }
 </style>
 </head>
@@ -755,7 +757,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v28";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v29";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
