@@ -131,7 +131,16 @@
   #roBody { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 10px 14px; } .ro { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; outline: 3px solid color-mix(in srgb, #2ee66b calc(var(--heat, 0) * 100%), transparent); outline-offset: -3px; } .ro img { width: 100%; height: 100%; object-fit: cover; display: block; } .ro.off img { filter: grayscale(1) brightness(.45); } .ro span { position: absolute; left: 3px; bottom: 3px; font-size: 10px; font-weight: 700; background: rgba(0,0,0,.65); color: #fff; padding: 1px 4px; border-radius: 4px; }
   #asSheet .tracks { padding: 6px 14px 16px; font-size: 14.5px; line-height: 1.45; } #asSheet ol { padding-left: 20px; margin: 8px 0; } #asSheet li { margin: 6px 0; } #asSheet a { color: var(--accent); font-weight: 700; } #asTok { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; border-radius: 10px; border: 1px solid var(--muted); background: transparent; color: var(--text); font: 13px monospace; } #asGo { border: 0; border-radius: 12px; min-height: 44px; width: 100%; font: inherit; font-weight: 700; background: var(--accent); color: var(--accent-ink); cursor: pointer; } #asState { font-weight: 600; margin: 4px 0 6px; }
   #np { cursor: pointer; } #np::after { content: "›"; font-size: 22px; color: var(--muted); padding-left: 2px; }
-  #plSheet { max-height: 94vh; } #plSheet .plw { padding: 4px 18px 18px; text-align: center; }
+  #plSheet { max-height: 94vh; } #plSheet .plw { padding: 4px 18px 18px; text-align: center; overflow-y: auto; overscroll-behavior: contain; }
+  #plSheet.songmode #plImg { width: min(44vw, 22vh, 200px); }
+  #plSheet.songmode #plAlb { margin-top: 8px; }
+  #plTracks.songs { max-height: 30vh; overflow-y: auto; border-radius: 12px; background: rgba(127,127,127,.07); padding: 4px; }
+  #plTracks button.pl { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #plTracks button.pl.cur { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  #plTracks button.pl:active { background: rgba(127,127,127,.16); }
+  #plTracks .ct { color: var(--accent-hi); font-size: 12px; font-weight: 700; margin-left: 6px; flex: none; }
+  #plFull { display: block; width: 100%; margin: 0 0 10px; border: 1px solid var(--accent); border-radius: 14px; min-height: 46px; font: inherit; font-weight: 700; background: none; color: var(--accent-hi); cursor: pointer; }
+  #plFull.sure { background: var(--accent); color: var(--accent-ink); }
   #plImg { width: min(78vw, 44vh, 360px); aspect-ratio: 1; object-fit: cover; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45); background: rgba(127,127,127,.2); }
   #plAlb { font-size: 21px; font-weight: 800; margin-top: 14px; } #plArt { color: var(--muted); font-size: 14px; margin-top: 2px; }
   .plbar { height: 6px; border-radius: 3px; background: rgba(127,127,127,.25); margin: 16px 0 5px; overflow: hidden; } #plBar { height: 100%; width: 0; background: var(--accent); }
@@ -265,7 +274,7 @@
 <div id="tourSheet" class="sheet" role="dialog" aria-label="Which do you prefer?"><div class="grab"></div><div class="shead"><div><b>Which do you prefer?</b><span>tap one · the ranking stays secret until your Wrapped</span></div></div><div id="tourBox" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 14px"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button></div></div>
 <div id="sessSheet" class="sheet" role="dialog" aria-label="Session"><div class="grab"></div><div class="shead"><div><b id="sessT">Session</b><span id="sessS"></span></div></div><div class="tracks"><div id="sessBody"></div></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
-<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
+<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><button type="button" id="plFull" hidden>Make it a full album</button><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
 <div id="roSheet" class="sheet" role="dialog" aria-label="Rotation"><div class="grab"></div><div class="shead"><div><b>Rotation</b><span id="roSub"></span></div></div><div class="robar"><button type="button" id="roPrev" aria-label="Previous month">‹</button><b id="roMonth"></b><button type="button" id="roNext" aria-label="Next month">›</button></div><div class="tracks"><div id="roCount" hidden><b></b><span>Rotation opens in a moment…</span></div><div id="roBody"></div></div></div>
 <div id="asSheet" class="sheet" role="dialog" aria-label="Auto-sync"><div class="grab"></div><div class="shead"><div><b>Auto-sync</b><span>one-time setup</span></div></div><div class="tracks"><div id="asState"></div><div id="asSteps"><ol><li><a id="asLink" target="_blank" rel="noopener">Open GitHub's key page</a> (everything is filled in).</li><li>Under <b>Repository access</b> pick <b>Only select repositories</b> → <b>m4v9t2kq7x</b>.</li><li>Tap <b>Generate token</b> and copy it.</li><li>Paste it here and tap Turn on.</li></ol><input id="asTok" type="password" placeholder="github_pat_…" autocomplete="off"><input id="asQs" type="password" placeholder="QStash token (only needed on this device once)" autocomplete="off" hidden><button type="button" id="asGo">Turn on auto-sync</button></div></div></div>
 <div id="shSheet" class="sheet" role="dialog" aria-label="Share your week"><div class="grab"></div><div class="shead"><div><b>Your week</b><span id="shSub">making your card…</span></div></div><div id="shTabs"><button type="button" data-k="week" class="on">Week</button><button type="button" data-k="month">Month</button><button type="button" data-k="songweek">Song · week</button><button type="button" data-k="songmonth">Song · month</button></div><div id="shLock" class="shlock" hidden></div><img id="shareImg" alt="Your music card"><div class="shbar"><button type="button" id="shGo">Share</button><button type="button" id="shSave" class="alt">Save image</button></div></div>
@@ -746,7 +755,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v27";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v28";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1289,7 +1298,7 @@ $("mAuto").addEventListener("click", viaMenu(() => { drawAuto(); showSheet($("as
 const stoppedMap = () => { try { return JSON.parse(store.get("cdlog-stopped") || "{}"); } catch (e) { return {}; } };
 function trackAt(c, p, el) {   // which track is on, from the CD's track lengths
   const tr = (c && c.tr) || [];
-  if (p.kind === "song") { const i = (p.track || 1) - 1; return { list: tr, i, into: el, len: tr[i] ? tr[i][1] : p.secs }; }
+  if (p.kind === "song") { const i = p.track ? p.track - 1 : Math.max(0, tr.findIndex((x) => x[0] === p.song)); return { list: tr, i, into: el, len: tr[i] ? tr[i][1] : p.secs }; }
   let acc = 0; for (let i = 0; i < tr.length; i++) { if (el < acc + tr[i][1]) return { list: tr, i, into: el - acc, len: tr[i][1] }; acc += tr[i][1]; }
   return { list: tr, i: Math.max(0, tr.length - 1), into: 0, len: 0 };
 }
@@ -1300,7 +1309,14 @@ function drawPlayer() {
   const src = coverSrc(c) || (c.c ? big(c.c) : "") || p.thumb || ""; if (src && $("plImg").getAttribute("src") !== src) $("plImg").src = src;
   $("plAlb").textContent = p.title; $("plArt").textContent = p.artist + (c.y ? " · " + c.y : "");
   $("plBar").style.width = (100 * n.el / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(n.el); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - n.el));
-  const t = trackAt(c, p, n.el), row = (k, cls) => { const x = t.list[k]; if (!x) return ""; return '<div class="pl ' + cls + '"><span>' + (k + 1) + '</span><b></b><small>' + fmtLen(x[1]) + "</small></div>"; };
+  const t = trackAt(c, p, n.el);
+  const songMode = p.kind === "song" && !!(c.tr && c.tr.length); $("plFull").hidden = !songMode; $("plSheet").classList.toggle("songmode", songMode);
+  if (p.kind === "song" && c.tr && c.tr.length) { drawSongList(c, t.i, p.id); $("plState").textContent = "Single song · tap any track to log it";
+    if (moodFor !== n.p.id + (n.p.mood || "")) { moodFor = n.p.id + (n.p.mood || ""); try { drawMood(); } catch (e) {} }
+    $("plStop").hidden = false; $("plPause").hidden = false; $("plPause").textContent = n.paused ? "Resume" : "Pause";
+    if (n.paused) $("plState").textContent = "Paused · " + $("plState").textContent; return; }
+  $("plTracks").classList.remove("songs"); plSongSig = "";
+  const row = (k, cls) => { const x = t.list[k]; if (!x) return ""; return '<div class="pl ' + cls + '"><span>' + (k + 1) + '</span><b></b><small>' + fmtLen(x[1]) + "</small></div>"; };
   const box = $("plTracks"); box.innerHTML = row(t.i - 1, "prev") + row(t.i, "cur") + row(t.i + 1, "next");
   const names = box.querySelectorAll("b"), ks = [t.i - 1, t.i, t.i + 1].filter((k) => t.list[k]);
   names.forEach((b, j) => { b.textContent = t.list[ks[j]][0]; });
@@ -1310,6 +1326,66 @@ function drawPlayer() {
   $("plStop").hidden = false; $("plPause").hidden = false; $("plPause").textContent = n.paused ? "Resume" : "Pause";
   if (n.paused) $("plState").textContent = "Paused · " + $("plState").textContent;
 }
+
+// ---------- Now playing, single songs: tap a track to log it, or turn the run of songs into one full-album play ----------
+let plSongSig = "";
+function drawSongList(c, cur, pid) {
+  const today = dayStr(new Date()), counts = c.tr.map((x, n) => plays.filter((p) => p.kind === "song" && p.cd === c.id && p.track === n + 1 && p.day === today).length);
+  const sig = pid + "|" + cur + "|" + counts.join(","); if (sig === plSongSig) return; plSongSig = sig;
+  const box = $("plTracks"); box.textContent = ""; box.classList.add("songs");
+  c.tr.forEach((tr, n) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pl" + (n === cur ? " cur" : "");
+    const no = document.createElement("span"), nm = document.createElement("b"), ln = document.createElement("small");
+    no.textContent = n + 1; nm.textContent = tr[0]; ln.textContent = fmtLen(tr[1]); b.append(no, nm);
+    if (counts[n]) { const ct = document.createElement("i"); ct.className = "ct"; ct.textContent = "×" + counts[n]; b.appendChild(ct); }
+    b.appendChild(ln);
+    b.addEventListener("click", () => {
+      const prev = plays.find((p) => p.kind === "song" && p.cd === c.id && p.track === n + 1);
+      const go = () => { addSong(c, n); drawNP(); plSongSig = ""; drawPlayer(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} showToast("Logged: " + tr[0], true, statsLine()); };
+      if (prev && Date.now() - prev.t < Math.max(60, tr[1]) * 1000) { showToast("Already logged " + tr[0], false, Math.max(1, Math.round((Date.now() - prev.t) / 60000)) + " min ago · tap Log again if you replayed it", go); return; }
+      go();
+    });
+    box.appendChild(b);
+  });
+  const curEl = box.children[cur]; if (curEl) curEl.scrollIntoView({ block: "nearest" });
+}
+async function songRun(c) {   // the songs from this CD logged back to back, newest first, from every device
+  const rows = [], gone = removedMids();
+  try { const j = await fetchSynced(SYNC);
+    for (const m of j.messages || []) { const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
+      const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
+      const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
+      rows.push({ pid: (e.footer && e.footer.text) || m.id, mid: m.id, t: new Date(e.timestamp || m.timestamp).getTime(), song, same: artist === c.a && album === c.t, name: song ? cleanTitle(e.title) : "" }); } } catch (e) {}
+  for (const p of plays) { const r = rows.find((x) => x.pid === p.id); if (r) r.local = true; else rows.push({ pid: p.id, mid: null, local: true, t: p.t, song: p.kind === "song", same: p.cd === c.id, name: p.song || "" }); }
+  rows.sort((a, b) => b.t - a.t);
+  const run = [];
+  for (const r of rows) { if (r.t > Date.now() + 60000) continue; if (r.song && r.same && (!run.length || run[run.length - 1].t - r.t < 3 * 3600e3)) run.push(r); else break; }
+  return run;
+}
+let fullArmed = null;
+$("plFull").addEventListener("click", async () => {
+  const n = nowPlaying(); if (!n || n.p.kind !== "song") return; const c = byId[n.p.cd]; if (!c || !c.tr) return;
+  if (!fullArmed) { $("plFull").textContent = "Tap again: replace the songs with the full album"; $("plFull").classList.add("sure");
+    fullArmed = setTimeout(() => { fullArmed = null; $("plFull").textContent = "Make it a full album"; $("plFull").classList.remove("sure"); }, 4000); return; }
+  clearTimeout(fullArmed); fullArmed = null; $("plFull").disabled = true; $("plFull").textContent = "Working…";
+  const run = await songRun(c);
+  if (!run.length) { $("plFull").disabled = false; $("plFull").textContent = "Make it a full album"; $("plFull").classList.remove("sure"); showToast("No songs from this CD to turn into an album", false); return; }
+  const first = run[run.length - 1], idx = c.tr.findIndex((x) => x[0] === first.name);
+  const before = idx > 0 ? c.tr.slice(0, idx).reduce((a, x) => a + x[1], 0) : 0;
+  const start = first.t - before * 1000;
+  addPlay(c, start);   // the album first, so nothing is lost if a removal fails
+  let failed = 0;
+  for (const r of run) {
+    if (r.mid) { let res; try { res = await fetch(HOOK + "/messages/" + r.mid, { method: "DELETE" }); } catch (e) { res = null; }
+      if (!res || (!res.ok && res.status !== 404)) { failed++; continue; }
+      markRemoved(r.mid); plays = plays.filter((p) => p.id !== r.pid); outbox = outbox.filter((p) => p.id !== r.pid); delete sent[r.pid]; delete undone[r.pid]; saveLog(); saveQ(); }
+    else if (r.local) removePlay(r.pid);
+    if (syncedLast && syncedLast.id === r.pid) syncedLast = null;
+  }
+  lastPlayId = null; $("plFull").disabled = false; $("plFull").textContent = "Make it a full album"; $("plFull").classList.remove("sure"); plSongSig = "";
+  drawNP(); drawPlayer(); drawLoaded();
+  showToast(c.t + " is now a full-album play", false, failed ? failed + " song " + (failed === 1 ? "log" : "logs") + " couldn't be removed · delete " + (failed === 1 ? "it" : "them") + " in History" : "replaced " + run.length + (run.length === 1 ? " song log" : " song logs"));
+});
 function openPlayer() { if (!nowPlaying()) return; drawPlayer(); showSheet($("plSheet")); clearInterval(plTimer); plTimer = setInterval(() => { if (openSheet !== $("plSheet")) { clearInterval(plTimer); return; } drawPlayer(); }, 1000); }
 $("np").addEventListener("click", openPlayer);
 async function findMid(pid) {   // the Discord message of a play: known on this phone, or looked up in the synced log
@@ -1484,7 +1560,7 @@ function drawLoaded() {
   for (let i = 0; i < 5; i++) { const c = byId[L[i]], d = discEl(c, "button"); d.type = "button";
     const no = document.createElement("i"); no.className = "no"; no.textContent = i + 1;
     if (c) { d.setAttribute("aria-label", "Log " + c.t); d.title = c.a + " – " + c.t; d.appendChild(no);
-      if (n && n.p.cd === c.id) { const on = document.createElement("i"); on.className = "on"; on.textContent = n.paused ? "paused" : "now"; d.appendChild(on); }
+      if (n && n.p.cd === c.id) { const on = document.createElement("i"); on.className = "on"; on.textContent = n.paused ? "❚❚" : "▶"; d.appendChild(on); }
       d.addEventListener("click", () => logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]'))); }
     else { d.setAttribute("aria-label", "Empty slot " + (i + 1)); d.textContent = "+"; d.addEventListener("click", () => { openLoaded(); ldSel = i; ldDraw(); ldPickOpen(); }); }
     sl.appendChild(d); }
