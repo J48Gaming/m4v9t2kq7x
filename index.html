@@ -344,6 +344,13 @@
   #tourBox .rate button { border: 0; border-radius: 10px; padding: 12px 2px; font: inherit; font-size: 12.5px; font-weight: 600; background: rgba(127,127,127,.12); color: var(--text); cursor: pointer; }
   #tourBox .rate button:active { background: var(--accent); color: var(--accent-ink); }
   #tourBox .one { width: min(46vw, 200px); margin: 0 auto; }
+  #tourBox .qrow { display: flex; align-items: center; gap: 8px; animation: deal .45s cubic-bezier(.2,.9,.3,1.2) both; }
+  #tourBox .qrow:nth-child(2) { animation-delay: 60ms; } #tourBox .qrow:nth-child(3) { animation-delay: 120ms; }
+  #tourBox .qrow .qs { flex: 1; min-width: 0; animation: none; }
+  #tourBox .pv { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; font: inherit; font-size: 15px; cursor: pointer; background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent-hi); position: relative; overflow: hidden; }
+  #tourBox .pv.on { background: var(--accent); color: var(--accent-ink); }
+  #tourBox .pv.on::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.7); }
+  #tourBox .pv.no { opacity: .35; }
 </style>
 </head>
 <body>
@@ -853,7 +860,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v34";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v35";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -2140,10 +2147,36 @@ function qAlbums() {
 }
 function songButtons(list, kind, head) {
   const box = $("tourBox"); box.className = ""; quizHead(head[0], head[1]);
-  list.forEach((s, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "qa qs"; const tx = document.createElement("div"), nm = document.createElement("div"), sb = document.createElement("div");
+  list.forEach((s, k) => { const row = document.createElement("div"); row.className = "qrow"; const b = document.createElement("button"); b.type = "button"; b.className = "qa qs"; const tx = document.createElement("div"), nm = document.createElement("div"), sb = document.createElement("div");
     nm.className = "nm"; nm.textContent = s.c.tr[s.i][0]; sb.className = "sub"; sb.textContent = kind === "t" ? "track " + (s.i + 1) : s.c.a + " · " + s.c.t; tx.append(nm, sb); b.append(coverEl(s.c), tx);
-    b.addEventListener("click", () => { addVote(kind, s.c.id + "#" + s.i, list.filter((x, j) => j !== k).map((x) => x.c.id + "#" + x.i)); quizDone("Noted", "goes into your song bracket"); }); box.appendChild(b); });
+    b.addEventListener("click", () => { pvStop(); addVote(kind, s.c.id + "#" + s.i, list.filter((x, j) => j !== k).map((x) => x.c.id + "#" + x.i)); quizDone("Noted", "goes into your song bracket"); });
+    const pv = document.createElement("button"); pv.type = "button"; pv.className = "pv"; pv.textContent = "▶"; pv.setAttribute("aria-label", "Preview " + s.c.tr[s.i][0]); pv.addEventListener("click", () => pvToggle(pv, s.c, s.i));
+    row.append(b, pv); box.appendChild(row); });
 }
+// 30-second previews from iTunes, so you can remember how a song goes before picking
+const pvCache = {}, pvAudio = new Audio(); let pvBtn = null; pvAudio.preload = "none";
+pvAudio.addEventListener("timeupdate", () => { if (pvBtn) pvBtn.style.setProperty("--p", Math.min(100, pvAudio.currentTime / 30 * 100) + "%"); });
+pvAudio.addEventListener("ended", () => pvStop());
+function pvStop() { try { pvAudio.pause(); } catch (e) {} if (pvBtn) { pvBtn.classList.remove("on"); pvBtn.textContent = "▶"; pvBtn.style.removeProperty("--p"); } pvBtn = null; }
+const pvNorm = (x) => String(x || "").toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").replace(/[^a-z0-9]+/g, "");
+async function pvUrl(c, i) {
+  const key = c.id + "#" + i; if (key in pvCache) return pvCache[key];
+  const song = c.tr[i][0]; let url = null;
+  try { const r = await jsonp("https://itunes.apple.com/search?entity=song&limit=10&term=" + encodeURIComponent(c.a + " " + song));
+    const res = ((r && r.results) || []).filter((x) => x.previewUrl), want = pvNorm(song), art = pvNorm(c.a);
+    const hit = res.find((x) => pvNorm(x.trackName) === want && pvNorm(x.artistName).includes(art.slice(0, 5))) || res.find((x) => pvNorm(x.trackName).startsWith(want.slice(0, 8)) && pvNorm(x.artistName).includes(art.slice(0, 5)));
+    url = hit ? hit.previewUrl : null; } catch (e) { url = null; }
+  pvCache[key] = url; return url;
+}
+async function pvToggle(btn, c, i) {
+  if (pvBtn === btn) { pvStop(); return; }
+  pvStop(); pvBtn = btn; btn.classList.add("on"); btn.textContent = "…";
+  const url = await pvUrl(c, i); if (pvBtn !== btn) return;
+  if (!url) { btn.classList.remove("on"); btn.classList.add("no"); btn.textContent = "–"; pvBtn = null; showToast("No preview for this one", false); return; }
+  pvAudio.src = url; try { await pvAudio.play(); btn.textContent = "❚❚"; } catch (e) { pvStop(); }
+}
+$("tourSkip").addEventListener("click", pvStop); $("tourDone").addEventListener("click", pvStop);
+setInterval(() => { if (pvBtn && openSheet !== $("tourSheet")) pvStop(); }, 500);
 function qSongs() { songButtons(pickSongs(Math.random() < 0.5 ? 2 : 3), "s", [rnd(["Which song is better?", "Best song of these?", "One song on repeat. Which?"]), "tap one"]); }
 function qTrack() {
   const w = playedWeight(), pool = CDS.filter((c) => c.tr && c.tr.length >= 4), played = pool.filter((c) => w[c.id]), c = rnd(played.length && Math.random() < 0.7 ? played : pool);
@@ -2175,7 +2208,7 @@ async function qGuess() {
 async function openQuiz(chain) {
   if (chain !== undefined) quizChain = !!chain; $("tourBox").textContent = ""; $("tourBox").style.removeProperty("--n");
   $("tourDone").hidden = !quizChain; $("tourSkip").textContent = quizChain ? "Next" : "Skip";
-  const rt = rateTarget(), opts = [["a", 3], ["s", 3], ["t", 2]].concat(rt ? [["r", 3]] : [], plays.length || quizRows ? [["g", 1]] : []);
+  const rt = null, opts = [["a", 3], ["s", 3], ["t", 2]].concat(plays.length || quizRows ? [["g", 1]] : []);
   let r = Math.random() * opts.reduce((s, o) => s + o[1], 0), kind = opts[0][0]; for (const o of opts) { r -= o[1]; if (r <= 0) { kind = o[0]; break; } }
   if (kind === "g" && !(await qGuess())) kind = "a";
   if (kind === "a") qAlbums(); else if (kind === "s") qSongs(); else if (kind === "t") qTrack(); else if (kind === "r") qRate(rt);
