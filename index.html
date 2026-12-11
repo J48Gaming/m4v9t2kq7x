@@ -860,7 +860,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v35";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v36";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1595,13 +1595,15 @@ async function qSync() {
   const H = { Authorization: "Bearer " + tok };
   try {
     qReload();
+    const held = () => !!(Q.pause && Q.pause.since) && !stalePause();   // paused: nothing after it may post until you resume
+    if (held() && Q.items.some((it) => !it.pid && it.qs)) { for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qCommit(); }
     while (Q.cancel && Q.cancel.length) {
       const id = Q.cancel[0];
       const r = await fetch(QS + "/messages/" + encodeURIComponent(id), { method: "DELETE", headers: H });
       if (r.ok || r.status === 404) { qReload(); Q.cancel = (Q.cancel || []).filter((x) => x !== id); qCommit(); qsNote = ""; }
       else { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
     }
-    if (qRunning() && !qsNote) {
+    if (qRunning() && !qsNote && !held()) {
       for (const snap of Q.items.slice()) {
         qReload();
         const it = Q.items.find((x) => x.u === snap.u), now = Date.now();
