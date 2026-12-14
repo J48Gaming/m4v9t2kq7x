@@ -860,7 +860,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v37";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v38";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1194,7 +1194,15 @@ setInterval(drawNP, 1000); setTimeout(drawNP, 300);
 
 // ---------- Share my week: a 1080x1920 story image of the last 7 days ----------
 let shareBlob = null;
-function loadImg(src) { return new Promise((res) => { if (!src) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); }); }
+function loadImg1(src) { return new Promise((res) => { if (!src) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { try { const t = document.createElement("canvas"); t.width = t.height = 2; const g = t.getContext("2d"); g.drawImage(im, 0, 0, 2, 2); t.toDataURL(); res(im); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); }); }
+async function loadImg(src, artist, album) {   // covers on the share cards: a copy the canvas may use (the tiles' cached copy can't be), else Apple's artwork
+  if (src && !/^data:/.test(src)) { const im = await loadImg1(src + (src.includes("?") ? "&" : "?") + "cv=2"); if (im) return im; }
+  if (src) { const im = await loadImg1(src); if (im) return im; }
+  if (artist && album) { try { const r = await jsonp("https://itunes.apple.com/search?entity=album&limit=10&term=" + encodeURIComponent(artist + " " + album));
+    const a = norm(artist), res = ((r && r.results) || []).filter((x) => x.artworkUrl100), hit = res.find((x) => norm(x.artistName || "").includes(a.slice(0, 5)) && norm(x.collectionName || "").includes(norm(album).slice(0, 6))) || res.find((x) => norm(x.artistName || "").includes(a.slice(0, 5)));
+    if (hit) return await loadImg1(hit.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.")); } catch (e) {} }
+  return null;
+}
 function wrapText(g, text, x, y, maxW, lh, maxLines) {
   const words = String(text).split(" "); let line = "", n = 0;
   for (let i = 0; i < words.length; i++) {
@@ -1221,7 +1229,7 @@ async function weekCard() {
   g.fillStyle = "#ffffff"; g.font = F(800, 200); g.fillText(dur(n.weekSecs), 80, 470);
   g.fillStyle = "#cfe9dc"; g.font = F(600, 40); g.fillText(n.weekAlbums + " albums  ·  " + n.weekSongs + " songs  ·  " + n.weekDays + "/7 days", 90, 545);
   if (n.top) {
-    const c = CDS.find((x) => x.a === n.top.artist && x.t === n.top.album) || {}, im = await loadImg(c.c ? c.c.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "");
+    const c = CDS.find((x) => x.a === n.top.artist && x.t === n.top.album) || {}, im = await loadImg(c.c ? c.c.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "", n.top.artist, n.top.album);
     const X = 90, Y = 640, S = 620;
     g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 60; g.fillStyle = "hsl(" + hue(n.top.album) + ",45%,32%)"; g.fillRect(X, Y, S, S); g.restore();
     if (im) { try { g.drawImage(im, X, Y, S, S); } catch (e) {} }
@@ -1275,7 +1283,10 @@ function cardData(rows, kind, now) {
   const alb = new Map(), sng = new Map();
   ps.forEach((p) => {
     const k = p.artist + "\u0001" + p.album, o = alb.get(k) || { artist: p.artist, album: p.album, s: 0 }; o.s += p.secs; alb.set(k, o);
-    if (p.song && p.title) { const k2 = p.title + "\u0001" + p.artist, o2 = sng.get(k2) || { song: p.title, artist: p.artist, album: p.album, n: 0, s: 0 }; o2.n++; o2.s += p.secs; sng.set(k2, o2); }
+    const addS = (title, secs) => { const k2 = norm(title) + "\u0001" + p.artist, o2 = sng.get(k2) || { song: title, artist: p.artist, album: p.album, n: 0, s: 0 }; o2.n++; o2.s += secs; sng.set(k2, o2); };
+    if (p.song && p.title) addS(p.title, p.secs);
+    else if (!p.song) { const c = CDS.find((x) => x.a === p.artist && x.t === p.album) || CDS.find((x) => x.a === p.artist && norm(x.t) === norm(p.album));   // every track the album play got through counts as one listen
+      if (c && c.tr) { let at = 0; const heard = p.secs || c.sec; for (const [nm, len] of c.tr) { if (at + len * 0.5 > heard) break; addS(nm, len); at += len; } } }
   });
   const fd = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return {
@@ -1294,7 +1305,7 @@ async function drawCard(kind) {
   const F = (w, s) => w + " " + s + "px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   const cover = async (artist, album, X, Y, S) => {
     g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 60; g.fillStyle = "hsl(" + hue(album || artist) + ",45%,32%)"; g.fillRect(X, Y, S, S); g.restore();
-    const im = await loadImg(coverOf(artist, album)); if (im) { try { g.drawImage(im, X, Y, S, S); } catch (e) {} }
+    const im = await loadImg(coverOf(artist, album), artist, album); if (im) { try { g.drawImage(im, X, Y, S, S); } catch (e) {} }
   };
   if (!song) {
     g.fillStyle = "#cfe9dc"; g.font = F(700, 44); g.fillText(d.month ? "MY MONTH IN MUSIC" : "MY WEEK IN MUSIC", 90, 190);
