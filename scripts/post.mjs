@@ -457,13 +457,14 @@ const hook = WH.test(own) ? own : (fs.readFileSync(indexFile, "utf8").match(/htt
 const quietNow = () => { const h = new Date(now + TZ).getUTCHours(); return h >= 3 && h < 11; };   // D1: Damascus 03:00–11:00, no phone ping
 const dry = [];
 async function send(embeds, opt = {}) {
-  const body = { username: "CD Log", allowed_mentions: { parse: [] }, embeds };
-  if (quietNow() || opt.silent) body.flags = 4096;
+  const body = { username: "CD Log", allowed_mentions: { parse: [], users: opt.ping ? [opt.ping] : [] }, embeds };
+  if (opt.content) body.content = opt.content;
+  if (!opt.loud && (quietNow() || opt.silent)) body.flags = 4096;   // loud: a post that pings you always notifies, also in quiet hours
   if (DRY) { dry.push({ send: body, thread: opt.thread || null, file: opt.file ? opt.file.name : null }); return { id: "dry" + dry.length, channel_id: "drychan" }; }
   if (!hook) { console.error("no webhook"); return null; }
   const url = hook + "?wait=true" + (opt.thread ? "&thread_id=" + opt.thread : "");
   let init;
-  if (opt.file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(body)); fd.append("files[0]", new Blob([fs.readFileSync(opt.file.path)], { type: "image/jpeg" }), opt.file.name); init = { method: "POST", body: fd }; }
+  if (opt.file) { const fd = new FormData(); fd.append("payload_json", JSON.stringify(body)); fd.append("files[0]", new Blob([fs.readFileSync(opt.file.path)], { type: /\.png$/.test(opt.file.name) ? "image/png" : "image/jpeg" }), opt.file.name); init = { method: "POST", body: fd }; }
   else init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   const r = await fetch(url, init); console.log("posted: " + r.status); if (!r.ok) { console.log(await r.text().catch(() => "")); return null; }
   return r.json();
@@ -480,6 +481,21 @@ async function bot(method, path, body) {   // the sync bot, for threads and pins
   } catch (err) { return null; }
 }
 const stamp = (list, srcs) => { const last = list[list.length - 1]; last.footer = { text: "CD Log" + (srcs && srcs.length ? " · facts from " + srcs.join(" + ") : "") }; last.timestamp = new Date(now).toISOString(); return list; };
+async function ownerId() {   // you: the owner of the server #music-log-27 is in (or DISCORD_USER_ID if set)
+  if (/^\d{15,22}$/.test(process.env.DISCORD_USER_ID || "")) return process.env.DISCORD_USER_ID;
+  const ch = await bot("GET", "/channels/" + CHAN); if (!ch || !ch.guild_id) return null;
+  const g = await bot("GET", "/guilds/" + ch.guild_id); return (g && g.owner_id) || null;
+}
+async function shareCards(kind) {   // the My week / Song of the week cards (or the month ones), each pinging you, then a third ping
+  let made = []; try { const { makeCards } = await import("./cards.mjs"); made = await makeCards(kind, plays, indexFile, now, fs.mkdtempSync("/tmp/cards-")); } catch (err) { console.log("share cards failed: " + err.message); }
+  if (!made.length) { console.log("no share cards for " + kind); return; }
+  const uid = await ownerId(), at = uid ? "<@" + uid + "> " : "", opt = { loud: true, ping: uid || undefined };
+  for (const c of made) {
+    const title = c.kind === "week" ? "📸 My week in music" : c.kind === "month" ? "📸 My month in music" : c.kind === "songweek" ? "📸 Song of the week" : "📸 Song of the month";
+    await send([{ title, color: c.kind.startsWith("song") ? 0xffd34d : GREEN, description: c.span + " · save it for your story", image: { url: "attachment://" + c.name } }], Object.assign({ file: { path: c.path, name: c.name }, content: at.trim() }, opt));
+  }
+  if (uid) await send([], Object.assign({ content: at + "your " + (kind === "month" ? "month" : "week") + " cards are ready 🎶" }, opt));
+}
 async function collage() {   // D6: the covers you played this week in one picture (ImageMagick on the runner)
   const ps = inRange(plays, at(today - 7), at(today)), seen = [], urls = [];
   for (const p of ps.slice().reverse()) { const k = p.artist + "|" + p.album; if (!p.album || seen.includes(k)) continue; seen.push(k); const u = coverFor(p.artist, p.album, plays); if (u && !u.startsWith("data:")) urls.push(u); if (urls.length >= 16) break; }
@@ -530,6 +546,7 @@ async function selftest() {   // posts one 🧪 TEST message per feature (silent
 }
 async function run() {
   if (kind === "selftest") return selftest();
+  if (kind === "cards" || kind === "monthcards") return shareCards(kind === "cards" ? "week" : "month");
   if (kind === "notice") { const e = JSON.parse(fs.readFileSync("notice.json", "utf8")); const r = await send(e); if (!r) process.exitCode = 1; return; }   // a one-off message from notice.json
   if (kind === "after-sync" || kind === "milestones") {
     if (!WH.test(own) && !DRY) { console.log("no RECAP_WEBHOOK: after-sync posts only go to #music, skipping"); return; }
@@ -564,12 +581,14 @@ async function run() {
       for (const p of pins) if ((p.embeds || []).some((x) => x.author && /ALBUM OF THE MONTH/.test(x.author.name || ""))) await bot("DELETE", "/channels/" + chan + "/pins/" + p.id);
       await bot("PUT", "/channels/" + chan + "/pins/" + msg.id);
     }
+    await shareCards("month");
     return;
   }
   if (kind === "weekly") {
     const e = await weekly(); if (!e) { console.log("nothing to post for weekly"); return; }
     await send(stamp(e, e.recapSources));
     const c = await collage(); if (c) await send([{ title: "🖼️ Your week in covers", color: GREEN, description: plural(c.count, "CD") + " you played this week", image: { url: "attachment://" + c.name } }], { file: c.path ? c : null });
+    await shareCards("week");
     return;
   }
   if (kind === "onthisday" || kind === "daily") { const pl = monthPoll(); if (pl) await sendPoll(pl); }

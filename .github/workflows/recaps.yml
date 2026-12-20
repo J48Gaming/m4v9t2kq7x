@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "weekly, monthly, onthisday (daily posts), stats or teaser"
+        description: "weekly, monthly, onthisday (daily posts), stats, teaser, cards (week cards only) or monthcards"
         default: "weekly"
 concurrency:
   group: cd-log
@@ -28,6 +28,11 @@ jobs:
       - name: Cover collage tools
         if: github.event.schedule == '42 4 * * 0' || github.event.inputs.kind == 'weekly' || github.event.inputs.kind == 'selftest'
         run: command -v montage >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+      - name: Share card tools
+        if: github.event.schedule == '42 4 * * 0' || github.event.schedule == '10 5 1 * *' || contains(fromJSON('["weekly","monthly","cards","monthcards"]'), github.event.inputs.kind)
+        run: |
+          npm i --no-save --no-audit --no-fund @napi-rs/canvas@0.1 || true
+          (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter) || true
       - name: Post
         env:
           RECAP_WEBHOOK: ${{ secrets.RECAP_WEBHOOK }}
