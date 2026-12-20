@@ -409,16 +409,26 @@ const saveState = () => { if (STATE) fs.writeFileSync(STATE, JSON.stringify(stat
 let prevData = null; try { if (process.env.PREV && fs.existsSync(process.env.PREV)) prevData = JSON.parse(fs.readFileSync(process.env.PREV, "utf8")); } catch (err) {}
 let curData = null; try { curData = JSON.parse(fs.readFileSync(playsFile, "utf8")); } catch (err) {}
 const ts = (ms) => "<t:" + Math.floor(ms / 1000) + ":t>";
-function queueSummary() {   // D3
-  const q0 = prevData && prevData.queue, q1 = curData && curData.queue, sig = (q) => (q && q.items.length ? JSON.stringify(q.items.map((x) => [x[0], x[1]])) : "");
-  if (!prevData || sig(q0) === sig(q1)) return null;
-  if (sig(q1)) {
-    const it = q1.items, end = it[it.length - 1][2] + it[it.length - 1][3] * 1000, total = it.reduce((a, x) => a + x[3], 0);
-    return { title: sig(q0) ? "🔁 Queue changed" : "🗒️ Tonight's queue", color: 0x7d8a93, description: it.map((x) => "**" + x[1] + "**").join(" → ") + "\n-# " + plural(it.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
+function queueSummary() {   // D3: one message when a queue starts, really changes, finishes or is stopped
+  // Works from what is still left to play, and remembers what it last said (state.q), so a pause, a CD ending, or an old
+  // "Up next" post being re-posted or cleaned up later never sends a message on its own.
+  const q1 = curData && curData.queue, endOf = (x) => x[2] + x[3] * 1000;
+  if (q1 && q1.paused) return null;                                   // paused: say nothing until it resumes or stops
+  const live = (q) => (q && q.items ? q.items.filter((x) => endOf(x) > now) : []);
+  const sig = (items) => (items.length ? JSON.stringify(items.map((x) => [x[0], x[1]])) : "");
+  const cur = live(q1), curSig = sig(cur), was = state.q || null, wasSig = was ? sig(was.items) : "";
+  if (state.q === undefined) { state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null; return null; }   // first run with this version: just remember
+  if (curSig === wasSig) { if (was) state.q = { items: cur, shuffle: was.shuffle }; return null; }
+  if (curSig && wasSig && sig(live(was)) === curSig) { state.q = { items: cur, shuffle: !!q1.shuffle }; return null; }   // only finished CDs dropped off
+  state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null;
+  if (curSig) {
+    const end = endOf(cur[cur.length - 1]), total = cur.reduce((a, x) => a + x[3], 0), sh = !!q1.shuffle;
+    return { title: wasSig ? "🔁 Queue changed" : sh ? "🔀 Tonight's shuffle" : "🗒️ Tonight's queue", color: 0x7d8a93, description: cur.map((x) => "**" + x[1] + "**").join(sh ? " · " : " → ") + "\n-# " + plural(cur.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
   }
-  const done = q0.items.filter((x) => x[2] <= now);
+  const items = was.items, done = items.filter((x) => x[2] <= now), ended = endOf(items[items.length - 1]) <= now + 60e3;
+  if (now - endOf(items[items.length - 1]) > 3 * 3600e3) return null;   // noticed very late (sync was down): stay quiet
   if (!done.length) return { title: "⏹ Queue stopped", color: 0x7d8a93, description: "Nothing from it was played." };
-  return { title: done.length < q0.items.length && q0.items[q0.items.length - 1][2] > now ? "⏹ Queue stopped early" : "✅ Queue finished", color: 0x7d8a93, description: plural(done.length, "CD") + " · " + fmtDur(done.reduce((a, x) => a + x[3], 0)) + " of music" };
+  return { title: ended ? (was.shuffle ? "✅ Shuffle finished" : "✅ Queue finished") : "⏹ Queue stopped early", color: 0x7d8a93, description: plural(done.length, "CD") + " · " + fmtDur(done.reduce((a, x) => a + x[3], 0)) + " of music" };
 }
 function nowSpinning() {   // 7: one message in #music that edits itself
   const last = plays[plays.length - 1]; if (!last) return null;
@@ -495,8 +505,8 @@ async function selftest() {   // posts one 🧪 TEST message per feature (silent
   const sf = await songFact(); if (sf) await post("song fact of the day", [sf]); else ok("song fact (needs a play yesterday with a Wikipedia page)", false);
   await post("Tame Impala week-before recap", [tameRecap(true)]);
   const last = plays[plays.length - 1], fakeQ = { mid: "1", items: [[last.artist, last.album, now + 60e3, 2400], ["Radiohead", "Kid A", now + 2500e3, 2997]] };
-  prevData = { messages: [] }; curData = Object.assign({}, curData, { queue: fakeQ }); await post("queue summary (start)", [queueSummary()]);
-  prevData = { queue: fakeQ }; curData = Object.assign({}, curData, { queue: null }); await post("queue summary (stopped)", [queueSummary()]);
+  state.q = null; curData = Object.assign({}, curData, { queue: fakeQ }); await post("queue summary (start)", [queueSummary()]);
+  curData = Object.assign({}, curData, { queue: null }); await post("queue summary (stopped)", [queueSummary()]);
   curData = JSON.parse(fs.readFileSync(playsFile, "utf8"));
   const ns = nowSpinning(), m1 = await post("now spinning (post)", [ns.e]); if (m1) ok("now spinning (edit in place)", await edit(m1.id, [T(Object.assign({}, ns.e, { description: (ns.e.description || "") + "\n(edited)" }))]));
   await post("sync health warning", [{ title: "Your CD log hasn't synced for a while", color: 0xff9f1c, description: "sample" }]);
