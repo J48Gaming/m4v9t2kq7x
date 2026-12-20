@@ -36,7 +36,7 @@ let queue = null;
 for (const m of [...fetched.keys()].sort(cmp).reverse().map((id) => rawById.get(id))) {
   const e = m && (m.embeds || [])[0]; if (!e || !String(e.title || "").startsWith("🗒️")) continue;
   const ft = (e.footer && e.footer.text) || ""; if (!ft.startsWith("q1:")) continue;
-  try { const items = JSON.parse(ft.slice(3)).filter((x) => Array.isArray(x) && x.length >= 4).map((x) => [String(x[0]), String(x[1]), +x[2], +x[3]]); queue = { mid: m.id, items, edited: m.edited_timestamp || m.timestamp }; } catch (err) {}
+  try { const items = JSON.parse(ft.slice(3)).filter((x) => Array.isArray(x) && x.length >= 4).map((x) => [String(x[0]), String(x[1]), +x[2], +x[3]]); queue = { mid: m.id, items, edited: m.edited_timestamp || m.timestamp }; if (/paused/i.test(e.title)) queue.paused = true; if (/shuffle/i.test(e.title)) queue.shuffle = true; } catch (err) {}
   break;
 }
 let added = 0, removed = 0, changed = 0;
