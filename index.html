@@ -367,7 +367,7 @@
 <div id="siriSheet" class="sheet" role="dialog" aria-label="Which CD?"><div class="grab"></div><div class="shead"><div><b>Which CD?</b><span id="siriSub"></span></div></div><div class="tracks"><div id="siriPick"></div></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">Queue these</button></div></div>
 <div id="tSheet" class="sheet" role="dialog" aria-label="Played today"><div class="grab"></div><div class="shead"><div><b id="tTitle">Played today</b><span id="tSub"></span></div></div><div class="robar"><button type="button" id="tPrev" aria-label="Earlier day">‹</button><b id="tDay"></b><button type="button" id="tNext" aria-label="Later day">›</button></div><div class="tracks"><div id="tRows" data-anim="1"></div></div><div class="qhint" id="tNote"></div><div class="qhint" id="tRow"><span id="tState"></span> <button type="button" id="tBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="tForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="tTok" type="password" placeholder="Paste the reader token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="tSave" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div></div>
-<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><label id="qMellowBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qMellow" style="width:18px;height:18px;accent-color:var(--accent)">Mellow</label><button type="button" id="qSleep">Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><button type="button" id="qStart" class="go">Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">Next now</button><button type="button" id="qAwake">Screen on: off</button><button type="button" id="qStop">Stop queue</button></div></div>
+<div id="qSheet" class="sheet" role="dialog" aria-label="Listening queue"><div class="grab"></div><div class="shead"><div><b>Listening queue</b><span id="qSub"></span></div></div><div class="tracks"><div id="qSlots"></div><input id="qSearch" type="search" placeholder="Search a CD to add…" autocomplete="off"><div id="qAll"></div><div id="qGrid" class="qgrid"></div></div><div class="qhint" id="qHint"></div><div class="qhint" id="qsRow"><span id="qsState"></span> <button type="button" id="qsBtn" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px"></button><div id="qsForm" hidden style="display:flex;gap:6px;justify-content:center;margin-top:4px"><input id="qsTok" type="password" placeholder="Paste your QStash token" autocomplete="off" style="font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:8px 10px;min-width:0;flex:1"><button type="button" id="qsSave" class="go" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink)">Save</button></div></div><div class="p5bar" id="qBar"><button type="button" id="qFill">Fill with Pick 5</button><span id="qSleepBox" style="display:flex;align-items:center;gap:6px"><select id="qHours" aria-label="Hours of music" style="font:inherit;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:10px 8px"><option value="1">1 h</option><option value="1.5">1.5 h</option><option value="2">2 h</option><option value="3" selected>3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select><label id="qMellowBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qMellow" style="width:18px;height:18px;accent-color:var(--accent)">Mellow</label><button type="button" id="qSleep">Sleep timer</button></span><span id="qTimeBox"><label for="qTime">at</label><input id="qTime" type="time"></span><label id="qShufBox" style="display:flex;align-items:center;gap:4px;font:inherit;white-space:nowrap"><input type="checkbox" id="qShuf" style="width:18px;height:18px;accent-color:var(--accent)">Shuffle</label><button type="button" id="qStart" class="go">Start now</button><button type="button" id="qClear">Clear</button><button type="button" id="qSkip">Next now</button><button type="button" id="qAwake">Screen on: off</button><button type="button" id="qStop">Stop queue</button></div></div>
 <div id="stSheet" class="sheet" role="dialog" aria-label="Your stats"><div class="grab"></div><div class="shead"><div><b>Stats &amp; records</b><span id="stSub"></span></div></div><div class="tracks"><div id="stCount" hidden><b></b><span>Your stats &amp; records open in a moment…</span></div><div id="stBody" data-anim="1"></div></div><div class="qhint" id="stNote"></div></div>
 <div id="calSheet" class="sheet" role="dialog" aria-label="Calendar"><div class="grab"></div><div class="shead"><div><b>Calendar</b><span id="calSub"></span></div></div><div class="robar"><button type="button" id="calPrev" aria-label="Previous month">‹</button><b id="calMonth"></b><button type="button" id="calNext" aria-label="Next month">›</button></div><div class="tracks"><div id="calBody" data-anim="1" class="cal"></div></div></div>
 <div id="tourSheet" class="sheet" role="dialog" aria-label="Quick quiz"><div class="grab"></div><div class="shead"><div><b id="tourT">Which do you prefer?</b><span id="tourS">one tap</span></div></div><div id="tourBox"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button><button type="button" id="tourDone" hidden>Done</button></div></div>
@@ -413,11 +413,12 @@ function buildPlay(c, t, id) {
   return { id: id || "p" + t.toString(36) + Math.random().toString(36).slice(2, 6), cd: c.id, artist: c.a, title: c.t, genre: c.g, secs: c.sec, mins: Math.round(c.sec / 6) / 10, year: c.y, day: dayStr(new Date(t)), t };
 }
 function shareNow(p) {   // the latest play (or "nothing") is shared with your other devices through the queue state
-  try { qReload(); Q.now = p ? { id: p.id, kind: p.kind, cd: p.cd, artist: p.artist, title: p.title, song: p.song || "", track: p.track, secs: p.secs, t: p.t, at: Date.now() } : { id: null, at: Date.now() };
+  try { qReload(); Q.now = p ? { id: p.id, kind: p.kind, cd: p.cd, artist: p.artist, title: p.title, song: p.song || "", shuffle: p.shuffle || "", track: p.track, secs: p.secs, t: p.t, at: Date.now() } : { id: null, at: Date.now() };
     qCommit(); setTimeout(qPush, 0); } catch (e) {}
 }
 function addPlay(c, at, opts) {     // opts.noPost: the cloud scheduler already posts this one to Discord
   const t = at || Date.now(), play = buildPlay(c, t, opts && opts.id), quiet = !!(opts && opts.noPost);
+  if (opts && opts.sh) play.shuffle = opts.sh;
   plays.unshift(play);
   lastPlayId = quiet ? null : play.id;
   saveLog();
@@ -467,6 +468,7 @@ function embedFor(p, thumb) {
     e.description = "**" + p.artist + "**";
     e.fields = [{ name: "Length", value: len, inline: true }, { name: "Genre", value: p.genre || "—", inline: true }, { name: "Released", value: String(p.year || "—"), inline: true }];
   }
+  if (p.shuffle) e.fields.push({ name: "Shuffle", value: "🔀 " + p.shuffle, inline: false });
   if (p.mood) e.fields.push({ name: "Mood", value: p.mood, inline: true });
   if (p.pausedTxt) e.fields.push({ name: "Paused", value: p.pausedTxt, inline: false });
   if (p.stopped) e.fields.push({ name: "Full length", value: fmtLen(p.fullSecs || p.secs), inline: true }, { name: "Stopped", value: "⏹ " + p.stopped, inline: false });
@@ -860,7 +862,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v38";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v39";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -962,7 +964,7 @@ async function loadStats() {
     const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const pid = (e.footer && e.footer.text) || m.id; if (seen.has(pid)) continue; seen.add(pid);
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
-    rows.push({ mood: f.Mood || "", stopped: !!f.Stopped, t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, title: song ? cleanTitle(e.title) : "", artist: song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album: song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title) });
+    rows.push({ mood: f.Mood || "", shuffle: !!f.Shuffle, stopped: !!f.Stopped, t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, title: song ? cleanTitle(e.title) : "", artist: song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album: song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title) });
   }
   plays.forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) rows.push({ t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60), song: p.kind === "song", artist: p.artist, album: p.title }); });   // just logged here, not synced yet
   return rows;
@@ -1153,11 +1155,14 @@ $("mShare").addEventListener("click", viaMenu(openShare));
 // ---------- Now playing: the latest play on this phone, while it should still be spinning ----------
 let syncedLast = null, syncedAt = 0;   // the newest play from any device, refreshed from the synced log
 async function refreshSyncedLast() {
+  try { const j0 = await fetchSynced(SYNC), qq = j0 && j0.queue; qReload();
+    if (qq && qq.mid && qq.mid !== Q.annMid && !qq.paused && (qq.items || []).length && qq.items.every((x) => x[2] + x[3] * 1000 < Date.now() - 15 * 60e3)) fetch(HOOK + "/messages/" + qq.mid, { method: "DELETE" }).catch(() => {});
+  } catch (e) {}
   try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
-    syncedLast = { pause: parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? cleanTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
+    syncedLast = { shuffle: f.Shuffle ? f.Shuffle.replace(/^🔀\s*/u, "") : "", pause: parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? cleanTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
     drawNP();
   } catch (e) {}
 }
@@ -1186,7 +1191,7 @@ function drawNP() {
   const img = box.querySelector("img"), src = coverSrc(c) || (c.c ? big(c.c) : "") || n.p.thumb || ""; if (src && img.getAttribute("src") !== src) img.src = src;
   box.classList.toggle("paused", n.paused); const nb = box.querySelector("b"), label = (n.paused ? "Paused · " : "") + (n.p.kind === "song" ? n.p.song : n.p.title);
   if (nb.dataset.l !== label) { nb.dataset.l = label; nb.textContent = ""; const eq = document.createElement("i"); eq.className = "eq"; eq.setAttribute("aria-hidden", "true"); eq.innerHTML = "<s></s><s></s><s></s>"; nb.append(eq, label); nb.classList.remove("swap"); void nb.offsetWidth; nb.classList.add("swap"); }
-  box.querySelector("span").textContent = n.p.artist + (n.p.kind === "song" ? " · " + n.p.title : "");
+  box.querySelector("span").textContent = n.p.artist + (n.p.kind === "song" ? " · " + n.p.title : "") + (n.p.shuffle || (n.p.id && Q.shuffle && (Q.items || []).some((it) => it.pid === n.p.id)) ? " · shuffle" : "");
   box.querySelector(".npbar i").style.width = (100 * n.el / n.len).toFixed(1) + "%";
   box.querySelector("small").textContent = fmtLen(n.el) + " / " + fmtLen(n.len);
 }
@@ -1621,7 +1626,8 @@ async function qSync() {
         if (!it || it.pid || it.qs || it.at < now + 5000 || it.at > now + 6.5 * 864e5) continue;
         const c = byId[it.cd]; if (!c) continue;
         const pre = it.pre || qPre(it);
-        const init = await postInit(buildPlay(c, it.at, pre), true);   // scheduled posts are plain JSON (no attached cover file)
+        const bp = buildPlay(c, it.at, pre), sh = shTxt(it.cd); if (sh) bp.shuffle = sh;
+        const init = await postInit(bp, true);   // scheduled posts are plain JSON (no attached cover file)
         const headers = Object.assign({}, init.headers || {}, H, { "Upstash-Not-Before": String(Math.floor(it.at / 1000)), "Upstash-Retries": "3", "Upstash-Deduplication-Id": pre });
         const r = await fetch(QS + "/publish/" + HOOK, { method: "POST", headers, body: init.body });
         if (!r.ok) { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
@@ -1845,20 +1851,29 @@ const qSave = () => { ldFromQueue(); qCommit(); setTimeout(qSync, 0); clearTimeo
 let qAnnT = null, qAnnBusy = false;
 async function qAnnounce() {   // one "Up next" post in the log channel, edited as the queue changes and deleted when it ends
   if (qAnnBusy) return; qAnnBusy = true;
+  const want = () => {   // what the post should say right now (sig "" = no post)
+    qReload(); const now = Date.now(), paused = !!(Q.pause && Q.pause.since) && !stalePause();
+    const left = qRunning() ? Q.items.filter((it) => !it.pid || (paused && it.pid === Q.pause.pid) || qEnd(it) > now) : [];
+    return { left, paused, sig: left.length ? JSON.stringify(left.map((it) => [it.cd, it.at])) + (Q.shuffle ? "s" : "") + (paused ? "p" : "") : "" };
+  };
+  const drop = async () => { const mid = Q.annMid; if (mid) { const r = await fetch(HOOK + "/messages/" + mid, { method: "DELETE" }); if (!r.ok && r.status !== 404) return; } qReload(); Q.annMid = null; Q.annSig = ""; qCommit(); };
   try {
-    qReload(); const now = Date.now(), run = qRunning() && !(Q.pause && Q.pause.since), left = run ? Q.items.filter((it) => !it.pid || qEnd(it) > now) : [];
-    const sig = run ? JSON.stringify(left.map((it) => [it.cd, it.at])) : "";
-    if (sig === (Q.annSig || "")) return;
-    const mid = Q.annMid;
-    if (!sig) { if (mid) { const r = await fetch(HOOK + "/messages/" + mid, { method: "DELETE" }); if (!r.ok && r.status !== 404) return; } qReload(); Q.annMid = null; Q.annSig = ""; qCommit(); return; }
-    const lines = left.map((it, i) => { const c = byId[it.cd] || {}; return (i + 1) + ". **" + c.t + "** · " + c.a + " — <t:" + Math.floor(it.at / 1000) + ":t>"; });
+    let w = want();
+    if (w.sig === (Q.annSig || "")) return;
+    if (w.sig && !Q.annMid) { await qPull(); w = want(); if (w.sig === (Q.annSig || "")) return; }   // about to post a new message: make sure this device's copy of the queue is current first
+    if (!w.sig) { await drop(); return; }
+    const left = w.left, lines = left.map((it, i) => { const c = byId[it.cd] || {}; return (i + 1) + ". **" + c.t + "** · " + c.a + (Q.shuffle ? "" : " — <t:" + Math.floor(it.at / 1000) + ":t>"); });
     const end = qEnd(left[left.length - 1]), data = left.map((it) => { const c = byId[it.cd] || {}; return [c.a, c.t, it.at, c.sec || 0]; });
-    const emb = { title: "🗒️ Up next", color: 0x7d8a93, description: lines.join("\n") + "\n-# ends about <t:" + Math.floor(end / 1000) + ":t>", footer: { text: "q1:" + JSON.stringify(data) } };
+    const emb = { title: "🗒️ Up next" + (Q.shuffle ? " · shuffle" : "") + (w.paused ? " · paused" : ""), color: 0x7d8a93, description: lines.join("\n") + "\n-# " + (w.paused ? "paused" : "ends about <t:" + Math.floor(end / 1000) + ":t>"), footer: { text: "q1:" + JSON.stringify(data) } };
     const body = JSON.stringify({ username: "CD Log", flags: 4096, allowed_mentions: { parse: [] }, embeds: [emb] });
+    const mid = Q.annMid;
     let r = mid ? await fetch(HOOK + "/messages/" + mid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [emb] }) }) : null;
     let newMid = mid;
-    if (!r || r.status === 404) { r = await fetch(HOOK + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body }); if (r.ok) newMid = (await r.json()).id; }
-    if (r.ok) { qReload(); Q.annMid = newMid; Q.annSig = sig; qCommit(); }
+    if (!r || r.status === 404) {
+      if (r) { await qPull(); if (!want().sig) { qReload(); Q.annMid = null; Q.annSig = ""; qCommit(); return; } }   // the post is gone: only post again if the queue really is still on
+      r = await fetch(HOOK + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body }); if (r.ok) newMid = (await r.json()).id;
+    }
+    if (r.ok) { qReload(); Q.annMid = newMid; Q.annSig = w.sig; qCommit(); }
   } catch (e) {} finally { qAnnBusy = false; }
 }
 setInterval(() => { if (!document.hidden) qAnnounce(); }, 60000);
@@ -1898,9 +1913,15 @@ function qTimeVal() {
   const v = $("qTime").value; if (!v) return qAfter();
   const p = v.split(":").map(Number), d = new Date(); d.setHours(p[0], p[1], 0, 0); return d.getTime();
 }
+function shTxt(cd) {   // "shuffled with A, B": the other CDs in a shuffled queue
+  if (!Q.shuffle) return "";
+  const o = Q.items.filter((x) => x.cd !== cd).map((x) => (byId[x.cd] || {}).t).filter(Boolean);
+  return o.length ? "shuffled with " + o.join(", ") : "shuffled";
+}
 function qStart() {
   if (!Q.items.length) return;
   const start = qTimeVal();
+  Q.shuffle = $("qShuf").checked && Q.items.length > 1;
   Q.items.forEach((it) => { it.pid = null; }); qChain(0, start); qSave(); tickQueue();
 }
 function stalePause() {   // a pause left over from a CD that ended, was stopped, replaced or removed
@@ -1921,7 +1942,7 @@ function tickQueue() {
       if (it.pid) continue;
       if (it.at > now) break;
       const c = byId[it.cd];
-      it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true } : { id: qPre(it) }).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
+      it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true, sh: shTxt(it.cd) } : { id: qPre(it), sh: shTxt(it.cd) }).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
       qSave();
       if (c) posted.push([c, it.at]);
     }
@@ -1944,7 +1965,7 @@ function qRender() {
   const run = qRunning(), n = Q.items.length, b = $("qbtn");
   b.classList.toggle("live", run);
   if (!run) b.textContent = n ? "Queue (" + n + "/" + MAXQ + ")" : "Queue 5";
-  else { const nx = Q.items.find((it) => !it.pid); b.textContent = nx ? "Queue · next " + clock(nx.at) : "Playing · ends " + clock(qEff(n - 1)); }
+  else { const nx = Q.items.find((it) => !it.pid); b.textContent = Q.shuffle ? "Shuffle · ends " + clock(qEff(n - 1)) : nx ? "Queue · next " + clock(nx.at) : "Playing · ends " + clock(qEff(n - 1)); }
   wakeSync();
   if (openSheet === $("qSheet")) qDraw();
 }
@@ -1970,7 +1991,7 @@ function qDraw() {
     const tag = document.createElement("i"); tag.textContent = i + 1; cv.appendChild(tag);
     let sub;
     if (!run) sub = fmtLen(c.sec) + " · " + c.g;
-    else if (it.pid) { const eff = qEff(i); if (now < eff) { row.classList.add("now"); sub = "playing now · until " + clock(eff); } else { row.classList.add("past"); sub = "✓ played " + clock(it.at); } }
+    else if (it.pid) { const eff = qEff(i); if (now < eff) { row.classList.add("now"); sub = Q.shuffle ? "in the shuffle now" : "playing now · until " + clock(eff); } else { row.classList.add("past"); sub = (Q.shuffle ? "✓ shuffled · logged " : "✓ played ") + clock(it.at); } }
     else sub = "starts " + clock(it.at) + (it.qs ? " · scheduled" : "") + " · " + fmtLen(c.sec);
     const t = document.createElement("div"); t.className = "qt"; const tb = document.createElement("b"), ts = document.createElement("span");
     tb.textContent = c.t; ts.textContent = c.a + " · " + sub; t.append(tb, ts); row.append(cv, t);
@@ -1982,7 +2003,7 @@ function qDraw() {
   }
   const total = Q.items.reduce((a, it) => a + qSecs(it), 0);
   $("qSub").textContent = !n ? ""
-    : run ? "Running · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(qTimeVal() + total * 1000) + (qTimeVal() > now + 30000 ? " if it starts after this CD" : " if started now");
+    : run ? (Q.shuffle ? "Shuffling " + n + " CDs" : "Running") + " · ends about " + clock(qEff(n - 1)) : "Total " + hm(total) + " · would end about " + clock(qTimeVal() + total * 1000) + (qTimeVal() > now + 30000 ? " if it starts after this CD" : " if started now");
   document.querySelectorAll("#qGrid button").forEach((b) => b.classList.toggle("in", Q.items.some((it) => it.cd === b.dataset.id)));
   const cloud = !!qsTok();
   $("qHint").textContent = run && !cloud ? "Posts go out while this page is open. If the phone sleeps they catch up with the right times when you come back." : "";
@@ -1991,7 +2012,7 @@ function qDraw() {
   const v = $("qTime").value, st = qTimeVal();
   $("qStart").textContent = v ? (st < now - 60000 ? "Log from " : "Start at ") + v : st > now + 30000 ? "Start after this CD · " + clock(st) : "Start now";
   $("qStart").disabled = !n;
-  $("qFill").hidden = run || n >= MAXQ; $("qSleepBox").hidden = run; $("qTimeBox").hidden = run; $("qStart").hidden = run; $("qClear").hidden = run || !n;
+  $("qShufBox").hidden = run || n < 2; $("qFill").hidden = run || n >= MAXQ; $("qSleepBox").hidden = run; $("qTimeBox").hidden = run; $("qStart").hidden = run; $("qClear").hidden = run || !n;
   $("qSkip").hidden = !run; $("qStop").hidden = !run; $("qAwake").hidden = !run || cloud;
   $("qAwake").textContent = "Screen on: " + (store.get("cdlog-awake") === "1" ? "on" : "off");
 }
@@ -2038,6 +2059,8 @@ function fitQueue(hours, mellowOnly) {
   }
   return best;
 }
+$("qShuf").checked = store.get("cdlog-shuffle") === "1";
+$("qShuf").addEventListener("change", () => store.set("cdlog-shuffle", $("qShuf").checked ? "1" : "0"));
 $("qMellow").checked = store.get("cdlog-mellow") !== "0";
 $("qMellow").addEventListener("change", () => store.set("cdlog-mellow", $("qMellow").checked ? "1" : "0"));
 $("qSleep").addEventListener("click", () => {
