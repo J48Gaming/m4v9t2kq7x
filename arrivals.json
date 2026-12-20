@@ -120,6 +120,86 @@
     "amount": 50,
     "currency": "BRL"
    }
+  },
+  {
+   "artist": "Tame Impala",
+   "title": "Currents",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 12.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Tame Impala",
+   "title": "The Slow Rush",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 12.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Tame Impala",
+   "title": "Deadbeat",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 18.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Arcane",
+   "title": "Arcane League of Legends: Season 2 (Soundtrack)",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 14.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Justin Hurwitz",
+   "title": "La La Land (Soundtrack)",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 12.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "The Weeknd",
+   "title": "The Highlights",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 14.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Pearl Jam",
+   "title": "Ten",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 9.95,
+    "currency": "EUR"
+   }
+  },
+  {
+   "artist": "Muse",
+   "title": "Black Holes & Revelations",
+   "received": "2026-12-19",
+   "source": "Totemtanz, Spain (brought by Elias)",
+   "paid": {
+    "amount": 7.95,
+    "currency": "EUR"
+   }
   }
  ]
 }
