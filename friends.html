@@ -211,7 +211,8 @@ function liveGuess(box, p, c0, gk) {   // something is spinning: guess it before
   const rnd = seeded(Math.floor(p.t / 1000)), opts = [c0, ...CDS.filter((c) => c.id !== c0.id && c.c).sort(() => rnd() - .5).slice(0, 3)].sort(() => rnd() - .5);
   box.className = "now reveal in guess";
   box.innerHTML = '<div class="k"><span class="eq"><span></span><span></span><span></span></span>GUESS WHAT I\'M PLAYING</div><div class="np">' + img(p.img) + '<div><b>? ? ?</b><span class="a">Pick the CD to see it</span></div></div>' +
-    '<div class="opts live">' + opts.map((c) => '<button type="button" class="gbtn" data-lg="' + esc(c.id) + '">' + esc(c.t) + "<span>" + esc(c.a) + "</span></button>").join("") + "</div>";
+    '<div class="opts live">' + opts.map((c) => '<button type="button" class="gbtn" data-lg="' + esc(c.id) + '">' + esc(c.t) + "<span>" + esc(c.a) + "</span></button>").join("") + "</div>" + reactBox(p);
+  wireReact(p);
   box.querySelectorAll("[data-lg]").forEach((b) => b.onclick = () => {
     const won = b.dataset.lg === c0.id; try { localStorage.setItem(gk, JSON.stringify({ won })); } catch (e) {}
     box.dataset.key = ""; renderNow();
