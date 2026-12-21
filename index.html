@@ -943,7 +943,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v45";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v46";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1262,7 +1262,7 @@ async function refreshSyncedLast() {
     drawNP();
   } catch (e) {}
 }
-setTimeout(refreshSyncedLast, 1500); setInterval(() => { if (!document.hidden) refreshSyncedLast(); }, 45000);
+let syncTried = false; setTimeout(() => refreshSyncedLast().finally(() => { syncTried = true; tickQueue(); }), 300); setInterval(() => { if (!document.hidden) refreshSyncedLast(); }, 45000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSyncedLast(); });
 function pauseOf(p) {   // { since: ms or 0, off: ms } — how long this play has been paused
   if (Q.pause && Q.pause.pid === p.id) return { since: Q.pause.since || 0, off: Q.pause.off || 0 };
@@ -2081,7 +2081,7 @@ function qHeal() {   // Discord says the CD is paused, but this device moved the
 }
 function tickQueue() {
   qReload();
-  if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncedAt || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
+  if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncTried || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
   try { qHeal(); } catch (e) {}
   if (stalePause()) { Q.pause = null; qSave(); }
   { const n0 = nowPlaying(); if (n0 && n0.paused && !(Q.pause && Q.pause.pid === n0.p.id)) { const pz = pauseOf(n0.p); Q.pause = { pid: n0.p.id, since: pz.since, off: pz.off }; for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qSave(); } }   // paused on another device: hold here too
