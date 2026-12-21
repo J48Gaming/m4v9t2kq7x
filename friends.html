@@ -87,7 +87,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-const FBUILD = "f7";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f8";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -131,11 +131,11 @@ function nowState() {   // what's on right now: the live status if it's newer th
   const last = plays[plays.length - 1];
   if (live && live.at && (!last || live.at >= last.t - 5000)) {
     if (live.none) return null;
-    const el = live.paused ? live.el : live.el + (Date.now() - live.at) / 1000;
-    if (el < live.len || live.paused) {
+    const len = live.len || (cdOf(live.artist, live.album) || {}).sec || 0, el = live.paused ? live.el : live.el + (Date.now() - live.at) / 1000;
+    if (live.paused ? Date.now() - live.at < 3 * 3600e3 : el < len) {   // a pause left for hours counts as stopped, like the log
       const hit = plays.find((x) => Math.abs(x.t - live.t) < 2000 && x.artist === live.artist);
-      const p = Object.assign({}, hit || { t: live.t, artist: live.artist, album: live.album, song: live.song, img: cov(live.artist, live.album) }, { secs: live.len, shuffle: live.shuffle || (hit && hit.shuffle), stopped: false, pausedSince: 0, pausedOff: 0 });
-      return { p, paused: !!live.paused, el: Math.min(el, live.len) };
+      const p = Object.assign({}, hit || { t: live.t, artist: live.artist, album: live.album, song: live.song, img: cov(live.artist, live.album) }, { secs: len, shuffle: live.shuffle || (hit && hit.shuffle), stopped: false, pausedSince: 0, pausedOff: 0 });
+      return { p, paused: !!live.paused, el: len ? Math.min(el, len) : el };
     }
     if (last && Math.abs(live.t - last.t) < 2000) return null;   // the live status already saw this one end
   }
@@ -202,15 +202,15 @@ function renderNow() {
     box.className = "now off reveal in"; box.innerHTML = last ? '<div class="k">LAST SPUN · ' + esc(ago(last.t + last.secs * 1000)) + '</div><div class="np">' + img(last.img) + '<div><b>' + esc(last.song || last.album) + '</b><span class="a">' + esc(last.artist) + "</span></div></div>" + reactBox(last) : '<div class="k">NOTHING SPINNING</div>';
     if (last) wireReact(last); return;
   }
-  const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = Math.min(100, (s.el / total) * 100);
+  const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = total > 0 ? Math.min(100, (s.el / total) * 100) : 0;
   const gk = "cdf-live-" + p.t; let g = null; try { g = JSON.parse(localStorage.getItem(gk)); } catch (e) {}
   const c0 = cdOf(p.artist, p.album);
   if (!g && c0 && !p.song) return liveGuess(box, p, c0, gk, s.paused);
   const key = p.t + "|" + s.paused + "|" + (tr ? tr.n : 0) + "|" + (queue && queue.edited);
-  if (box.dataset.key && box.dataset.key !== key && box.querySelector(".rec.on, .noteBox.on")) { box.dataset.key = key; }   // a friend is writing: don't rebuild under them
-  if (box.dataset.key === key) {   // same song: only move the bar and the clock
+  const writing = box.dataset.key && box.dataset.key !== key && box.querySelector(".rec.on, .noteBox.on");   // a friend is writing: don't rebuild under them, catch up once they close it
+  if (box.dataset.key === key || writing) {   // same song: only move the bar and the clock
     const bar = box.querySelector(".bar i"), t = box.querySelectorAll(".times span");
-    if (bar) bar.style.width = pct.toFixed(2) + "%"; if (t.length === 2) { t[0].textContent = mmss(s.el); t[1].textContent = "-" + mmss(total - s.el); }
+    if (bar) bar.style.width = pct.toFixed(2) + "%"; if (t.length === 2) { t[0].textContent = mmss(s.el); t[1].textContent = total > 0 ? "-" + mmss(total - s.el) : ""; }
     return;
   }
   box.dataset.key = key;
@@ -219,7 +219,7 @@ function renderNow() {
     '<div class="k"><span class="eq"><span></span><span></span><span></span></span>' + (s.paused ? "PAUSED" : p.shuffle ? "ON SHUFFLE" : "PLAYING NOW") + "</div>" +
     '<div class="np">' + img(p.img) + "<div><b>" + esc(p.song || p.album) + '</b><span class="a">' + esc(p.artist) + (p.song && p.album ? " · " + esc(p.album) : "") + "</span>" +
     (tr ? '<div class="tr">' + esc(tr.name) + " <em>· track " + tr.n + " of " + tr.of + "</em></div>" : "") + "</div></div>" +
-    '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="times"><span>' + mmss(s.el) + "</span><span>-" + mmss(total - s.el) + "</span></div>" +
+    '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="times"><span>' + mmss(s.el) + "</span><span>" + (total > 0 ? "-" + mmss(total - s.el) : "") + "</span></div>" +
     reactBox(p) + (queue && queue.items && queue.items.length ? '<div class="next">' + queue.items.filter((x) => x[2] > Date.now()).slice(0, 5).map((x) => "<div>" + img(cov(x[0], x[1], 200)) + "<span>" + esc(x[1]) + "</span></div>").join("") + "</div>" : "");
   wireReact(p);
 }
@@ -307,7 +307,9 @@ async function load(first) {
     try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
     try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
   }
-  plays = parse(data); queue = data.queue || null; owner = data.owner || null; render();
+  plays = parse(data); queue = data.queue || null; owner = data.owner || null;
+  if (!first && document.querySelector("#now .rec.on, #now .noteBox.on")) return renderNow();   // the 2-minute refresh would wipe a note being typed
+  render();
 }
 load(true);
 setInterval(renderNow, 1000);                                   // progress bar and track move live
