@@ -489,7 +489,7 @@ async function ownerId() {   // you: the owner of the server #music-log-27 is in
 async function shareCards(kind) {   // the My week / Song of the week cards (or the month ones), each pinging you, then a third ping
   let made = []; try { const { makeCards } = await import("./cards.mjs"); made = await makeCards(kind, plays, indexFile, now, fs.mkdtempSync("/tmp/cards-")); } catch (err) { console.log("share cards failed: " + err.message); }
   if (!made.length) { console.log("no share cards for " + kind); return; }
-  const uid = await ownerId(), at = uid ? "<@" + uid + "> " : "", opt = { loud: true, ping: uid || undefined };
+  const uid = await ownerId(), at = uid ? "<@" + uid + "> " : "", opt = { loud: !!uid, ping: uid || undefined };   // only break quiet hours when the post really pings you
   for (const c of made) {
     const title = c.kind === "week" ? "📸 My week in music" : c.kind === "month" ? "📸 My month in music" : c.kind === "songweek" ? "📸 Song of the week" : "📸 Song of the month";
     await send([{ title, color: c.kind.startsWith("song") ? 0xffd34d : GREEN, description: c.span + " · save it for your story", image: { url: "attachment://" + c.name } }], Object.assign({ file: { path: c.path, name: c.name }, content: at.trim() }, opt));

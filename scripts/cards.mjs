@@ -75,7 +75,7 @@ export async function drawCard(canvasLib, d, CDS, kind) {
     g.fillStyle = "#cfe9dc"; g.font = F(700, 44); g.fillText(d.month ? "MY MONTH IN MUSIC" : "MY WEEK IN MUSIC", 90, 190);
     g.fillStyle = "#8fb3c9"; g.font = F(500, 36); g.fillText(d.span + " · on CD", 90, 245);
     g.fillStyle = "#ffffff"; g.font = F(800, 200); g.fillText(dur(d.secs), 80, 470);
-    g.fillStyle = "#cfe9dc"; g.font = F(600, 40); g.fillText(d.albums + " albums  ·  " + d.songs + " songs  ·  " + d.days + (d.month ? " days" : "/7 days"), 90, 545);
+    g.fillStyle = "#cfe9dc"; g.font = F(600, 40); g.fillText(d.albums + (d.albums === 1 ? " album" : " albums") + "  ·  " + d.songs + (d.songs === 1 ? " song" : " songs") + "  ·  " + d.days + (d.month ? " days" : "/7 days"), 90, 545);
     if (d.topAlb) {
       const X = 90, Y = 640, S = 620; await cover(d.topAlb.artist, d.topAlb.album, X, Y, S);
       g.fillStyle = "#8fb3c9"; g.font = F(700, 34); g.fillText(d.month ? "ALBUM OF THE MONTH" : "ALBUM OF THE WEEK", X, Y + S + 80);
@@ -95,7 +95,7 @@ export async function drawCard(canvasLib, d, CDS, kind) {
     if (s) {
       const S = 600, X = (W - S) / 2, Y = 300; await cover(s.artist, s.album, X, Y, S);
       g.fillStyle = "#fff"; g.font = F(800, 84); const y1 = wrapText(g, s.song, 90, Y + S + 130, W - 180, 92, 2);
-      g.fillStyle = "#ffe9a8"; g.font = F(600, 46); g.fillText(s.artist, 90, y1 + 72);
+      g.fillStyle = "#ffe9a8"; g.font = F(600, 46); wrapText(g, s.artist, 90, y1 + 72, W - 180, 50, 1);
       g.fillStyle = "#d9c7f2"; g.font = F(500, 36); wrapText(g, "from " + s.album, 90, y1 + 126, W - 180, 44, 1);
       g.fillStyle = "#fff"; g.font = F(800, 64); g.fillText(s.n + "×", 90, y1 + 226); const nw = g.measureText(s.n + "×").width;
       g.fillStyle = "#d9c7f2"; g.font = F(600, 36); g.fillText("played · " + dur(s.s) + " on repeat", 90 + nw + 24, y1 + 222);

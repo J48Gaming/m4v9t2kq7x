@@ -180,8 +180,16 @@
   #ssEarlyBox { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; } #ssEarlyBox input { font: inherit; border-radius: 10px; border: 1px solid var(--muted); background: transparent; color: var(--text); padding: 8px; }
   #ssEarlyBox button { border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
   #siriPick button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: rgba(127,127,127,.12); color: var(--text); border-radius: 12px; padding: 8px; margin: 6px 0; font: inherit; text-align: left; cursor: pointer; } #siriPick img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
-  .tile .dust { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .4s;
-    background: radial-gradient(rgba(235,228,210,.55) .8px, transparent 1.3px) 0 0 / 6px 6px, radial-gradient(rgba(235,228,210,.35) .7px, transparent 1.2px) 3px 4px / 9px 9px, linear-gradient(rgba(200,195,180,.28), rgba(200,195,180,.28)); }
+  /* dust: a fine grain of specks over a soft uneven film; --dust (0..1) is set per tile */
+  .tile .dust { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: var(--dust, 0); transition: opacity .5s;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .92 0 0 0 0 .9 0 0 0 0 .84 15 0 0 0 -9.6'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 140px 140px, url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86 0 0 0 0 .84 0 0 0 0 .78 0 0 0 1.5 -.62'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>") 0 0 / 220px 220px,
+      linear-gradient(170deg, rgba(206,200,182,.26), rgba(170,166,150,.12) 55%, rgba(140,140,126,.18)); }
+  .tile:not(.dusty) .dust { opacity: 0; transition: none; }
+  .tile.dusty img { filter: saturate(calc(1 - var(--dust, 0) * .55)) brightness(calc(1 - var(--dust, 0) * .16)); }
+  .tile.wiping img { filter: none; transition: filter .6s ease-out, opacity .35s, transform .35s; }
+  .tile .dust.wipe { -webkit-mask: linear-gradient(100deg, transparent 0 40%, #000 60%) 100% 0 / 260% 100% no-repeat; mask: linear-gradient(100deg, transparent 0 40%, #000 60%) 100% 0 / 260% 100% no-repeat; animation: dustWipe .6s cubic-bezier(.4,0,.2,1) forwards; }
+  @keyframes dustWipe { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  .tile::after { z-index: 3; }
   .stl { cursor: pointer; } .stl b::after { content: " ›"; color: var(--muted); } .stback { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 8px 12px; cursor: pointer; }
   .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px; } .cal .wd { font-size: 11px; text-align: center; color: var(--muted); padding: 2px 0; }
   .cal .d { position: relative; aspect-ratio: 1/1; border-radius: 6px; overflow: hidden; background: rgba(127,127,127,.1); } .cal .d img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -352,6 +360,75 @@
   #tourBox .pv.on::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.7); }
   #tourBox .pv.no { opacity: .35; }
 </style>
+<style id="v42look">
+  /* ===== v42: look & motion pass (additive) ===== */
+  /* ambient: a slow dark-green / teal glow behind everything, GPU-only (transform), never takes taps */
+  body { background: transparent; }
+  html { background: var(--bg); }
+  body::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
+    background: radial-gradient(38vmax 32vmax at 22% 18%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+                radial-gradient(34vmax 30vmax at 82% 72%, color-mix(in srgb, #1f6f78 18%, transparent), transparent 70%),
+                radial-gradient(30vmax 26vmax at 60% 30%, color-mix(in srgb, var(--accent-hi) 7%, transparent), transparent 70%);
+    will-change: transform; animation: lkDrift 38s ease-in-out infinite alternate; }
+  @media (prefers-color-scheme: light) { body::before { opacity: .55; } }
+  @keyframes lkDrift { 0% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(4vmax, 3vmax, 0) rotate(6deg); } 100% { transform: translate3d(-3vmax, 5vmax, 0) rotate(-4deg); } }
+  /* the sticky search bar: frosted glass across the full width, fading out at its bottom edge (no hard box) */
+  #top { background: transparent; }
+  @media (min-width: 900px) { #top::before { right: calc(50% - 50vw + var(--side) / 2 + 16px); } }
+  #top::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: 0; bottom: -12px; left: calc(50% - 50vw + var(--side) / 2); right: calc(50% - 50vw + var(--side) / 2);
+    background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+
+  /* header */
+  .sidehead b i { background: linear-gradient(100deg, var(--accent-hi), #5fb8c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #mbtn { transition: transform .14s, background .2s, border-color .2s; } #mbtn:active { transform: scale(.92); }
+  #find { transition: border-color .2s, box-shadow .25s, background .2s; }
+  #find:focus { outline: none; border-color: color-mix(in srgb, var(--accent-hi) 70%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+
+  /* covers: soft depth, a crisp press, and a "stamped" log */
+  .tile { box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 4px 14px rgba(0,0,0,.18); }
+  .tile:active { transform: scale(.95); transition: transform .09s ease-out; }
+  .tile::after { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent-hi) 92%, transparent), color-mix(in srgb, var(--accent) 94%, transparent) 75%);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 55%, transparent); text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .tile.flash::after { animation: lkStamp .9s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes lkStamp { 0% { opacity: 0; transform: scale(.7); } 16% { opacity: .95; transform: scale(1.03); } 30% { transform: scale(1); } 65% { opacity: .9; } 100% { opacity: 0; transform: scale(1); } }
+  .tile.today::before { animation: lkDot .5s cubic-bezier(.3,1.6,.5,1) both; box-shadow: 0 0 8px color-mix(in srgb, var(--accent-hi) 70%, transparent); }
+  @keyframes lkDot { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* now playing: the cover glows in its own colour and breathes while the disc plays */
+  #np { position: relative; border: 1px solid color-mix(in srgb, var(--np-ac, var(--accent-hi)) 22%, transparent); transition: background .8s, border-color .8s; }
+  #np img { position: relative; z-index: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 4px 18px color-mix(in srgb, var(--np-ac, var(--accent-hi)) 45%, transparent); }
+  #np:not(.paused) img { animation: lkBreathe 4.2s ease-in-out infinite; }
+  @keyframes lkBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+  #np:active { transform: scale(.985); transition: transform .1s; }
+  #np::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
+    background: radial-gradient(60% 140% at 0% 50%, color-mix(in srgb, var(--np-ac, var(--accent)) 26%, transparent), transparent 70%); }
+  #np .npt, #np small { position: relative; z-index: 1; }
+
+  /* sheets: a smoother, springier rise; the page behind sinks back a touch */
+  .sheet { transition: transform .42s cubic-bezier(.22,1,.36,1); }
+  .sheet.show { box-shadow: 0 -10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+  #scrim { -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); transition: opacity .3s, backdrop-filter .3s, -webkit-backdrop-filter .3s; }
+  #scrim.show { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  #main { transition: transform .42s cubic-bezier(.22,1,.36,1), opacity .42s; transform-origin: 50% var(--lk-oy, 0px); }
+  body.sheeting #main { transform: scale(.955); opacity: .85; }
+  .sheet .grab::before { transition: width .2s, opacity .2s; } .sheet .grab:active::before { width: 54px; opacity: .9; }
+
+  /* menu + buttons */
+  #dscrim { transition: opacity .3s; }
+  .sideprim button:first-child { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-hi) 38%, var(--accent)), var(--accent) 60%); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .p5bar button:active, .shbar button:active, #shTabs button:active, .robar button:active, #toast button:active, .sideprim button:active { transform: scale(.95); }
+  .shbar button, #shTabs button, .robar button, #toast button { transition: transform .12s, background .2s; }
+  #toast { box-shadow: 0 10px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12); }
+
+  /* laptop: thin green scrollbars */
+  @media (hover: hover) {
+    * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 60%, transparent) transparent; }
+    .tile { transition: transform .18s, box-shadow .18s; }
+    .tile:hover { box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 1px color-mix(in srgb, var(--accent-hi) 35%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none !important; } body.sheeting #main { transform: none; opacity: 1; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
 <div id="dscrim"></div>
@@ -421,7 +498,7 @@ function addPlay(c, at, opts) {     // opts.noPost: the cloud scheduler already 
   if (opts && opts.sh) play.shuffle = opts.sh;
   plays.unshift(play);
   lastPlayId = quiet ? null : play.id;
-  saveLog();
+  saveLog(); wipeDust(c.id);
   if (!quiet) { outbox.push(play); saveQ(); flush(); }
   if (!opts) { ldTap(c.id, t); shareNow(play); }   // a CD you tap goes into the player (queue plays get there through the queue)
   return play;
@@ -432,7 +509,7 @@ function addSong(c, n) {
   const play = { id, kind: "song", cd: c.id, artist: c.a, title: c.t, song: tr[0], track: n + 1, genre: c.g, secs: tr[1], mins: Math.round(tr[1] / 6) / 10, year: c.y, day: dayStr(new Date(t)), t };
   plays.unshift(play);
   lastPlayId = id;
-  saveLog();
+  saveLog(); wipeDust(c.id);
   outbox.push(play); saveQ(); flush();
   ldTap(c.id, t); shareNow(play);
 }
@@ -676,6 +753,10 @@ function logAlbum(id, tile) {
   }
   if (tile) { tile.classList.remove("flash"); void tile.offsetWidth; tile.classList.add("flash"); }
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+  try {   // another album still counts as playing: you swapped CDs without pressing Stop, so it stops here (not for queue CDs; the queue moves on by itself)
+    const n = nowPlaying(); qReload();
+    if (n && n.p.kind !== "song" && n.p.cd !== id && n.el > 60 && !(Q.items || []).some((it) => it.pid === n.p.id)) stopPlay(n);
+  } catch (err) {}
   addPlay(byId[id]); drawNP();
   showToast("Logged ✓", true, statsLine());
 }
@@ -862,7 +943,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v41";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v42";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1094,15 +1175,30 @@ const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 const openRec = () => openStats();   // Records moved into Stats
 // ---------- dust: covers you haven't played in a while get dusty; playing them wipes it off ----------
 const dustOn = () => store.get("cdlog-dust") !== "0";
+// clean for 4 days after the last play (or after the CD arrived / the log began), then it settles in and is full by day 28
+const DUST_FROM = Date.parse("2026-12-01T00:00:00+03:00"), dustLevel = (days) => days <= 4 ? 0 : Math.min(1, Math.pow((days - 4) / 24, 0.8));
+const dustKey = (a, t) => (a + " " + t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+let dustArr = null;
 async function drawDust() {
   $("mDustSub").textContent = dustOn() ? "on · tap to turn off" : "off · tap to turn on";
-  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) { tiles.forEach((t) => { const d = t.querySelector(".dust"); if (d) d.style.opacity = 0; }); return; }
+  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) { tiles.forEach((t) => { t.classList.remove("dusty"); t.style.setProperty("--dust", 0); }); return; }
   let rows = []; try { rows = await loadStats(); } catch (e) {}
-  const last = {}; rows.forEach((p) => { const c = CDS.find((x) => x.a === p.artist && x.t === p.album); if (c) last[c.id] = Math.max(last[c.id] || 0, p.t); });
+  if (!dustArr) { try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), m = {};
+    (j.arrivals || []).forEach((a) => { const at = Date.parse(a.received + "T00:00:00+03:00"), k = dustKey(a.artist, a.title); if (at) m[k] = Math.max(m[k] || 0, at); }); dustArr = m; } catch (e) {} }
+  const keyed = {}; CDS.forEach((c) => { keyed[dustKey(c.a, c.t)] = c; });
+  const last = {}; rows.forEach((p) => { const c = keyed[dustKey(p.artist, p.album)]; if (c) last[c.id] = Math.max(last[c.id] || 0, p.t); });
   plays.forEach((p) => { last[p.cd] = Math.max(last[p.cd] || 0, p.t); });
-  const start = Math.min(Date.now(), ...rows.map((p) => p.t), ...plays.map((p) => p.t));
-  tiles.forEach((t) => { let d = t.querySelector(".dust"); if (!d) { d = document.createElement("div"); d.className = "dust"; t.appendChild(d); }
-    const days = (Date.now() - (last[t.dataset.id] || start)) / 864e5; d.style.opacity = days < 14 ? 0 : Math.min(0.85, (days - 14) / 106 * 0.85).toFixed(2); });
+  const now = Date.now();
+  tiles.forEach((t) => { if (t.classList.contains("wiping")) return; const c = byId[t.dataset.id]; if (!c) return;
+    let d = t.querySelector(".dust"); if (!d) { d = document.createElement("div"); d.className = "dust"; t.appendChild(d); }
+    const lvl = dustLevel((now - Math.max(DUST_FROM, last[c.id] || 0, (dustArr && dustArr[dustKey(c.a, c.t)]) || 0)) / 864e5);
+    t.style.setProperty("--dust", lvl.toFixed(2)); t.classList.toggle("dusty", lvl > 0); });
+}
+function wipeDust(id) {   // playing a dusty CD wipes the dust off with a quick swipe
+  try { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'), d = t && t.querySelector(".dust"); if (!d || !t.classList.contains("dusty")) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    t.classList.add("wiping"); d.classList.remove("wipe"); void d.offsetWidth; d.classList.add("wipe"); clearTimeout(t._dw);
+    t._dw = setTimeout(() => { t.classList.remove("dusty", "wiping"); d.classList.remove("wipe"); t.style.setProperty("--dust", 0); }, calm ? 0 : 650); } catch (e) {}
 }
 $("mDust").addEventListener("click", () => { store.set("cdlog-dust", dustOn() ? "0" : "1"); drawDust(); });
 setTimeout(() => { $("mCal").addEventListener("click", viaMenu(openCal)); }, 0);
@@ -1297,7 +1393,7 @@ function cardData(rows, kind, now) {
   return {
     ps, secs: ps.reduce((a, p) => a + p.secs, 0), albums: ps.filter((p) => !p.song).length, songs: ps.filter((p) => p.song).length,
     days: new Set(ps.map((p) => dk(p.t))).size, span: win.label,
-    topAlb: [...alb.values()].sort((a, b) => b.s - a.s)[0] || null, topSong: [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s)[0] || null, songs: [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s).slice(0, 5), month
+    topAlb: [...alb.values()].sort((a, b) => b.s - a.s)[0] || null, topSong: [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s)[0] || null, top5: [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s).slice(0, 5), month
   };
 }
 function coverOf(artist, album) { const c = CDS.find((x) => x.a === artist && x.t === album) || CDS.find((x) => x.a === artist && norm(x.t) === norm(album)) || {}; return c.c ? c.c.replace(/\/\d+x\d+bb\./, "/600x600bb.") : ""; }
@@ -1316,7 +1412,7 @@ async function drawCard(kind) {
     g.fillStyle = "#cfe9dc"; g.font = F(700, 44); g.fillText(d.month ? "MY MONTH IN MUSIC" : "MY WEEK IN MUSIC", 90, 190);
     g.fillStyle = "#8fb3c9"; g.font = F(500, 36); g.fillText(d.span + " · on CD", 90, 245);
     g.fillStyle = "#ffffff"; g.font = F(800, 200); g.fillText(dur(d.secs), 80, 470);
-    g.fillStyle = "#cfe9dc"; g.font = F(600, 40); g.fillText(d.albums + " albums  ·  " + d.songs + " songs  ·  " + d.days + (d.month ? " days" : "/7 days"), 90, 545);
+    g.fillStyle = "#cfe9dc"; g.font = F(600, 40); g.fillText(d.albums + (d.albums === 1 ? " album" : " albums") + "  ·  " + d.songs + (d.songs === 1 ? " song" : " songs") + "  ·  " + d.days + (d.month ? " days" : "/7 days"), 90, 545);
     if (d.topAlb) {
       const X = 90, Y = 640, S = 620; await cover(d.topAlb.artist, d.topAlb.album, X, Y, S);
       g.fillStyle = "#8fb3c9"; g.font = F(700, 34); g.fillText(d.month ? "ALBUM OF THE MONTH" : "ALBUM OF THE WEEK", X, Y + S + 80);
@@ -1336,11 +1432,11 @@ async function drawCard(kind) {
     else {
       const S = 600, X = (W - S) / 2, Y = 300; await cover(s.artist, s.album, X, Y, S);
       g.fillStyle = "#fff"; g.font = F(800, 84); const y1 = wrapText(g, s.song, 90, Y + S + 130, W - 180, 92, 2);
-      g.fillStyle = "#ffe9a8"; g.font = F(600, 46); g.fillText(s.artist, 90, y1 + 72);
+      g.fillStyle = "#ffe9a8"; g.font = F(600, 46); wrapText(g, s.artist, 90, y1 + 72, W - 180, 50, 1);
       g.fillStyle = "#d9c7f2"; g.font = F(500, 36); wrapText(g, "from " + s.album, 90, y1 + 126, W - 180, 44, 1);
       g.fillStyle = "#fff"; g.font = F(800, 64); g.fillText(s.n + "×", 90, y1 + 226); const nw = g.measureText(s.n + "×").width;
       g.fillStyle = "#d9c7f2"; g.font = F(600, 36); g.fillText("played · " + dur(s.s) + " on repeat", 90 + nw + 24, y1 + 222);
-      const rest = (d.songs || []).slice(1);
+      const rest = (d.top5 || []).slice(1);
       if (rest.length) {
         let yy = Math.max(y1 + 330, 1430);
         g.fillStyle = "#ffe9a8"; g.font = F(700, 32); g.fillText("ALSO ON REPEAT", 90, yy); yy += 70;
@@ -1575,8 +1671,8 @@ async function findMid(pid) {   // the Discord message of a play: known on this 
   if (sent[pid]) return sent[pid];
   try { const j = await fetchSynced(SYNC); const m = (j.messages || []).find((x) => { const e = (x.embeds || [])[0]; return e && e.footer && e.footer.text === pid; }); return m ? m.id : null; } catch (e) { return null; }
 }
-async function stopPlay() {
-  const n = plCur; if (!n) return;
+async function stopPlay(given) {   // given: a play to stop quietly (a new album was put on without pressing Stop)
+  const n = given || plCur, quiet = !!given; if (!n) return;
   const p = n.p, c = byId[p.cd] || {}, listened = Math.max(1, n.el), t = trackAt(c, p, n.el), when = new Date();
   const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = t.list[t.i] ? "during track " + (t.i + 1) + ", " + t.list[t.i][0] : "";
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
@@ -1584,8 +1680,8 @@ async function stopPlay() {
   try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
-  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); hideSheet(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
-  $("plStop").disabled = true; $("plStop").textContent = "Saving…";
+  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); if (quiet) return; hideSheet(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
+  if (!quiet) { $("plStop").disabled = true; $("plStop").textContent = "Saving…"; }
   let ok = false;
   try {
     const mid = await findMid(p.id);
@@ -1601,9 +1697,9 @@ async function stopPlay() {
       }
     }
   } catch (e) {}
-  $("plStop").disabled = false; $("plStop").textContent = "Stop";
-  hideSheet(); drawNP();
-  showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
+  if (!quiet) { $("plStop").disabled = false; $("plStop").textContent = "Stop"; hideSheet(); }
+  drawNP();
+  if (!quiet) showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
   if (!ok) { const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
 }
 let stopArmed = null;
@@ -1955,11 +2051,13 @@ function tickQueue() {
   const posted = [];
   if (qRunning() && !(Q.pause && Q.pause.since)) {
     const now = Date.now();
+    for (let i = 1; i < Q.items.length; i++) if (!Q.items[i].pid && qEarly(i)) { qChain(i, qEnd(Q.items[i - 1])); qSave(); }   // fix every early item first, so none is left behind
     for (const [i, it] of Q.items.entries()) {
       if (it.pid) continue;
       if (qEarly(i)) { qChain(i, qEnd(Q.items[i - 1])); qSave(); break; }
       if (it.at > now) break;
       const c = byId[it.cd];
+      delete it.forced;
       it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true, sh: shTxt(it.cd) } : { id: qPre(it), sh: shTxt(it.cd) }).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
       qSave();
       if (c) posted.push([c, it.at]);
@@ -2282,6 +2380,14 @@ qShare(); setInterval(() => { if (!document.hidden) qShare(); }, 20000);
 setTimeout(qSync, 3000); setInterval(() => { if (!document.hidden) qSync(); }, 30000);   // keeps scheduled posts in line with pause/resume even if nothing else changed
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickQueue(); qShare(); } });
 window.addEventListener("focus", () => { tickQueue(); qShare(); });
+</script>
+<script id="v42lookjs">
+// v42 look: when a sheet opens the page sinks back towards the middle of what is on screen (not the top of the page)
+(function () { try {
+  const m = document.getElementById("main"); if (!m) return; let was = false;
+  new MutationObserver(() => { const on = document.body.classList.contains("sheeting"); if (on && !was) { const r = m.getBoundingClientRect(); m.style.setProperty("--lk-oy", Math.round(innerHeight / 2 - r.top) + "px"); } was = on; })
+    .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+} catch (e) {} })();
 </script>
 </body>
 </html>
