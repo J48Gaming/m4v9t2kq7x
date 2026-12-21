@@ -943,7 +943,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v44";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v45";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1249,7 +1249,7 @@ $("mStats").addEventListener("click", viaMenu(openStats));
 $("mShare").addEventListener("click", viaMenu(openShare));
 
 // ---------- Now playing: the latest play on this phone, while it should still be spinning ----------
-let syncedLast = null, syncedAt = 0;   // the newest play from any device, refreshed from the synced log
+let syncedLast = null, syncedAt = 0, qPulledOnce = false; const bootT = Date.now();   // the newest play from any device, refreshed from the synced log
 async function refreshSyncedLast() {
   try { const j0 = await fetchSynced(SYNC), qq = j0 && j0.queue; qReload();
     if (qq && qq.mid && qq.mid !== Q.annMid && !qq.paused && (qq.items || []).length && qq.items.every((x) => x[2] + x[3] * 1000 < Date.now() - 15 * 60e3)) fetch(HOOK + "/messages/" + qq.mid, { method: "DELETE" }).catch(() => {});
@@ -1266,6 +1266,7 @@ setTimeout(refreshSyncedLast, 1500); setInterval(() => { if (!document.hidden) r
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSyncedLast(); });
 function pauseOf(p) {   // { since: ms or 0, off: ms } — how long this play has been paused
   if (Q.pause && Q.pause.pid === p.id) return { since: Q.pause.since || 0, off: Q.pause.off || 0 };
+  if (syncedLast && syncedLast.id === p.id && syncedLast.pause) return { since: syncedLast.pause.since || 0, off: syncedLast.pause.off || 0 };   // what Discord says: the same on every device
   return p.pause || { since: 0, off: 0 };
 }
 function parsePause(v) {   // reads the "Paused" field of a Discord post
@@ -1924,7 +1925,7 @@ setTimeout(async () => { try { qReload(); if (loadedIds().length) return; const 
 const QSTATE = "cdlog-queue-state", QSTATE_URL = "https://j48gaming.github.io/m4v9t2kq7x/qstate";
 let qDirty = store.get("cdlog-qdirty") === "1", qPushing = false, qPulling = false, qShared = "";
 async function qPull() {
-  const tok = qsTok(); if (!tok || qPulling || qDirty) return false; qPulling = true;
+  const tok = qsTok(); if (!tok || qPulling || qDirty) { if (!tok || qDirty) qPulledOnce = true; return false; } qPulling = true;
   try {
     const r = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
     if (!r.ok) { qShared = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; return false; }
@@ -1946,7 +1947,7 @@ async function qPull() {
     if (remote.q.now && (!Q.now || (remote.q.now.at || 0) > (Q.now.at || 0))) { Q.now = remote.q.now; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} }
     if ((remote.q.votes || []).length) { const mv = mergeVotes(Q.votes, remote.q.votes); if (mv.length > (Q.votes || []).length) { Q.votes = mv; store.set(QKEY, JSON.stringify(Q)); } }
   } catch (e) { qShared = "can't reach QStash"; }
-  finally { qPulling = false; }
+  finally { qPulling = false; qPulledOnce = true; }
   return false;
 }
 async function qPush() {
@@ -1954,7 +1955,8 @@ async function qPush() {
   try {
     try { const g = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
       if (g.ok) { const s = ((await g.json()) || []).find((x) => x.scheduleId === QSTATE); let rq = null; try { rq = s && s.body ? JSON.parse(s.body) : null; } catch (e) { try { rq = JSON.parse(atob(s.body)); } catch (e2) {} }
-        qReload(); if (rq && rq.q && (rq.q.votes || []).length) { Q.votes = mergeVotes(Q.votes, rq.q.votes); store.set(QKEY, JSON.stringify(Q)); } const rn = rq && rq.q && rq.q.now; if (rn && (!Q.now || (rn.at || 0) > (Q.now.at || 0))) { Q.now = rn; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} } } } catch (e) {}
+        qReload(); if (rq && rq.q && Array.isArray(rq.q.items) && (rq.rev || 0) > (Q.rev || 0)) { qDirty = false; store.set("cdlog-qdirty", "0"); qPushing = false; setTimeout(qPull, 0); return; }   // another device changed it since: take theirs, don't overwrite it
+        if (rq && rq.q && (rq.q.votes || []).length) { Q.votes = mergeVotes(Q.votes, rq.q.votes); store.set(QKEY, JSON.stringify(Q)); } const rn = rq && rq.q && rq.q.now; if (rn && (!Q.now || (rn.at || 0) > (Q.now.at || 0))) { Q.now = rn; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} } } } catch (e) {}
     qReload();
     const rev = Q.rev || Date.now();
     const r = await fetch(QS + "/schedules/" + QSTATE_URL, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Cron": "0 0 1 1 *", "Upstash-Schedule-Id": QSTATE, "Upstash-Method": "POST", "Upstash-Retries": "0" }, body: JSON.stringify({ v: 1, rev, q: Q }) });
@@ -2063,9 +2065,26 @@ function stalePause() {   // a pause left over from a CD that ended, was stopped
   let known = plays.some((x) => x.id === pid) || !!(syncedLast && syncedLast.id === pid) || (Q.items || []).some((it) => it.pid === pid); try { known = known || !!(Q.now && Q.now.id === pid); } catch (e) {}
   return known || Date.now() - Q.pause.since > 20 * 60e3;
 }
+function qHeal() {   // Discord says the CD is paused, but this device moved the queue on anyway (old copy of the queue): undo that
+  const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since || !qRunning()) return;
+  if (Q.pause && Q.pause.pid === syncedLast.id && !Q.pause.since) return;   // resumed on this device
+  const k = Q.items.findIndex((it) => it.pid === syncedLast.id); if (k < 0) return;
+  const ghost = Q.items.slice(k + 1).filter((it) => it.pid && it.pid !== "skip").map((it) => it.pid);
+  const gone = plays.filter((x) => ghost.includes(x.id) && x.t > syncedLast.t && syncedAt > x.t + 180000);   // never reached Discord
+  if (!gone.length && Q.pause && Q.pause.pid === syncedLast.id) return;
+  const ids = gone.map((x) => x.id); plays = plays.filter((x) => !ids.includes(x.id)); outbox = outbox.filter((x) => !ids.includes(x.id)); saveLog(); saveQ();
+  Q.items.slice(k + 1).forEach((it) => { if (ids.includes(it.pid) || it.pid === "skip") it.pid = null; });
+  Q.pause = { pid: syncedLast.id, since: sp.since, off: sp.off || 0 };
+  const own = plays.find((x) => x.id === syncedLast.id); if (own) { own.pause = { since: sp.since, off: sp.off || 0 }; saveLog(); }
+  const it0 = Q.items[k]; qChain(k + 1, syncedLast.t + (syncedLast.secs || qSecs(it0)) * 1000 + (sp.off || 0));
+  qSave(); setTimeout(qPush, 0); try { drawNP(); } catch (e) {}
+}
 function tickQueue() {
   qReload();
+  if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncedAt || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
+  try { qHeal(); } catch (e) {}
   if (stalePause()) { Q.pause = null; qSave(); }
+  { const n0 = nowPlaying(); if (n0 && n0.paused && !(Q.pause && Q.pause.pid === n0.p.id)) { const pz = pauseOf(n0.p); Q.pause = { pid: n0.p.id, since: pz.since, off: pz.off }; for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qSave(); } }   // paused on another device: hold here too
   const posted = [];
   if (qRunning() && !(Q.pause && Q.pause.since)) {
     const now = Date.now();
