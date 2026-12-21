@@ -360,6 +360,19 @@
   #tourBox .pv.on::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.7); }
   #tourBox .pv.no { opacity: .35; }
 </style>
+<style id="v49look">
+  @property --cv { syntax: "<color>"; inherits: true; initial-value: transparent; }
+  @property --np-bg { syntax: "<color>"; inherits: true; initial-value: transparent; }
+  @property --np-ac { syntax: "<color>"; inherits: true; initial-value: transparent; }
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70vmax 55vmax at 50% 0%, color-mix(in srgb, var(--cv) 26%, transparent), transparent 72%); transition: --cv 2.6s ease; }
+  #np, #plSheet { transition: --np-bg 1.8s ease, --np-ac 1.8s ease; }
+  .hrs { display: grid; grid-template-columns: 16px repeat(24, minmax(0, 1fr)); gap: 2px; box-sizing: border-box; width: 100%; padding: 6px 12px 4px; }
+  .hrs i { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--accent) calc(var(--v) * 100%), rgba(127,127,127,.12)); opacity: 0; animation: hrIn .5s ease forwards; animation-delay: var(--d); }
+  .hrs span { font-size: 10px; color: var(--muted); align-self: center; }
+  .hrs .hh { font-size: 9px; color: var(--muted); text-align: center; }
+  @keyframes hrIn { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body::after, #np, #plSheet { transition: none; } .hrs i { animation: none; opacity: 1; } }
+</style>
 <style id="v42look">
   /* ===== v42: look & motion pass (additive) ===== */
   /* ambient: a slow dark-green / teal glow behind everything, GPU-only (transform), never takes taps */
@@ -943,7 +956,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v48";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v49";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1217,13 +1230,24 @@ let tintFor = "";
 async function applyTint() {
   const n = nowPlaying(); const c = n ? byId[n.p.cd] || {} : {}, src = n ? (c.c ? big(c.c) : n.p.thumb || "") : ""; if (src === tintFor) return; tintFor = src;
   const t = await coverTint(src), els = [$("np"), $("plSheet")];
-  if (!t) { els.forEach((e) => e.classList.remove("tinted")); return; }
+  if (!t) { els.forEach((e) => e.classList.remove("tinted")); document.body.style.setProperty("--cv", "transparent"); return; }
+  document.body.style.setProperty("--cv", "rgb(" + t.ac + ")");
   const dark = !matchMedia("(prefers-color-scheme: light)").matches, mix = (c, k, to) => c.map((x) => Math.round(x * (1 - k) + to * k));
   const bg = dark ? mix(t.avg, 0.62, 20) : mix(t.avg, 0.72, 245), ac = dark ? mix(t.ac, 0.05, 255) : mix(t.ac, 0.15, 0);
   els.forEach((e) => { e.style.setProperty("--np-bg", "rgb(" + bg + ")"); e.style.setProperty("--np-ac", "rgb(" + ac + ")"); e.classList.add("tinted"); });
 }
 setInterval(applyTint, 3000); setTimeout(applyTint, 1200);
 let stTick = null;
+function drawHours(rows) {   // when you spin CDs: weekdays down, hours across, deeper colour = more minutes
+  const box = $("stBody"), g = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  rows.forEach((p) => { let t = p.t, left = (p.secs || 0) * 1000; while (left > 0) { const d = new Date(t), next = new Date(d); next.setMinutes(60, 0, 0); const take = Math.min(left, next - d); g[(d.getDay() + 6) % 7][d.getHours()] += take / 60000; left -= take; t += take; } });
+  const mx = Math.max(1, ...g.flat()); const h = document.createElement("div"); h.className = "sth"; h.textContent = "When you listen"; box.appendChild(h);
+  const grid = document.createElement("div"); grid.className = "hrs";
+  grid.appendChild(document.createElement("span")); for (let x = 0; x < 24; x++) { const l = document.createElement("span"); l.className = "hh"; l.textContent = x % 6 === 0 ? x : ""; grid.appendChild(l); }
+  ["M", "T", "W", "T", "F", "S", "S"].forEach((w, y) => { const l = document.createElement("span"); l.textContent = w; grid.appendChild(l);
+    for (let x = 0; x < 24; x++) { const c = document.createElement("i"), v = g[y][x] / mx; c.style.setProperty("--v", v ? (0.18 + 0.82 * Math.sqrt(v)).toFixed(2) : "0"); c.style.setProperty("--d", ((x + y) * 12) + "ms"); c.title = w + " " + x + ":00 · " + Math.round(g[y][x]) + " min"; grid.appendChild(c); } });
+  box.appendChild(grid);
+}
 async function openStats() {   // like Rotation: a 10 second wait before the numbers show
   const sheet = $("stSheet"); $("stBody").textContent = ""; $("stSub").textContent = "patience…"; $("stNote").textContent = ""; $("stCount").hidden = false; showSheet(sheet);
   const dataP = Promise.all([loadStats(), loadNewCds()]).then((r) => ({ r }), (e) => ({ e }));
@@ -1231,7 +1255,7 @@ async function openStats() {   // like Rotation: a 10 second wait before the num
   await new Promise((res) => { stTick = setInterval(() => { if (openSheet !== sheet) { clearInterval(stTick); res(); return; } n--; $("stCount").querySelector("b").textContent = n; if (n <= 0) { clearInterval(stTick); res(); } }, 1000); });
   if (openSheet !== sheet) return; $("stCount").hidden = true;
   const d = await dataP; if (openSheet !== sheet) return;
-  if (d.r) { drawStats(d.r[0], d.r[1]); $("stNote").textContent = ""; }
+  if (d.r) { drawStats(d.r[0], d.r[1]); try { drawHours(d.r[0]); } catch (e) {} $("stNote").textContent = ""; }
   else { $("stSub").textContent = ""; $("stNote").textContent = "Couldn't reach the synced log. Try again in a moment. [" + (syncErr || (d.e && d.e.message) || d.e) + "]"; }
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
