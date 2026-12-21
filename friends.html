@@ -53,7 +53,8 @@
   .react { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .react button, .gbtn, .who button { font: inherit; font-size: 14px; font-weight: 700; color: var(--text); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; cursor: pointer; transition: transform .15s, background .2s; }
   .react button:active, .gbtn:active { transform: scale(.94); } .react button.sent { background: rgba(46,230,107,.22); border-color: rgba(46,230,107,.5); }
-  .rec { display: none; gap: 8px; margin-top: 10px; } .rec.on { display: flex; } .rec input, .who input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .rec, .noteBox { display: none; gap: 8px; margin-top: 10px; } .rec.on { display: flex; } .noteBox.on { display: flex; flex-direction: column; } .noteBox textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 84px; resize: vertical; } .noteBox .gbtn { align-self: flex-end; } .cnt { color: var(--muted); font-size: 12px; align-self: flex-end; }
+  .guess .np img { filter: blur(18px) saturate(.6); transform: scale(1.05); } .guess .np b { letter-spacing: .3em; } .opts.live { margin-top: 14px; } .rec input, .who input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
   .note { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 16px; }
   .who { display: flex; gap: 8px; margin-top: 10px; }
   .game { border-radius: 24px; padding: 18px; background: var(--card); border: 1px solid var(--line); text-align: center; }
@@ -80,12 +81,12 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
-const FRIEND_HOOK = "";
+const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
 const me = () => { try { return localStorage.getItem("cdf-name") || ""; } catch (e) { return ""; } };
 async function tell(title, desc, color) {   // a post to J, pinging him; at most 4 an hour from one browser
   if (!FRIEND_HOOK) return "off";
   let log = []; try { log = JSON.parse(localStorage.getItem("cdf-sent") || "[]").filter((t) => Date.now() - t < 3600e3); } catch (e) {}
-  if (log.length >= 4) return "limit";
+  if (log.length >= 6) return "limit";
   const body = { username: (me() || "A friend") + " (CD Log)", content: owner ? "<@" + owner + ">" : "", allowed_mentions: { parse: [], users: owner ? [owner] : [] }, embeds: [{ title, description: desc, color: color || 0x2ee66b }] };
   try { const r = await fetch(FRIEND_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) return "fail"; } catch (e) { return "fail"; }
   log.push(Date.now()); try { localStorage.setItem("cdf-sent", JSON.stringify(log)); } catch (e) {} return "ok";
@@ -123,8 +124,9 @@ function trackAt(p, el) {   // current track of an album play
 }
 function reactBox(p) {
   if (!FRIEND_HOOK) return "";
-  return '<div class="react"><button type="button" data-r="love">Love this</button><button type="button" data-r="banger">Banger</button><button type="button" data-r="rec">Rec me something</button></div>' +
-    '<div class="rec"><input maxlength="80" placeholder="An album J should hear"><button type="button" class="gbtn" data-r="send">Send</button></div>' + (me() ? "" : whoBox()) + '<div class="note"></div>';
+  return '<div class="react"><button type="button" data-r="note">Send J a note</button><button type="button" data-r="rec">Rec me something</button><button type="button" data-r="love">Love this</button></div>' +
+    '<div class="noteBox"><textarea maxlength="400" placeholder="Say anything, like what this song reminds you of"></textarea><span class="cnt">0 / 400</span><button type="button" class="gbtn" data-r="sendnote">Send note</button></div>' +
+    '<div class="rec"><input maxlength="80" placeholder="An album or song J should hear"><button type="button" class="gbtn" data-r="send">Send</button></div>' + (me() ? "" : whoBox()) + '<div class="note"></div>';
 }
 function wireReact(p) {
   const box = document.getElementById("now"); if (!box || !FRIEND_HOOK) return;
@@ -139,8 +141,10 @@ function wireReact(p) {
     const r = b.dataset.r;
     if (r === "love") send(b, "❤️ " + me() + " loves what you're playing", "**" + what + "** · " + p.artist);
     if (r === "banger") send(b, "🔥 " + me() + " says this is a banger", "**" + what + "** · " + p.artist);
-    if (r === "rec") { box.querySelector(".rec").classList.toggle("on"); const i = box.querySelector(".rec input"); if (i) i.focus(); }
-    if (r === "send") { const v = box.querySelector(".rec input").value.trim(); if (!v) return say("Type an album first"); send(b, "📀 " + me() + " recommends an album", "**" + v + "**\nwhile you were playing " + what + " · " + p.artist); }
+    if (r === "rec") { box.querySelector(".noteBox").classList.remove("on"); box.querySelector(".rec").classList.toggle("on"); const i = box.querySelector(".rec input"); if (i) i.focus(); }
+    if (r === "note") { box.querySelector(".rec").classList.remove("on"); box.querySelector(".noteBox").classList.toggle("on"); const t = box.querySelector(".noteBox textarea"); if (t) { t.focus(); t.oninput = () => { box.querySelector(".cnt").textContent = t.value.length + " / 400"; }; } }
+    if (r === "sendnote") { const t = box.querySelector(".noteBox textarea"), v = t.value.trim(); if (!v) return say("Write something first"); send(b, "\u2709\ufe0f A note from " + me(), v + "\n\n-# while you were playing **" + what + "** \u00b7 " + p.artist).then(() => { if (b.classList.contains("sent")) { t.value = ""; box.querySelector(".noteBox").classList.remove("on"); } }); }
+    if (r === "send") { const v = box.querySelector(".rec input").value.trim(); if (!v) return say("Type something first"); send(b, "📀 " + me() + " thinks you should listen to this", "**" + v + "**\nwhile you were playing " + what + " · " + p.artist); }
   });
 }
 function renderNow() {
@@ -152,6 +156,9 @@ function renderNow() {
     if (last) wireReact(last); return;
   }
   const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = Math.min(100, (s.el / total) * 100);
+  const gk = "cdf-live-" + p.t; let g = null; try { g = JSON.parse(localStorage.getItem(gk)); } catch (e) {}
+  const c0 = cdOf(p.artist, p.album);
+  if (!g && c0 && !p.song) return liveGuess(box, p, c0, gk);
   const key = p.t + "|" + s.paused + "|" + (tr ? tr.n : 0) + "|" + (queue && queue.edited);
   if (box.dataset.key === key) {   // same song: only move the bar and the clock
     const bar = box.querySelector(".bar i"), t = box.querySelectorAll(".times span");
@@ -199,6 +206,19 @@ function render() {
 }
 // Guess the CD: one mystery cover a day, the same for every friend, from what J played in the last two weeks
 function seeded(n) { let x = n >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+function liveGuess(box, p, c0, gk) {   // something is spinning: guess it before it's shown
+  if (box.dataset.key === "guess|" + p.t) return; box.dataset.key = "guess|" + p.t;
+  const rnd = seeded(Math.floor(p.t / 1000)), opts = [c0, ...CDS.filter((c) => c.id !== c0.id && c.c).sort(() => rnd() - .5).slice(0, 3)].sort(() => rnd() - .5);
+  box.className = "now reveal in guess";
+  box.innerHTML = '<div class="k"><span class="eq"><span></span><span></span><span></span></span>GUESS WHAT I\'M PLAYING</div><div class="np">' + img(p.img) + '<div><b>? ? ?</b><span class="a">Pick the CD to see it</span></div></div>' +
+    '<div class="opts live">' + opts.map((c) => '<button type="button" class="gbtn" data-lg="' + esc(c.id) + '">' + esc(c.t) + "<span>" + esc(c.a) + "</span></button>").join("") + "</div>";
+  box.querySelectorAll("[data-lg]").forEach((b) => b.onclick = () => {
+    const won = b.dataset.lg === c0.id; try { localStorage.setItem(gk, JSON.stringify({ won })); } catch (e) {}
+    box.dataset.key = ""; renderNow();
+    const n = box.querySelector(".note"); if (n) n.textContent = won ? "You got it!" : "Not quite, it's this one";
+    if (me()) tell((won ? "🎯 " : "🙈 ") + me() + (won ? " guessed what you're playing" : " guessed wrong on what you're playing"), "**" + c0.t + "** \u00b7 " + c0.a + (won ? "" : " (they said " + (CDS.find((c) => c.id === b.dataset.lg) || {}).t + ")"), won ? 0x2ee66b : 0x7d8a93);
+  });
+}
 function renderGame() {
   const box = document.getElementById("game"); if (!box || !CDS.length) return;
   const today = new Date(), day = today.getFullYear() * 400 + today.getMonth() * 32 + today.getDate(), rnd = seeded(day * 7919);
