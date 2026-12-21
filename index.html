@@ -362,6 +362,17 @@
   #tourBox .pv.on::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.7); }
   #tourBox .pv.no { opacity: .35; }
 </style>
+<style id="v59look">
+  .plseek { position: relative; overflow: visible; }
+  #plSeek { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: 28px; margin: 0; transform: translateY(-50%); background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+  #plSeek::-webkit-slider-runnable-track { height: 28px; background: transparent; }
+  #plSeek::-moz-range-track { height: 28px; background: transparent; }
+  #plSeek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: 6px; border-radius: 50%; background: var(--text); box-shadow: 0 1px 6px rgba(0,0,0,.4); opacity: 0; transition: opacity .2s, transform .2s; }
+  #plSeek::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--text); opacity: 0; transition: opacity .2s; }
+  .plseek:hover #plSeek::-webkit-slider-thumb, #plSeek.drag::-webkit-slider-thumb { opacity: 1; transform: scale(1.15); }
+  .plseek:hover #plSeek::-moz-range-thumb, #plSeek.drag::-moz-range-thumb { opacity: 1; }
+  #plSeek.drag ~ * , .plseek.dragging #plBar { transition: none; }
+</style>
 <style id="v53look">
   #np .nptr { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11.5px; color: var(--text); opacity: .85; font-variant-numeric: tabular-nums; }
   #np .nptr em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } #np .nptr u { text-decoration: none; flex: none; color: var(--muted); }
@@ -474,7 +485,7 @@
 <div id="tourSheet" class="sheet" role="dialog" aria-label="Quick quiz"><div class="grab"></div><div class="shead"><div><b id="tourT">Which do you prefer?</b><span id="tourS">one tap</span></div></div><div id="tourBox"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button><button type="button" id="tourDone" hidden>Done</button></div></div>
 <div id="sessSheet" class="sheet" role="dialog" aria-label="Session"><div class="grab"></div><div class="shead"><div><b id="sessT">Session</b><span id="sessS"></span></div></div><div class="tracks"><div id="sessBody" data-anim="1"></div></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
-<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar"><div id="plBar"></div></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div class="plbar plsong"><div id="plSongBar"></div></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><button type="button" id="plFull" hidden>Make it a full album</button><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
+<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar plseek"><div id="plBar"></div><input type="range" id="plSeek" min="0" max="100" step="1" value="0" aria-label="Where the CD is"></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div class="plbar plsong"><div id="plSongBar"></div></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><button type="button" id="plFull" hidden>Make it a full album</button><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
 <div id="roSheet" class="sheet" role="dialog" aria-label="Rotation"><div class="grab"></div><div class="shead"><div><b>Rotation</b><span id="roSub"></span></div></div><div class="robar"><button type="button" id="roPrev" aria-label="Previous month">‹</button><b id="roMonth"></b><button type="button" id="roNext" aria-label="Next month">›</button></div><div class="tracks"><div id="roCount" hidden><b></b><span>Rotation opens in a moment…</span></div><div id="roBody" data-anim="1"></div></div></div>
 <div id="asSheet" class="sheet" role="dialog" aria-label="Auto-sync"><div class="grab"></div><div class="shead"><div><b>Auto-sync</b><span>one-time setup</span></div></div><div class="tracks"><div id="asState"></div><div id="asSteps"><ol><li><a id="asLink" target="_blank" rel="noopener">Open GitHub's key page</a> (everything is filled in).</li><li>Under <b>Repository access</b> pick <b>Only select repositories</b> → <b>m4v9t2kq7x</b>.</li><li>Tap <b>Generate token</b> and copy it.</li><li>Paste it here and tap Turn on.</li></ol><input id="asTok" type="password" placeholder="github_pat_…" autocomplete="off"><input id="asQs" type="password" placeholder="QStash token (only needed on this device once)" autocomplete="off" hidden><button type="button" id="asGo">Turn on auto-sync</button></div></div></div>
 <div id="shSheet" class="sheet" role="dialog" aria-label="Share your week"><div class="grab"></div><div class="shead"><div><b>Your week</b><span id="shSub">making your card…</span></div></div><div id="shTabs"><button type="button" data-k="week" class="on">Week</button><button type="button" data-k="month">Month</button><button type="button" data-k="songweek">Song · week</button><button type="button" data-k="songmonth">Song · month</button></div><div id="shLock" class="shlock" hidden></div><img id="shareImg" alt="Your music card"><div class="shbar"><button type="button" id="shGo">Share</button><button type="button" id="shSave" class="alt">Save image</button></div></div>
@@ -967,7 +978,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v58";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v59";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -1620,11 +1631,12 @@ function trackAt(c, p, el) {   // which track is on, from the CD's track lengths
 }
 let plTimer = null, plCur = null;
 function drawPlayer() {
+  if (seekDrag) return;
   const n = nowPlaying(); if (!n) { $("plState").textContent = "Nothing is playing right now."; $("plStop").hidden = true; $("plPause").hidden = true; return; }
   plCur = n; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title) || {};
   const src = coverSrc(c) || (c.c ? big(c.c) : "") || p.thumb || ""; if (src && $("plImg").getAttribute("src") !== src) $("plImg").src = src;
   $("plAlb").textContent = p.title; $("plArt").textContent = p.artist + (c.y ? " · " + c.y : "");
-  $("plBar").style.width = (100 * n.el / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(n.el); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - n.el));
+  if (!seekDrag) { $("plBar").style.width = (100 * n.el / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(n.el); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - n.el)); const sk = $("plSeek"); sk.max = n.len; sk.value = n.el; }
   const t = trackAt(c, p, n.el);
   const songMode = p.kind === "song" && !!(c.tr && c.tr.length); $("plFull").hidden = !songMode; $("plSheet").classList.toggle("songmode", songMode);
   if (p.kind === "song" && c.tr && c.tr.length) { drawWheel(c, t.i, p, "song"); $("plState").textContent = "Single song · tap any track to log it";
@@ -1679,6 +1691,31 @@ function logTrack(c, n) {
   const go = () => { addSong(c, n); drawNP(); plSongSig = ""; plWheelUser = 0; drawPlayer(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} showToast("Logged: " + tr[0], true, statsLine()); };
   if (prev && Date.now() - prev.t < Math.max(60, tr[1]) * 1000) { showToast("Already logged " + tr[0], false, Math.max(1, Math.round((Date.now() - prev.t) / 60000)) + " min ago · tap Log again if you replayed it", go); return; }
   go();
+}
+let seekDrag = false;
+function seekShow(v) {   // while dragging: the album bar and the song time follow your finger
+  const n = plCur || nowPlaying(); if (!n) return; const c = byId[n.p.cd] || {}, t = trackAt(c, n.p, v);
+  $("plBar").style.width = (100 * v / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(v); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - v));
+  if (n.p.kind !== "song" && t.len) $("plState").textContent = t.list[t.i][0] + " · " + fmtLen(Math.floor(t.into)) + " / " + fmtLen(t.len);
+}
+async function seekTo(p, secs) {   // the CD is at another spot than the page thinks: move this play so it's at that spot now
+  const pz = pauseOf(p), now = Date.now(), len = p.secs || 0;
+  const newT = Math.round(now - (pz.off || 0) - (pz.since ? now - pz.since : 0) - secs * 1000);
+  const local = plays.find((x) => x.id === p.id); if (local) { local.t = newT; local.day = dayStr(new Date(newT)); saveLog(); }
+  if (syncedLast && syncedLast.id === p.id) syncedLast.t = newT;
+  try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.t = newT; Q.now.at = Date.now(); }
+    const k = Q.items.findIndex((it) => it.pid === p.id), from = Q.items.findIndex((it, i) => i > k && !it.pid);
+    if (k >= 0) Q.items[k].at = newT; if (k >= 0 && from >= 0 && len) qChain(from, newT + len * 1000 + (pz.off || 0));
+    qCommit(); setTimeout(qPush, 0); setTimeout(qSync, 0); } catch (e) {}
+  p.t = newT; drawNP(); drawPlayer();
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  await patchPlay(p.id, (q, ed) => { if (q) { q.t = newT; q.day = dayStr(new Date(newT)); return; } ed.timestamp = new Date(newT).toISOString(); });
+}
+{ const sk = $("plSeek");
+  const start = () => { seekDrag = true; sk.classList.add("drag"); sk.parentNode.classList.add("dragging"); };
+  sk.addEventListener("pointerdown", start); sk.addEventListener("touchstart", start, { passive: true });
+  sk.addEventListener("input", () => { seekDrag = true; seekShow(+sk.value); });
+  sk.addEventListener("change", async () => { const n = plCur || nowPlaying(); seekDrag = false; sk.classList.remove("drag"); sk.parentNode.classList.remove("dragging"); if (n) await seekTo(n.p, +sk.value); });
 }
 async function jumpTo(p, c, n) {   // the disc is on another track than the page thinks: move this play so that track starts now
   const before = c.tr.slice(0, n).reduce((a, x) => a + x[1], 0), pz = pauseOf(p), now = Date.now();
