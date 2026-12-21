@@ -1,177 +1,26 @@
 [
  {
-  "message_id": "1581827830365552660",
-  "play_id": "qxud788c0-mxmiyut1",
-  "action": "set_timestamp",
-  "timestamp": "2026-12-14T01:36:31.408Z",
-  "confidence": "high",
-  "why": "Sting Brand New Day (14 Dec queue) posted 1s after Scorpions by a stale queue copy; chain Scorpions start 01:19:01.408Z + 1:17:30 = 01:36:31.408Z, and +48:49 = Rihanna's 02:25:20.408Z exactly."
+  "message_id": "1584589898151624857",
+  "action": "delete"
  },
  {
-  "message_id": "1579574232768184392",
-  "play_id": "smxdlftb4fpok",
-  "action": "delete",
-  "confidence": "high",
-  "why": "Duplicate Iron Man song log: same footer/play id smxdlftb4fpok as message 1579562717444968581, same start 7 Dec 21:18:17; resent from outbox ~46 min later."
+  "message_id": "1584589899833548881",
+  "action": "delete"
  },
  {
-  "message_id": "1578192738166509643",
-  "play_id": "smx86z26wpq0n",
-  "action": "delete",
-  "confidence": "high",
-  "why": "Double tap: Giorgio by Moroder logged twice 2s apart (4 Dec 02:34:28 and 02:34:30 Damascus); keep 1578192732935946271."
+  "message_id": "1584589901804867710",
+  "action": "delete"
  },
  {
-  "message_id": "1579551148728385587",
-  "play_id": "q8pngikj2-mxdjspto",
-  "action": "set_field",
-  "field": "Length",
-  "value": "24:35",
-  "confidence": "medium",
-  "why": "Sade Best Of (7 Dec) was paused at 20:56:55 ('paused since' never cleared) and never resumed; J logged other CDs' songs from 21:01. Counted as 1:14:12 but only 24:35 was heard. Keep the Paused field or drop it."
+  "message_id": "1584590561866944594",
+  "action": "delete"
  },
  {
-  "message_id": "1579551148728385587",
-  "play_id": "q8pngikj2-mxdjspto",
-  "action": "set_field",
-  "field": "Full length",
-  "value": "1:14:12",
-  "confidence": "medium",
-  "why": "Sade Best Of (7 Dec) was paused at 20:56:55 ('paused since' never cleared) and never resumed; J logged other CDs' songs from 21:01. Counted as 1:14:12 but only 24:35 was heard. Keep the Paused field or drop it."
+  "message_id": "1584590567336054827",
+  "action": "delete"
  },
  {
-  "message_id": "1579551148728385587",
-  "play_id": "q8pngikj2-mxdjspto",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 20:56 · during track 6, Is It a Crime",
-  "confidence": "medium",
-  "why": "Sade Best Of (7 Dec) was paused at 20:56:55 ('paused since' never cleared) and never resumed; J logged other CDs' songs from 21:01. Counted as 1:14:12 but only 24:35 was heard. Keep the Paused field or drop it."
- },
- {
-  "message_id": "1578792971665408112",
-  "play_id": "pmxak69z9dayl",
-  "action": "set_field",
-  "field": "Length",
-  "value": "34:13",
-  "confidence": "medium",
-  "why": "Nirvana In Utero (5 Dec 18:19:34) logged as full 1:08:41 but J was logging The Wall songs from 18:53:47 to 19:20 (one CD at a time), so at most 34:13 was heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1578792971665408112",
-  "play_id": "pmxak69z9dayl",
-  "action": "set_field",
-  "field": "Full length",
-  "value": "1:08:41",
-  "confidence": "medium",
-  "why": "Nirvana In Utero (5 Dec 18:19:34) logged as full 1:08:41 but J was logging The Wall songs from 18:53:47 to 19:20 (one CD at a time), so at most 34:13 was heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1578792971665408112",
-  "play_id": "pmxak69z9dayl",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 18:53 · during track 10, Radio Friendly Unit Shifter",
-  "confidence": "medium",
-  "why": "Nirvana In Utero (5 Dec 18:19:34) logged as full 1:08:41 but J was logging The Wall songs from 18:53:47 to 19:20 (one CD at a time), so at most 34:13 was heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1579633551156977740",
-  "play_id": "pmxdvht1s1co0",
-  "action": "set_field",
-  "field": "Length",
-  "value": "1:05:32",
-  "confidence": "medium",
-  "why": "Daft Punk RAM (8 Dec 01:59:46, logged live) shown as full 1:14:28 but the queue started Brothers In Arms live at 03:05:18; at most 1:05:32 heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1579633551156977740",
-  "play_id": "pmxdvht1s1co0",
-  "action": "set_field",
-  "field": "Full length",
-  "value": "1:14:28",
-  "confidence": "medium",
-  "why": "Daft Punk RAM (8 Dec 01:59:46, logged live) shown as full 1:14:28 but the queue started Brothers In Arms live at 03:05:18; at most 1:05:32 heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1579633551156977740",
-  "play_id": "pmxdvht1s1co0",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 03:05 · during track 12, Doin’ It Right",
-  "confidence": "medium",
-  "why": "Daft Punk RAM (8 Dec 01:59:46, logged live) shown as full 1:14:28 but the queue started Brothers In Arms live at 03:05:18; at most 1:05:32 heard. Early CD switch, not a timestamp error."
- },
- {
-  "message_id": "1578103720741445663",
-  "play_id": "pmx7uc54fas6q",
-  "action": "set_field",
-  "field": "Length",
-  "value": "36:36",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (3 Dec 20:40:45, logged live) shown as full 42:38 but Fallen was logged live at 21:17:21; at most 36:36 heard. Early CD switch."
- },
- {
-  "message_id": "1578103720741445663",
-  "play_id": "pmx7uc54fas6q",
-  "action": "set_field",
-  "field": "Full length",
-  "value": "42:38",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (3 Dec 20:40:45, logged live) shown as full 42:38 but Fallen was logged live at 21:17:21; at most 36:36 heard. Early CD switch."
- },
- {
-  "message_id": "1578103720741445663",
-  "play_id": "pmx7uc54fas6q",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 21:17 · during track 9, Jigsaw Falling Into Place",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (3 Dec 20:40:45, logged live) shown as full 42:38 but Fallen was logged live at 21:17:21; at most 36:36 heard. Early CD switch."
- },
- {
-  "message_id": "1583940415193882675",
-  "play_id": "pmxuuugudrc0r",
-  "action": "set_field",
-  "field": "Length",
-  "value": "36:41",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (19 Dec 23:13:42) shown full (to 23:56:20) but RAM is logged starting 23:50:23 (J backdated it). Same stop point (~36:40, track 9) as 3 Dec, so it reads as a real early switch. Lower certainty because RAM's start was entered by hand."
- },
- {
-  "message_id": "1583940415193882675",
-  "play_id": "pmxuuugudrc0r",
-  "action": "set_field",
-  "field": "Full length",
-  "value": "42:38",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (19 Dec 23:13:42) shown full (to 23:56:20) but RAM is logged starting 23:50:23 (J backdated it). Same stop point (~36:40, track 9) as 3 Dec, so it reads as a real early switch. Lower certainty because RAM's start was entered by hand."
- },
- {
-  "message_id": "1583940415193882675",
-  "play_id": "pmxuuugudrc0r",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 23:50 · during track 9, Jigsaw Falling Into Place",
-  "confidence": "medium",
-  "why": "Radiohead In Rainbows (19 Dec 23:13:42) shown full (to 23:56:20) but RAM is logged starting 23:50:23 (J backdated it). Same stop point (~36:40, track 9) as 3 Dec, so it reads as a real early switch. Lower certainty because RAM's start was entered by hand."
- },
- {
-  "message_id": "1583929249398788097",
-  "play_id": "pmxut985dnnzc",
-  "action": "set_field",
-  "field": "Length",
-  "value": "42:18",
-  "confidence": "medium",
-  "why": "Queen Greatest Hits (19 Dec 22:29:11, logged live): Length 47:43 would mean it ended 23:16:54, but its own Stopped clock says 23:11 and In Rainbows was logged live at 23:13:42. Two signals agree it stopped ~23:11 → ~42:18 heard (track 12). Length/track text are inconsistent with the start time."
- },
- {
-  "message_id": "1583929249398788097",
-  "play_id": "pmxut985dnnzc",
-  "action": "set_field",
-  "field": "Stopped",
-  "value": "⏹ 23:11 · during track 12, Good Old-Fashioned Lover Boy",
-  "confidence": "medium",
-  "why": "Same as above: fix the track text to match a ~42:18 stop."
+  "message_id": "1584590569651310673",
+  "action": "delete"
  }
 ]
