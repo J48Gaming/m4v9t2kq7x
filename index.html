@@ -279,10 +279,10 @@
   #np:not([hidden]) { animation: npIn .35s cubic-bezier(.2,.8,.2,1); }
   #np .npbar i, #plBar { transition: width 1s linear; }
   #np .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-right: 6px; vertical-align: -1px; }
-  #np .eq s { display: block; width: 3px; height: 4px; border-radius: 1px; background: var(--accent-hi); animation: eq 1s ease-in-out infinite; }
+  #np .eq s { display: block; width: 3px; height: 12px; border-radius: 1px; background: var(--accent-hi); transform-origin: 50% 100%; transform: scaleY(.33); animation: eq 1s ease-in-out infinite; }
   #np .eq s:nth-child(2) { animation-delay: -.35s; } #np .eq s:nth-child(3) { animation-delay: -.7s; }
-  #np.paused .eq s { animation-play-state: paused; height: 3px; opacity: .5; }
-  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
+  #np.paused .eq s { animation: none; transform: scaleY(.25); opacity: .5; }
+  @keyframes eq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
   @keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
   #toast.show { animation: toastIn .28s cubic-bezier(.2,.9,.3,1); }
   body.sheeting #toast.show { animation-name: npIn; }
@@ -323,7 +323,9 @@
   .p5 button:nth-child(1) { animation-delay: 0ms; } .p5 button:nth-child(2) { animation-delay: 70ms; } .p5 button:nth-child(3) { animation-delay: 140ms; } .p5 button:nth-child(4) { animation-delay: 210ms; } .p5 button:nth-child(5) { animation-delay: 280ms; }
   .p5 button { animation: deal .5s cubic-bezier(.2,.9,.3,1.2) both; }
   @keyframes shimmer { from { background-position: -80px 0; } to { background-position: calc(100% + 80px) 0; } }
-  #np:not(.paused) .npbar i, #plSheet:not(.paused) #plBar { background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); background-size: 80px 100%; background-repeat: no-repeat; animation: shimmer 2.2s linear infinite; }
+  #np .npbar i, #plBar { position: relative; overflow: hidden; }
+  #np:not(.paused) .npbar i::after, #plSheet.show:not(.paused) #plBar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 80px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: shimmerX 2.2s linear infinite; }
+  @keyframes shimmerX { from { transform: translateX(-80px); } to { transform: translateX(640px); } }
   @keyframes curPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-hi) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
   #plTracks.wheel button.pl.cur { animation: curPulse .9s ease-out; }
   @keyframes swapIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -368,6 +370,8 @@
   #np, #plSheet { transition: --np-bg 1.8s ease, --np-ac 1.8s ease; }
   .hrs { display: grid; grid-template-columns: 16px repeat(24, minmax(0, 1fr)); gap: 2px; box-sizing: border-box; width: 100%; padding: 6px 12px 4px; }
   .hrs i { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--accent) calc(var(--v) * 100%), rgba(127,127,127,.12)); opacity: 0; animation: hrIn .5s ease forwards; animation-delay: var(--d); }
+  .hrs i.on { outline: 2px solid var(--text); outline-offset: 1px; }
+  .hrtip { padding: 4px 12px 10px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; min-height: 18px; }
   .hrs span { font-size: 10px; color: var(--muted); align-self: center; }
   .hrs .hh { font-size: 9px; color: var(--muted); text-align: center; }
   @keyframes hrIn { to { opacity: 1; } }
@@ -956,7 +960,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v49";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v51";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1245,8 +1249,12 @@ function drawHours(rows) {   // when you spin CDs: weekdays down, hours across, 
   const grid = document.createElement("div"); grid.className = "hrs";
   grid.appendChild(document.createElement("span")); for (let x = 0; x < 24; x++) { const l = document.createElement("span"); l.className = "hh"; l.textContent = x % 6 === 0 ? x : ""; grid.appendChild(l); }
   ["M", "T", "W", "T", "F", "S", "S"].forEach((w, y) => { const l = document.createElement("span"); l.textContent = w; grid.appendChild(l);
-    for (let x = 0; x < 24; x++) { const c = document.createElement("i"), v = g[y][x] / mx; c.style.setProperty("--v", v ? (0.18 + 0.82 * Math.sqrt(v)).toFixed(2) : "0"); c.style.setProperty("--d", ((x + y) * 12) + "ms"); c.title = w + " " + x + ":00 · " + Math.round(g[y][x]) + " min"; grid.appendChild(c); } });
-  box.appendChild(grid);
+    for (let x = 0; x < 24; x++) { const c = document.createElement("i"), v = g[y][x] / mx; c.style.setProperty("--v", v ? (0.18 + 0.82 * Math.sqrt(v)).toFixed(2) : "0"); c.style.setProperty("--d", ((x + y) * 12) + "ms"); grid.appendChild(c); } });
+  const tip = document.createElement("div"); tip.className = "hrtip"; tip.innerHTML = "&nbsp;"; box.appendChild(grid); box.appendChild(tip);
+  const DN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], hr = (x) => new Date(2026, 0, 1, x).toLocaleTimeString([], { hour: "numeric" });
+  const show = (e) => { const c = e.target.closest(".hrs i"); grid.querySelectorAll(".on").forEach((z) => z.classList.remove("on")); if (!c) { tip.innerHTML = "&nbsp;"; return; } c.classList.add("on");
+    const i = [...grid.querySelectorAll("i")].indexOf(c), y = Math.floor(i / 24), x = i % 24, m = Math.round(g[y][x]); tip.textContent = DN[y] + " · " + hr(x) + " – " + hr((x + 1) % 24) + " · " + (m ? m + " min listened" : "nothing yet"); };
+  grid.addEventListener("pointerover", show); grid.addEventListener("pointerdown", show); grid.addEventListener("pointerleave", () => { grid.querySelectorAll(".on").forEach((z) => z.classList.remove("on")); tip.innerHTML = "&nbsp;"; });
 }
 async function openStats() {   // like Rotation: a 10 second wait before the numbers show
   const sheet = $("stSheet"); $("stBody").textContent = ""; $("stSub").textContent = "patience…"; $("stNote").textContent = ""; $("stCount").hidden = false; showSheet(sheet);
@@ -1307,6 +1315,7 @@ function nowPlaying() {
   return len && gone < len * 1000 ? { p, len, el: Math.max(0, Math.floor(gone / 1000)), paused: !!pz.since } : null;
 }
 function drawNP() {
+  if (document.hidden) return;
   const n = nowPlaying(), box = $("np"); if (!n) { box.hidden = true; return; }
   const c = byId[n.p.cd] || {}; box.hidden = false;
   const img = box.querySelector("img"), src = coverSrc(c) || (c.c ? big(c.c) : "") || n.p.thumb || ""; if (src && img.getAttribute("src") !== src) img.src = src;
@@ -1316,7 +1325,7 @@ function drawNP() {
   box.querySelector(".npbar i").style.width = (100 * n.el / n.len).toFixed(1) + "%";
   box.querySelector("small").textContent = fmtLen(n.el) + " / " + fmtLen(n.len);
 }
-setInterval(drawNP, 1000); setTimeout(drawNP, 300);
+setInterval(drawNP, 1000); setTimeout(drawNP, 300); document.addEventListener("visibilitychange", drawNP);
 
 // ---------- Live status for friends: one message in J's friends channel, edited the moment what's playing changes ----------
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -2091,19 +2100,20 @@ function stalePause() {   // a pause left over from a CD that ended, was stopped
   if (!known && (Q.items || []).some((it) => it.pid === pid)) return Date.now() - Q.pause.since > 12 * 3600e3;   // a queued CD paused on another device that this one hasn't seen play yet: still paused, not stale
   return known || Date.now() - Q.pause.since > 20 * 60e3;
 }
-function qHeal() {   // Discord says the CD is paused, but this device moved the queue on anyway (old copy of the queue): undo that
-  const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since || !qRunning()) return;
+function qHeal() {   // Discord says a CD is paused, but this device logged queue CDs after the pause anyway (old copy of the queue): undo them
+  const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since) return;
   if (Q.pause && Q.pause.pid === syncedLast.id && !Q.pause.since) return;   // resumed on this device
-  const k = Q.items.findIndex((it) => it.pid === syncedLast.id); if (k < 0) return;
-  const ghost = Q.items.slice(k + 1).filter((it) => it.pid && it.pid !== "skip").map((it) => it.pid);
-  const gone = plays.filter((x) => ghost.includes(x.id) && x.t > syncedLast.t && syncedAt > x.t + 180000);   // never reached Discord
-  if (!gone.length && Q.pause && Q.pause.pid === syncedLast.id) return;
-  const ids = gone.map((x) => x.id); plays = plays.filter((x) => !ids.includes(x.id)); outbox = outbox.filter((x) => !ids.includes(x.id)); saveLog(); saveQ();
-  Q.items.slice(k + 1).forEach((it) => { if (ids.includes(it.pid) || it.pid === "skip") it.pid = null; });
+  const gone = plays.filter((x) => /^q/.test(x.id) && x.id !== syncedLast.id && x.t > sp.since && !outbox.some((o) => o.id === x.id));   // quiet queue plays that started after the pause: never on Discord
+  if (!gone.length && Q.pause && Q.pause.pid === syncedLast.id && Q.pause.since) return;
+  const ids = gone.map((x) => x.id); plays = plays.filter((x) => !ids.includes(x.id)); saveLog();
+  const k = Q.items.findIndex((it) => it.pid === syncedLast.id);
+  Q.items.forEach((it, i) => { if (i > k && (ids.includes(it.pid) || it.pid === "skip")) it.pid = null; });
+  if (Q.now && ids.includes(Q.now.id)) Q.now = { id: syncedLast.id, kind: syncedLast.kind, cd: syncedLast.cd, artist: syncedLast.artist, title: syncedLast.title, secs: syncedLast.secs, t: syncedLast.t, at: Date.now() };
   Q.pause = { pid: syncedLast.id, since: sp.since, off: sp.off || 0 };
   const own = plays.find((x) => x.id === syncedLast.id); if (own) { own.pause = { since: sp.since, off: sp.off || 0 }; saveLog(); }
-  const it0 = Q.items[k]; qChain(k + 1, syncedLast.t + (syncedLast.secs || qSecs(it0)) * 1000 + (sp.off || 0));
+  const from = Q.items.findIndex((it, i) => i > k && !it.pid); if (from >= 0) qChain(from, syncedLast.t + (syncedLast.secs || 0) * 1000 + (sp.off || 0));
   qSave(); setTimeout(qPush, 0); try { drawNP(); } catch (e) {}
+  if (ids.length) showToast("Back to " + syncedLast.title, false, "it's still paused, so the queue waits for it");
 }
 function tickQueue() {
   qReload();
