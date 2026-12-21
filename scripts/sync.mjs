@@ -44,5 +44,8 @@ for (const [id, s] of fetched) { if (!s) continue; if (!have.has(id)) { have.set
 for (const id of [...have.keys()]) if (covered !== null && cmp(id, covered) >= 0 && !(fetched.get(id))) { have.delete(id); removed++; }   // deleted from Discord (e.g. via the Remove button)
 const messages = [...have.values()].sort((a, b) => cmp(a.id, b.id));
 const qChanged = JSON.stringify(queue || null) !== JSON.stringify(store.queue || null);
+let owner = store.owner || null;   // J's Discord user id (the server owner), so the friends page can ping him; looked up once
+if (!owner) { try { const h = { Authorization: "Bot " + TOKEN }, ch = await (await fetch(API.replace(/\/messages$/, ""), { headers: h })).json(); const g = ch && ch.guild_id ? await (await fetch((process.env.DISCORD_API || "https://discord.com/api/v10") + "/guilds/" + ch.guild_id, { headers: h })).json() : null; owner = (g && g.owner_id) || null; } catch (err) {} }
+const oChanged = owner !== (store.owner || null);
 console.log(`fetched ${fetched.size}, added ${added}, changed ${changed}, removed ${removed}, total ${messages.length}${full ? " (full re-read)" : ""}${qChanged ? ", queue " + (queue ? queue.items.length + " CDs" : "cleared") : ""}`);
-if (added || removed || changed || qChanged || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(Object.assign({ v: 1, updated: new Date().toISOString(), messages }, queue ? { queue } : {}))); }
+if (added || removed || changed || qChanged || oChanged || !fs.existsSync(OUT)) { fs.mkdirSync(OUT.replace(/[^/]*$/, "") || ".", { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(Object.assign({ v: 1, updated: new Date().toISOString(), messages }, queue ? { queue } : {}, owner ? { owner } : {}))); }
