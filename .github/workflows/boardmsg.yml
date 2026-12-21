@@ -1,0 +1,25 @@
+name: requests board message
+# Creates (once) the message in J's friends channel that holds the requests board (friends' CD requests and filled changers), and saves its id to board.json.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/boardmsg.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the requests board message
+        run: |
+          [ -f board.json ] && { echo "board.json exists"; cat board.json; exit 0; }
+          node -e '
+            const fs = require("fs"), hook = (fs.readFileSync("friends.html", "utf8").match(/const FRIEND_HOOK = "([^"]+)"/) || [])[1];
+            if (!hook) throw new Error("no FRIEND_HOOK");
+            fetch(hook + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "CD Log", content: "Requests board", flags: 4096, allowed_mentions: { parse: [] }, embeds: [{ description: "board:[]", footer: { text: "friends requests and changers, kept by the CD Log" } }] }) })
+              .then(async (r) => { if (!r.ok) throw new Error("Discord " + r.status + " " + await r.text()); const m = await r.json(); fs.writeFileSync("board.json", JSON.stringify({ mid: m.id }) + "\n"); console.log("message", m.id); });
+          '
+          git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
+          git add board.json && git commit -q -m "requests board message id" && git pull -q --rebase origin main && git push -q origin HEAD:main

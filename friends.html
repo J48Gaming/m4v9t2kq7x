@@ -72,6 +72,18 @@
   .gbtn.no { opacity: .4; text-decoration: line-through; pointer-events: none; }
   .tries { color: var(--muted); font-size: 13px; margin-bottom: 10px; } .gres b { display: block; font-size: 20px; margin-top: 4px; }
   .foot { color: var(--muted); font-size: 12px; margin-top: 34px; text-align: center; }
+  .row .st { flex: none; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); white-space: nowrap; } .row .st.ok { color: #032011; background: var(--ac); }
+  .tray5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 2px 0 16px; padding: 12px; border-radius: 999px; background: rgba(0,0,0,.28); box-shadow: inset 0 2px 10px rgba(0,0,0,.4); }
+  .slot { position: relative; aspect-ratio: 1; border-radius: 50%; padding: 0; border: 1px dashed rgba(255,255,255,.18); background: radial-gradient(circle, rgba(0,0,0,.4) 0 13%, rgba(255,255,255,.035) 14%); color: var(--muted); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; overflow: hidden; }
+  .slot.on { border: 0; background: #0a2419; box-shadow: 0 6px 16px rgba(0,0,0,.5); } .slot.in { animation: drop .55s cubic-bezier(.2,.9,.3,1.25) both; }
+  .slot img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+  .slot.on::after { content: ""; position: absolute; left: 41%; top: 41%; width: 18%; height: 18%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 3px rgba(255,255,255,.22); }
+  .chg.done .slot img { animation: spin 5s linear infinite; } .chg.done .slot:nth-child(2n) img { animation-duration: 6.5s; }
+  @keyframes drop { from { transform: translateY(-34px) rotate(-120deg); opacity: 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chg .pick { margin-top: 8px; } .chg .recSearch { width: 100%; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .score { font-size: 72px; font-weight: 800; letter-spacing: -.05em; line-height: 1; margin-top: 4px; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; } .score i { font-style: normal; font-size: 30px; letter-spacing: 0; }
+  .sline { color: var(--muted); margin: 6px 0 14px; } .chg .gbtn { text-align: center; } .chg .gbtn.sent { background: rgba(46,230,107,.22); border-color: rgba(46,230,107,.5); }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -87,7 +99,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-const FBUILD = "f8";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f9";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -100,6 +112,31 @@ async function tell(title, desc, color) {   // a post to J, pinging him; at most
   try { const r = await fetch(FRIEND_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) return "fail"; } catch (e) { return "fail"; }
   log.push(Date.now()); try { localStorage.setItem("cdf-sent", JSON.stringify(log)); } catch (e) {} return "ok";
 }
+// Requests board: one Discord message holding a small list of friends' requests and filled changers, read by J's CD Log (its id is in board.json)
+let boardMid = null, board = [];
+async function boardGet() {
+  if (!FRIEND_HOOK) return null;
+  if (!boardMid) { try { boardMid = (await (await fetch("./board.json?t=" + Date.now(), { cache: "no-store" })).json()).mid || null; } catch (e) { return null; } }
+  if (!boardMid) return null;
+  const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { cache: "no-store" }); if (!r.ok) throw new Error("board " + r.status);
+  const d = String((((await r.json()).embeds || [])[0] || {}).description || ""), i = d.indexOf("[");
+  let v = []; try { v = i < 0 ? [] : JSON.parse(d.slice(i)); } catch (e) {}
+  return Array.isArray(v) ? v.filter((x) => x && x.id) : [];
+}
+async function boardLoad() { try { const v = await boardGet(); if (v) { board = v; drawMine(); } } catch (e) {} }
+async function boardEdit(fn) {   // read, change, write back (once more if it fails); newest 20 kept, well under Discord's size limit
+  for (let k = 0; k < 2; k++) {
+    try {
+      const cur = await boardGet(); if (!cur) return null;
+      let next = fn(cur).sort((a, b) => a.at - b.at).slice(-20); while (next.length && JSON.stringify(next).length > 3800) next = next.slice(1);
+      const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ description: "board:" + JSON.stringify(next), footer: { text: "friends requests and changers, kept by the CD Log" } }] }) });
+      if (r.ok) { board = next; drawMine(); return next; }
+    } catch (e) {}
+    await new Promise((res) => setTimeout(res, 900));
+  }
+  return null;
+}
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const whoBox = () => '<div class="who"><input id="whoName" maxlength="24" placeholder="Your name" autocomplete="nickname"><button type="button" id="whoOk">Save</button></div>';
 const cdOf = (artist, album) => CDS.find((x) => x.a === artist && x.t === album) || CDS.find((x) => norm(x.a) === norm(artist) && norm(x.t) === norm(album));
 const cov = (artist, album, size) => { const c = cdOf(artist, album); return c && c.c ? c.c.replace(/\/\d+x\d+bb\./, "/" + (size || 300) + "x" + (size || 300) + "bb.") : ""; };
@@ -168,6 +205,7 @@ function wireReact(p) {
     if (!me()) { say("Add your name first"); const i = box.querySelector("#whoName"); if (i) i.focus(); return; }
     btn.disabled = true; const r = await tell(title, desc); btn.disabled = false;
     if (r === "ok") { btn.classList.add("sent"); say("Sent to J"); } else say(r === "limit" ? "That's a lot for one hour, try again later" : "Couldn't send, try again");
+    return r;
   };
   box.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
     const r = b.dataset.r;
@@ -179,7 +217,8 @@ function wireReact(p) {
     if (r === "sendnote") { const t = box.querySelector(".noteBox textarea"), v = t.value.trim(); if (!v) return say("Write something first"); send(b, "\u2709\ufe0f A note from " + me(), v + "\n\n-# while you were playing **" + what + "** \u00b7 " + p.artist).then(() => { if (b.classList.contains("sent")) { t.value = ""; box.querySelector(".noteBox").classList.remove("on"); } }); }
     if (r === "send") { const c = CDS.find((x) => x.id === box.dataset.pick); if (!c) return say("Pick a CD first");
       const sel = box.querySelector(".recSong"), song = sel && !sel.hidden && sel.value ? sel.value : "", why = box.querySelector(".recWhy").value.trim();
-      send(b, "📀 " + me() + " recommends something from your shelf", (song ? "**" + song + "**\nfrom " + c.t + " \u00b7 " + c.a : "**" + c.t + "** \u00b7 " + c.a + " (the whole album)") + (why ? "\n\n" + why : "") + "\n-# while you were playing " + what + " \u00b7 " + p.artist); }
+      send(b, "📀 " + me() + " recommends something from your shelf", (song ? "**" + song + "**\nfrom " + c.t + " \u00b7 " + c.a : "**" + c.t + "** \u00b7 " + c.a + " (the whole album)") + (why ? "\n\n" + why : "") + "\n-# while you were playing " + what + " \u00b7 " + p.artist)
+        .then((res) => { if (res !== "ok") return; const e = { k: "req", id: rid(), n: me(), cd: c.id, at: Date.now() }; if (song) e.song = song.slice(0, 80); if (why) e.why = why.slice(0, 100); board = board.concat([e]); drawMine(); boardEdit((l) => l.concat([e])); }); }
     if (r === "sendother") { const v = box.querySelector(".recOther").value.trim(); if (!v) return say("Type an album or song first");
       send(b, "🛒 " + me() + " suggests something you don't own", "**" + v + "**\n-# not on your shelf \u00b7 while you were playing " + what + " \u00b7 " + p.artist); }
   });
@@ -234,13 +273,14 @@ function render() {
   week.forEach((p) => { if (p.song) return add(p.song, p.artist, p.album, p.img); const c = cdOf(p.artist, p.album); if (!c || !c.tr) return; let at = 0; for (const [nm, ln] of c.tr) { if (at + ln * .5 > p.secs) break; add(nm, p.artist, p.album, p.img); at += ln; } });
   const songs = [...sng.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   let h = '<div class="top"><h1>J\'s <i>CDs</i></h1><span class="live">live</span></div><p class="sub">What I\'m spinning on CD, straight from my player</p>';
-  h += '<div id="now" class="now reveal"></div>';
+  h += '<div id="now" class="now reveal"></div><section id="mine" hidden></section>';
   h += '<section class="reveal"><h2>Last 7 days</h2><div class="nums"><div><b>' + dur(week.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + week.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + new Set(week.map((p) => dayStr(new Date(p.t)))).size + "</b><span>of 7 days</span></div></div></section>";
   if (top.length) h += '<section class="reveal"><h2>Top albums this week</h2>' + top.map((a, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(a.img) + '<div class="t"><b>' + esc(a.album) + "</b><span>" + esc(a.artist) + '</span></div><span class="v">' + dur(a.s) + "</span></div>").join("") + "</section>";
   if (songs.length) h += '<section class="reveal"><h2>On repeat</h2>' + songs.map((s, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(s.img) + '<div class="t"><b>' + esc(s.name) + "</b><span>" + esc(s.artist) + '</span></div><span class="v">' + s.n + "×</span></div>").join("") + "</section>";
   const fresh = arrivals.filter((a) => Date.now() - Date.parse(a.received) < 30 * 864e5).slice(-8).reverse();
   if (fresh.length) h += '<section class="reveal"><h2>New on the shelf</h2><div class="shelf">' + fresh.map((a) => "<div>" + img(cov(a.artist, a.title)) + (Date.now() - Date.parse(a.received) < 7 * 864e5 ? "<i>NEW</i>" : "") + "</div>").join("") + "</div></section>";
   h += '<section class="reveal"><h2>Guess the CD</h2><div class="game" id="game"></div></section>';
+  h += '<section class="reveal"><h2>Fill J\'s changer</h2><div class="game chg" id="chg"></div></section>';
   const byDay = new Map(); mon.forEach((p) => { const k = dayStr(new Date(p.t)), v = byDay.get(k) || new Map(); v.set(p.album, { s: ((v.get(p.album) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
   const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
   let cal = ["M", "T", "W", "T", "F", "S", "S"].map((x) => '<div class="wd">' + x + "</div>").join("") + "<div style='background:none'></div>".repeat(lead);
@@ -248,7 +288,7 @@ function render() {
   h += '<section class="reveal"><h2>' + esc(m0.toLocaleDateString([], { month: "long" })) + ' in covers</h2><div class="cal">' + cal + "</div></section>";
   h += '<section class="reveal"><h2>Recently played</h2>' + plays.slice(-8).reverse().map((p) => '<div class="row">' + img(p.img) + '<div class="t"><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + esc(new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })) + "</span></div></div>").join("") + "</section>";
   h += '<p class="foot">' + CDS.length + " CDs on the shelf · read-only · updates every few minutes</p>";
-  app.innerHTML = h; renderNow(); renderGame();
+  app.innerHTML = h; renderNow(); renderGame(); drawMine(); drawChanger();
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 }
@@ -295,6 +335,57 @@ function renderGame() {
     if (st.done && FRIEND_HOOK && me()) tell((won ? "🎯 " : "🙈 ") + me() + (won ? " guessed today's mystery CD" : " missed today's mystery CD"), "**" + ans.t + "** · " + ans.a + (won ? " · in " + st.tries.length + (st.tries.length === 1 ? " try" : " tries") : ""), won ? 0x2ee66b : 0x7d8a93);
   });
 }
+// Your requests: what this friend asked J for from his shelf, and whether he's played it since
+function drawMine() {
+  const box = document.getElementById("mine"); if (!box) return;
+  const nm = norm(me()), mine = nm ? board.filter((e) => e.k === "req" && norm(e.n) === nm && Date.now() - e.at < 30 * 864e5 && CDS.some((c) => c.id === e.cd)).slice(-5).reverse() : [];
+  box.hidden = !mine.length; if (!mine.length) { box.innerHTML = ""; return; }
+  box.innerHTML = "<h2>Your requests</h2>" + mine.map((e) => {
+    const c = CDS.find((x) => x.id === e.cd), pl = plays.find((p) => p.t > e.at && (cdOf(p.artist, p.album) || {}).id === e.cd);
+    return '<div class="row">' + img(cov(c.a, c.t, 200)) + '<div class="t"><b>' + esc(e.song || c.t) + "</b><span>" + esc(e.song ? c.t + " · " + c.a : c.a) + "</span></div>" +
+      '<span class="st' + (pl ? " ok" : "") + '">' + (pl ? "J played it · " + esc(ago(pl.t)) : "Waiting") + "</span></div>";
+  }).join("");
+}
+// Fill J's changer: pick 5 of his CDs for his 5-disc player, see how close they are to what he really plays
+const chg = { picks: [], q: "", sent: "", fresh: -1 };
+function chgScore(ids) {   // J's last 60 days of album plays, ranked by listening time: top 5 = 1, ranks 6-15 = 0.6, played at all = 0.3
+  const t0 = Date.now() - 60 * 864e5, tot = new Map();
+  plays.forEach((p) => { if (p.song || p.t < t0) return; const c = cdOf(p.artist, p.album); if (c) tot.set(c.id, (tot.get(c.id) || 0) + p.secs); });
+  const rank = [...tot.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  const w = (id) => { const r = rank.indexOf(id); return r < 0 ? 0 : r < 5 ? 1 : r < 15 ? .6 : .3; };
+  return Math.round(100 * ids.reduce((a, id) => a + Math.min(1, w(id)), 0) / 5);
+}
+function drawChanger() {
+  const box = document.getElementById("chg"); if (!box || !CDS.length) return;
+  const full = chg.picks.length === 5, m = full ? chgScore(chg.picks) : 0, sig = chg.picks.join(",");
+  box.className = "game chg" + (full ? " done" : "");
+  let h = '<div class="tray5">' + [0, 1, 2, 3, 4].map((i) => { const c = CDS.find((x) => x.id === chg.picks[i]);
+    return c ? '<button type="button" class="slot on' + (i === chg.fresh ? " in" : "") + '" data-sl="' + i + '" aria-label="Take out ' + esc(c.t) + '">' + img(cov(c.a, c.t, 200)) + "</button>" : '<button type="button" class="slot" tabindex="-1" aria-hidden="true">' + (i + 1) + "</button>"; }).join("") + "</div>";
+  if (full) h += '<div class="score"><span id="chgN">' + m + "</span><i>%</i></div>" + '<div class="sline">' + esc(me() ? me() + "'s changer" : "Your changer") + "</div>" +
+    (me() ? "" : whoBox()) + '<button type="button" class="gbtn' + (chg.sent === sig ? " sent" : "") + '" id="chgGo"' + (chg.sent === sig ? " disabled" : "") + ">" + (chg.sent === sig ? "Sent to J" : "Send to J") + "</button>";
+  else h += '<input class="recSearch" id="chgQ" placeholder="Search his CDs" autocomplete="off" value="' + esc(chg.q) + '"><div class="pick" id="chgPick"></div>';
+  box.innerHTML = h + '<div class="note" id="chgNote"></div>'; chg.fresh = -1;
+  box.querySelectorAll("[data-sl]").forEach((b) => b.onclick = () => { chg.picks.splice(+b.dataset.sl, 1); drawChanger(); });
+  if (!full) {
+    const q = box.querySelector("#chgQ"), grid = box.querySelector("#chgPick"), owned = CDS.filter((c) => c.c).sort((a, b) => (a.a + a.t).localeCompare(b.a + b.t));
+    const draw = () => { const f = norm(q.value); chg.q = q.value;
+      grid.innerHTML = owned.filter((c) => !chg.picks.includes(c.id) && (!f || norm(c.a + " " + c.t).includes(f))).map((c) => '<button type="button" data-ck="' + esc(c.id) + '" title="' + esc(c.t + " · " + c.a) + '">' + img(cov(c.a, c.t, 200)) + "</button>").join("");
+      grid.querySelectorAll("[data-ck]").forEach((bt) => bt.onclick = () => { if (chg.picks.length < 5 && !chg.picks.includes(bt.dataset.ck)) chg.fresh = chg.picks.push(bt.dataset.ck) - 1;
+        const top = grid.scrollTop; drawChanger(); const g2 = document.getElementById("chgPick"); if (g2) g2.scrollTop = top; }); };
+    q.oninput = draw; draw(); return;
+  }
+  const n = box.querySelector("#chgN"); if (n && box.dataset.shown !== sig) { box.dataset.shown = sig; const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 1100); n.textContent = Math.round(m * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; n.textContent = "0"; requestAnimationFrame(step); }
+  const ok = box.querySelector("#whoOk"); if (ok) ok.onclick = () => { const v = box.querySelector("#whoName").value.trim(); if (v) { try { localStorage.setItem("cdf-name", v); } catch (e) {} drawChanger(); drawMine(); } };
+  const go = box.querySelector("#chgGo"), say = (t) => { const x = box.querySelector("#chgNote"); if (x) x.textContent = t; };
+  if (go) go.onclick = async () => {
+    if (!me()) { say("Add your name first"); const i = box.querySelector("#whoName"); if (i) i.focus(); return; }
+    const ids = chg.picks.slice(), cds = ids.map((id) => CDS.find((c) => c.id === id)); go.disabled = true;
+    const r = await tell("🎚 " + me() + " filled your changer · " + m + "% match", cds.map((c, i) => (i + 1) + ". **" + c.t + "** \u00b7 " + c.a).join("\n"));
+    if (r !== "ok") { go.disabled = false; return say(r === "limit" ? "That's a lot for one hour, try again later" : "Couldn't send, try again"); }
+    chg.sent = ids.join(","); drawChanger(); say("Sent to J");
+    boardEdit((l) => l.concat([{ k: "blend", id: rid(), n: me(), cds: ids, m, at: Date.now() }]));
+  };
+}
 async function freshen() {   // a newer friends page is out: reload, unless a friend is halfway through typing
   try { const h = await (await fetch("./friends.html?v=" + Date.now(), { cache: "no-store" })).text(), m = /const FBUILD = "([^"]+)"/.exec(h);
     const typing = [...document.querySelectorAll("textarea, input")].some((x) => x.value);
@@ -307,8 +398,8 @@ async function load(first) {
     try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
     try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
   }
-  plays = parse(data); queue = data.queue || null; owner = data.owner || null;
-  if (!first && document.querySelector("#now .rec.on, #now .noteBox.on")) return renderNow();   // the 2-minute refresh would wipe a note being typed
+  plays = parse(data); queue = data.queue || null; owner = data.owner || null; boardLoad();
+  if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
   render();
 }
 load(true);
