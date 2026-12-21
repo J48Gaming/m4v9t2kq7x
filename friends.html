@@ -79,6 +79,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const FBUILD = "f5";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -247,6 +248,11 @@ function renderGame() {
     if (st.done && FRIEND_HOOK && me()) tell((won ? "🎯 " : "🙈 ") + me() + (won ? " guessed today's mystery CD" : " missed today's mystery CD"), "**" + ans.t + "** · " + ans.a + (won ? " · in " + st.tries.length + (st.tries.length === 1 ? " try" : " tries") : ""), won ? 0x2ee66b : 0x7d8a93);
   });
 }
+async function freshen() {   // a newer friends page is out: reload, unless a friend is halfway through typing
+  try { const h = await (await fetch("./friends.html?v=" + Date.now(), { cache: "no-store" })).text(), m = /const FBUILD = "([^"]+)"/.exec(h);
+    const typing = [...document.querySelectorAll("textarea, input")].some((x) => x.value);
+    if (m && m[1] !== FBUILD && !typing) location.replace(location.pathname + "?v=" + m[1]); } catch (e) {}
+}
 async function load(first) {
   let data;
   try { data = await (await fetch("./plays.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (e) { if (first) document.getElementById("app").innerHTML = '<p class="sub">Couldn\'t load the log right now.</p>'; return; }
@@ -258,8 +264,9 @@ async function load(first) {
 }
 load(true);
 setInterval(renderNow, 1000);                                   // progress bar and track move live
-setInterval(() => { if (!document.hidden) load(false); }, 120000);   // new plays every 2 minutes
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
+setInterval(() => { if (!document.hidden) { load(false); freshen(); } }, 120000);   // new plays every 2 minutes, and a newer page if there is one
+freshen();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); freshen(); } });
 </script>
 </body>
 </html>
