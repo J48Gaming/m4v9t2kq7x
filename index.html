@@ -943,7 +943,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v46";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v47";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1696,6 +1696,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = t.list[t.i] ? "during track " + (t.i + 1) + ", " + t.list[t.i][0] : "";
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
+  try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
   try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
@@ -1733,9 +1734,9 @@ const QS = "https://qstash.upstash.io/v2";
 const qsTok = () => (store.get("cdlog-qstash") || "").trim();
 // a launch link ending in #qs=<token> saves the token on this device, then removes it from the address bar (so it never has to be pasted again, and is never stored in the public page)
 (function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash), b = /[#&]bt=([^&]+)/.exec(location.hash); if (m || b) { const ok = (x) => { const t = decodeURIComponent(x[1]).trim(); return /^[A-Za-z0-9_.=+\/-]{20,}$/.test(t) ? t : ""; }; if (m && ok(m)) store.set("cdlog-qstash", ok(m)); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
-let qsBusy = false, qsNote = "";
+let qsBusy = false, qsNote = "", qsAgain = false;
 async function qSync() {
-  const tok = qsTok(); if (!tok || qsBusy) return; qsBusy = true;
+  const tok = qsTok(); if (!tok) return; if (qsBusy) { qsAgain = true; return; } qsBusy = true; qsAgain = false;
   const H = { Authorization: "Bearer " + tok };
   try {
     qReload();
@@ -1749,7 +1750,7 @@ async function qSync() {
     }
     if (qRunning() && !qsNote && !held()) {
       for (const snap of Q.items.slice()) {
-        qReload();
+        qReload(); if (held()) break;
         const it = Q.items.find((x) => x.u === snap.u), now = Date.now();
         if (!it || it.pid || it.qs || it.at < now + 5000 || it.at > now + 6.5 * 864e5 || qEarly(Q.items.indexOf(it))) continue;
         const c = byId[it.cd]; if (!c) continue;
@@ -1762,13 +1763,13 @@ async function qSync() {
         const j = await r.json();
         qReload();
         const it2 = Q.items.find((x) => x.u === snap.u);
-        if (it2 && it2.at === it.at && !it2.pid && !it2.qs) { it2.qs = { id: j.messageId, at: it.at }; it2.pre = pre; qCommit(); }
+        if (it2 && it2.at === it.at && !it2.pid && !it2.qs && !held()) { it2.qs = { id: j.messageId, at: it.at }; it2.pre = pre; qCommit(); }
         else { (Q.cancel = Q.cancel || []).push(j.messageId); qCommit(); }   // plan changed while sending: drop it
         qsNote = "";
       }
     }
   } catch (e) { qsNote = "can't reach QStash"; }
-  finally { qsBusy = false; qPush(); if (openSheet === $("qSheet")) qDraw(); }
+  finally { qsBusy = false; if (qsAgain) setTimeout(qSync, 0); qPush(); if (openSheet === $("qSheet")) qDraw(); }
 }
 async function qsCheck() {
   const tok = qsTok(); if (!tok) return;
