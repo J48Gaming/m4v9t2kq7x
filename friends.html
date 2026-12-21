@@ -83,11 +83,11 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": 
 const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
 const dur = (s) => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? h + "h " + (m % 60) + "m" : m + "m"; };
 const mmss = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? h + ":" + String(m).padStart(2, "0") + ":" + x : m + ":" + x; };
-const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-const FBUILD = "f6";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f7";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -120,8 +120,26 @@ function parse(data) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
-function nowState() {   // what's on right now, worked out from the last post
-  const last = plays[plays.length - 1]; if (!last || last.stopped) return null;
+let liveMid = null, live = null;   // live status message J's site edits the moment he plays, pauses, stops or swaps a CD
+async function readLive() {
+  try { if (!liveMid) liveMid = (await (await fetch("./now.json?t=" + Date.now(), { cache: "no-store" })).json()).mid; } catch (e) { return; }
+  if (!liveMid || !FRIEND_HOOK) return;
+  try { const m = await (await fetch(FRIEND_HOOK + "/messages/" + liveMid, { cache: "no-store" })).json(), f = ((m.embeds || [])[0] || {}).footer;
+    if (f && f.text && f.text.startsWith("now:")) { const v = JSON.parse(f.text.slice(4)); if (!live || v.at !== live.at) { live = v; renderNow(); } } } catch (e) {}
+}
+function nowState() {   // what's on right now: the live status if it's newer than the synced log, else the last post
+  const last = plays[plays.length - 1];
+  if (live && live.at && (!last || live.at >= last.t - 5000)) {
+    if (live.none) return null;
+    const el = live.paused ? live.el : live.el + (Date.now() - live.at) / 1000;
+    if (el < live.len || live.paused) {
+      const hit = plays.find((x) => Math.abs(x.t - live.t) < 2000 && x.artist === live.artist);
+      const p = Object.assign({}, hit || { t: live.t, artist: live.artist, album: live.album, song: live.song, img: cov(live.artist, live.album) }, { secs: live.len, shuffle: live.shuffle || (hit && hit.shuffle), stopped: false, pausedSince: 0, pausedOff: 0 });
+      return { p, paused: !!live.paused, el: Math.min(el, live.len) };
+    }
+    if (last && Math.abs(live.t - last.t) < 2000) return null;   // the live status already saw this one end
+  }
+  if (!last || last.stopped) return null;
   const now = Date.now();
   if (last.pausedSince) return now - last.pausedSince < 3 * 3600e3 ? { p: last, paused: true, el: (last.pausedSince - last.t - last.pausedOff) / 1000 } : null;
   const el = (now - last.t - last.pausedOff) / 1000; return el >= 0 && el < last.secs ? { p: last, paused: false, el } : null;
@@ -187,7 +205,7 @@ function renderNow() {
   const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = Math.min(100, (s.el / total) * 100);
   const gk = "cdf-live-" + p.t; let g = null; try { g = JSON.parse(localStorage.getItem(gk)); } catch (e) {}
   const c0 = cdOf(p.artist, p.album);
-  if (!g && c0 && !p.song) return liveGuess(box, p, c0, gk);
+  if (!g && c0 && !p.song) return liveGuess(box, p, c0, gk, s.paused);
   const key = p.t + "|" + s.paused + "|" + (tr ? tr.n : 0) + "|" + (queue && queue.edited);
   if (box.dataset.key && box.dataset.key !== key && box.querySelector(".rec.on, .noteBox.on")) { box.dataset.key = key; }   // a friend is writing: don't rebuild under them
   if (box.dataset.key === key) {   // same song: only move the bar and the clock
@@ -236,11 +254,11 @@ function render() {
 }
 // Guess the CD: one mystery cover a day, the same for every friend, from what J played in the last two weeks
 function seeded(n) { let x = n >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
-function liveGuess(box, p, c0, gk) {   // something is spinning: guess it before it's shown
-  if (box.dataset.key === "guess|" + p.t) return; box.dataset.key = "guess|" + p.t;
+function liveGuess(box, p, c0, gk, paused) {   // something is spinning: guess it before it's shown
+  const gkey = "guess|" + p.t + "|" + !!paused; if (box.dataset.key === gkey) return; box.dataset.key = gkey;
   const rnd = seeded(Math.floor(p.t / 1000)), opts = [c0, ...CDS.filter((c) => c.id !== c0.id && c.c).sort(() => rnd() - .5).slice(0, 3)].sort(() => rnd() - .5);
-  box.className = "now reveal in guess";
-  box.innerHTML = '<div class="k"><span class="eq"><span></span><span></span><span></span></span>GUESS WHAT I\'M PLAYING</div><div class="np">' + img(p.img) + '<div><b>? ? ?</b><span class="a">Pick the CD to see it</span></div></div>' +
+  box.className = "now reveal in guess" + (paused ? " paused" : "");
+  box.innerHTML = '<div class="k"><span class="eq"><span></span><span></span><span></span></span>' + (paused ? "PAUSED · " : "") + 'GUESS WHAT I\'M PLAYING</div><div class="np">' + img(p.img) + '<div><b>? ? ?</b><span class="a">Pick the CD to see it</span></div></div>' +
     '<div class="opts live">' + opts.map((c) => '<button type="button" class="gbtn" data-lg="' + esc(c.id) + '">' + esc(c.t) + "<span>" + esc(c.a) + "</span></button>").join("") + "</div>" + reactBox(p);
   wireReact(p);
   box.querySelectorAll("[data-lg]").forEach((b) => b.onclick = () => {
@@ -294,8 +312,8 @@ async function load(first) {
 load(true);
 setInterval(renderNow, 1000);                                   // progress bar and track move live
 setInterval(() => { if (!document.hidden) { load(false); freshen(); } }, 120000);   // new plays every 2 minutes, and a newer page if there is one
-freshen();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); freshen(); } });
+freshen(); readLive(); setInterval(() => { if (!document.hidden) readLive(); }, 15000);   // pause, stop and swaps show within about 15 seconds
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); freshen(); readLive(); } });
 </script>
 </body>
 </html>
