@@ -967,7 +967,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v55";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v56";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -1785,7 +1785,7 @@ async function qSync() {
   const H = { Authorization: "Bearer " + tok };
   try {
     qReload();
-    const held = () => !!(Q.pause && Q.pause.since) && !stalePause();   // paused: nothing after it may post until you resume
+    const held = () => (!!(Q.pause && Q.pause.since) && !stalePause()) || discordHeld();   // paused: nothing after it may post until you resume
     if (held() && Q.items.some((it) => !it.pid && it.qs)) { for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qCommit(); }
     while (Q.cancel && Q.cancel.length) {
       const id = Q.cancel[0];
@@ -1856,7 +1856,7 @@ async function togglePause() {
   const p = n.p, pz = pauseOf(p), now = Date.now();
   if (!pz.since) Q.pause = { pid: p.id, since: now, off: pz.off };
   else {
-    const gap = now - pz.since; Q.pause = { pid: p.id, since: 0, off: pz.off + gap };
+    const gap = now - pz.since; Q.pause = { pid: p.id, since: 0, off: pz.off + gap, res: now };   // res: you really pressed resume
     if (qRunning()) for (const it of Q.items) if (!it.pid && it.at) { it.at += gap; qCancelLater(it); }   // the rest of the queue waits too
   }
   if (!pz.since && qRunning()) for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it);   // hold queued CDs while paused
@@ -2131,9 +2131,14 @@ function qHeal() {   // Discord says a CD is paused, but this device logged queu
   if (ids.length) showToast("Back to " + syncedLast.title, false, "it's still paused, so the queue waits for it");
 }
 // one-time repair sent from the repo (reset.json): puts every device on the same state, whatever its old copy says
+let resetChecked = false;
 async function applyReset() {
+  try { await applyReset0(); } finally { resetChecked = true; }
+}
+async function applyReset0() {
   let j = null; try { const r = await fetch("./reset.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) j = await r.json(); } catch (e) {}
   if (!j || !j.id || store.get("cdlog-reset") === j.id) return; const P = j.play, c = byId[P.cd]; if (!c) return;
+  (j.dropMids || []).forEach(markRemoved); if (syncedLast && P.id !== syncedLast.id) syncedLast = null;
   qReload();
   plays = plays.filter((x) => !(x.id !== P.id && x.t > P.since && x.t < Date.now() + 60e3 && /^q/.test(x.id))); outbox = outbox.filter((x) => !(x.id !== P.id && x.t > P.since && /^q/.test(x.id)));
   let own = plays.find((x) => x.id === P.id); if (!own) { own = buildPlay(c, P.t, P.id); plays.push(own); plays.sort((a, b) => b.t - a.t); }
@@ -2143,24 +2148,32 @@ async function applyReset() {
   Q = { items: [first].concat((j.next || []).filter((id) => byId[id]).map(mkItem)), cancel, loaded: Q.loaded, ldT: Q.ldT, pause: { pid: P.id, since: P.since, off: P.off }, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes, shuffle: false,
     now: { id: P.id, kind: "album", cd: P.cd, artist: c.a, title: c.t, secs: P.secs, t: P.t, at: Date.now() } };
   qChain(1, P.t + P.secs * 1000 + P.off); qCommit(); store.set("cdlog-reset", j.id); setTimeout(qPush, 0); setTimeout(qSync, 500);
+  refreshSyncedLast().catch(() => {});
   try { drawNP(); qRender(); } catch (e) {} showToast(c.t + " is back, paused", false, "press Pause to resume it");
 }
-setTimeout(applyReset, 2500);
+applyReset();
+function discordHeld() {   // Discord shows a CD paused and nobody pressed resume: the queue waits, whatever this device's copy says
+  const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since) return false;
+  if (Q.pause && Q.pause.pid === syncedLast.id && !Q.pause.since && Q.pause.res && Q.pause.res > sp.since) return false;
+  if (Date.now() - sp.since > 12 * 3600e3) return false;
+  return true;
+}
 function tickQueue() {
   qReload();
   if (document.hidden && qsTok()) { qRender(); return; }   // background posting covers a hidden tab: its copy of the queue may be stale (paused on another device), so it never moves the queue on
-  if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncTried || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
+  if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncTried || Date.now() - bootT > 15000) || !(resetChecked || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
   try { qHeal(); } catch (e) {}
   if (stalePause()) { Q.pause = null; qSave(); }
   { const n0 = nowPlaying(); if (n0 && n0.paused && !(Q.pause && Q.pause.pid === n0.p.id)) { const pz = pauseOf(n0.p); Q.pause = { pid: n0.p.id, since: pz.since, off: pz.off }; for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qSave(); } }   // paused on another device: hold here too
   const posted = [];
-  if (qRunning() && !(Q.pause && Q.pause.since)) {
+  if (qRunning() && !(Q.pause && Q.pause.since) && !discordHeld()) {
     const now = Date.now();
     for (let i = 1; i < Q.items.length; i++) if (!Q.items[i].pid && qEarly(i)) { qChain(i, qEnd(Q.items[i - 1])); qSave(); }   // fix every early item first, so none is left behind
     for (const [i, it] of Q.items.entries()) {
       if (it.pid) continue;
       if (qEarly(i)) { qChain(i, qEnd(Q.items[i - 1])); qSave(); break; }
       if (it.at > now) break;
+      if (qsTok() && !it.qs && now - it.at > 180000 && !it.forced) { qChain(i, now + 60000); qSave(); setTimeout(qSync, 0); break; }   // overdue and never scheduled: something held it, so start it fresh instead of posting the past
       const c = byId[it.cd];
       delete it.forced;
       it.pid = c ? addPlay(c, it.at, it.qs ? { id: it.pre, noPost: true, sh: shTxt(it.cd) } : { id: qPre(it), sh: shTxt(it.cd) }).id : "skip";   // posted with the time it was meant to start, even if the page was closed until now
