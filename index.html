@@ -943,7 +943,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v42";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v43";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -2366,16 +2366,25 @@ async function openQuiz(chain) {
   if (kind === "a") qAlbums(); else if (kind === "s") qSongs(); else if (kind === "t") qTrack(); else if (kind === "r") qRate(rt);
   store.set("cdlog-tour-last", String(Date.now())); if (openSheet !== $("tourSheet")) showSheet($("tourSheet"));
 }
-$("tourSkip").addEventListener("click", () => { if (quizChain) openQuiz(); else { store.set("cdlog-tour-last", String(Date.now())); hideSheet(); } });
+$("tourSkip").addEventListener("click", () => { if (quizChain) openQuiz(); else { store.set("cdlog-tour-last", String(Date.now())); store.set("cdlog-quiz-skip", String(Date.now())); hideSheet(); } });
 $("tourDone").addEventListener("click", () => { quizChain = false; hideSheet(); });
 $("mQuiz").addEventListener("click", () => openQuiz(true));
-function quizMaybe() {   // pops up by itself: up to 3 times a day, at least 2 hours apart, only when nothing else is open
-  const last = +store.get("cdlog-tour-last") || 0, day = dayStr(new Date()), d = (store.get("cdlog-quiz-day") || "").split("|"), today = d[0] === day ? +d[1] || 0 : 0;
-  if (Date.now() - last < 2 * 3600e3 || today >= 3 || openSheet || document.body.classList.contains("drawer") || location.search.length || document.hidden) return;
-  store.set("cdlog-quiz-day", day + "|" + (today + 1)); openQuiz(false);
+const QUIZ_CAP = 8, QUIZ_GAP = 35 * 60e3, QUIZ_SKIP_GAP = 60 * 60e3;
+function quizMaybe() {   // pops up by itself: up to 8 a day, at least 35 min apart (an hour after a Skip), only when nothing else is open
+  const now = Date.now(), last = +store.get("cdlog-tour-last") || 0, skip = +store.get("cdlog-quiz-skip") || 0, siri = +store.get("cdlog-siri-last-t") || 0;
+  const day = dayStr(new Date()), d = (store.get("cdlog-quiz-day") || "").split("|"), today = d[0] === day ? +d[1] || 0 : 0;
+  if (now - last < QUIZ_GAP || now - skip < QUIZ_SKIP_GAP || today >= QUIZ_CAP || now - siri < 20000) return false;   // a shortcut (queue, player, log...) just opened the page
+  if (openSheet || document.body.classList.contains("sheeting") || document.body.classList.contains("drawer") || location.search.length || document.hidden) return false;
+  if (pvBtn || (pvAudio.src && !pvAudio.paused)) return false;   // a song preview is playing
+  store.set("cdlog-quiz-day", day + "|" + (today + 1)); openQuiz(false); return true;
 }
+let quizSoonT = 0;
+function quizSoon() { clearTimeout(quizSoonT); quizSoonT = setTimeout(quizMaybe, 2500); }   // after a log, once the toast has shown
+logAlbum = (function (f) { return function () { const n = plays.length, r = f.apply(this, arguments); if (plays.length > n) quizSoon(); return r; }; })(logAlbum);
+addSong = (function (f) { return function () { const n = plays.length, r = f.apply(this, arguments); if (plays.length > n) quizSoon(); return r; }; })(addSong);
 setTimeout(quizMaybe, 6000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(quizMaybe, 4000); });
+setInterval(() => { if (!document.hidden) quizMaybe(); }, 5 * 60e3);
 qShare(); setInterval(() => { if (!document.hidden) qShare(); }, 20000);
 setTimeout(qSync, 3000); setInterval(() => { if (!document.hidden) qSync(); }, 30000);   // keeps scheduled posts in line with pause/resume even if nothing else changed
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickQueue(); qShare(); } });
