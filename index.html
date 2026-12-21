@@ -967,10 +967,10 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v57";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v58";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
-    if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
+    if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
 }
 setTimeout(checkUpdate, 4000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); }); setInterval(checkUpdate, 600000);
 const SYNC = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
