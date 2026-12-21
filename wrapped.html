@@ -171,6 +171,15 @@
 <main id="app"></main>
 <script>
 let S = null;
+// IUST exam windows used by the "Exam season soundtrack" scene. Damascus dates, both ends included, a few study days before each exam period.
+// From the official 2026/27 calendar: Fall midterms 28 Nov - 2 Dec, Fall finals 23 - 31 Jan, Spring midterms 24 - 28 Apr, Spring finals 3 - 11 Jul.
+const EXAM_WEEKS = [
+  { name: "Fall midterms", from: "2026-11-25", to: "2026-12-02" },
+  { name: "Fall finals", from: "2027-01-17", to: "2027-01-31" },
+  { name: "Spring midterms", from: "2027-04-21", to: "2027-04-28" },
+  { name: "Spring finals", from: "2027-06-26", to: "2027-07-11" },
+  // Summer semester, only if he takes it: { name: "Summer midterms", from: "2027-08-11", to: "2027-08-17" }, { name: "Summer finals", from: "2027-08-31", to: "2027-09-07" },
+];
 // Wrapped stats engine: turns a list of plays into the S object the Wrapped page draws.
 // play = { cd, track (-1 = whole album), t (ms, UTC), secs }.  Times are read in Damascus time (UTC+3).
 function computeS(plays, CDS, win) {
@@ -192,7 +201,7 @@ function computeS(plays, CDS, win) {
   const ws = win.startDn, we = win.endDn, wsd = dd(ws), wed = dd(we);
   const P = plays.slice().sort((a, b) => a.t - b.t).map((p) => {
     const l = new Date(p.t + SH), dn = dnOf(p.t);
-    return { cd: p.cd, track: p.track, t: p.t, secs: p.secs, dn, hour: l.getUTCHours(), min: l.getUTCMinutes(), mon: l.getUTCMonth(), wd: (dn + 3) % 7, end: p.t + p.secs * 1000, song: p.track >= 0,
+    return { cd: p.cd, track: p.track, t: p.t, secs: p.secs, stop: p.stop || null, dn, hour: l.getUTCHours(), min: l.getUTCMinutes(), mon: l.getUTCMonth(), wd: (dn + 3) % 7, end: p.t + p.secs * 1000, song: p.track >= 0,
       wm: (l.getUTCFullYear() * 12 + l.getUTCMonth()) - (wsd.getUTCFullYear() * 12 + wsd.getUTCMonth()) + 1 };
   });
   if (!P.length) return null;
@@ -290,6 +299,36 @@ function computeS(plays, CDS, win) {
   const ss = [new Map(), new Map(), new Map(), new Map()], st = [0, 0, 0, 0];
   P.forEach((p) => { const k = sm[p.mon]; inc(ss[k], p.cd, p.secs); st[k] += p.secs; });
   S.seasons = sn.map((n, k) => ss[k].size ? [n, mc(ss[k], 1)[0][0], H(st[k]), cds[mc(ss[k], 1)[0][0]].g] : null).filter(Boolean);
+  // exam season soundtrack: what he reached for during the IUST exam windows (EXAM_WEEKS)
+  S.exam = null;
+  { const exW = EXAM_WEEKS.map((w) => ({ name: w.name, a: Date.parse(w.from + "T00:00:00Z") / DAY, b: Date.parse(w.to + "T00:00:00Z") / DAY })).filter((w) => w.b >= ws && w.a <= we);
+    const inEx = (dn) => exW.find((w) => dn >= w.a && dn <= w.b), EP = P.filter((p) => inEx(p.dn));
+    if (EP.length) {
+      const et = new Map(), wt = new Map(); EP.forEach((p) => { inc(et, p.cd, p.secs); inc(wt, inEx(p.dn).name, p.secs); });
+      const esec = EP.reduce((a, p) => a + p.secs, 0), d0 = Math.max(ws, P[0].dn), d1 = Math.min(we, P[P.length - 1].dn);
+      let exDays = 0, restDays = 0; for (let d = d0; d <= d1; d++) { if (inEx(d)) exDays++; else restDays++; }
+      S.exam = { top: mc(et, 3).map(([i, s]) => [i, H(s)]), secs: esec, days: new Set(EP.map((p) => p.dn)).size,
+        wins: exW.filter((w) => wt.get(w.name)).map((w) => [w.name, H(wt.get(w.name))]),
+        perDay: exDays >= 3 && restDays >= 7 ? [Math.round(esec / 60 / exDays), Math.round((tot - esec) / 60 / restDays)] : null };
+    } }
+  // where you stop: album plays that were stopped early carry { tr: track index or -1, full: album length in secs }
+  S.stops = null;
+  { const SP = P.filter((p) => p.stop && !p.song && p.stop.full > 0);
+    if (SP.length >= 3) {
+      const heard = (p) => (p.stop && p.stop.full > 0 ? Math.min(p.secs, p.stop.full) : p.secs), fullOf = (p) => (p.stop && p.stop.full > 0 ? p.stop.full : Math.max(p.secs, cds[p.cd].sec || 0));
+      const ns = new Map(); SP.forEach((p) => inc(ns, p.cd, 1));
+      let early = null, most = null;
+      for (const [cd, n] of ns) {   // an unstopped full play of the same CD counts as hearing all of it
+        const all = P.filter((p) => p.cd === cd && !p.song), h = all.reduce((a, p) => a + heard(p), 0), f = all.reduce((a, p) => a + fullOf(p), 0), avg = all.reduce((a, p) => a + heard(p) / fullOf(p), 0) / all.length;
+        const o = { cd, n, plays: all.length, avg, hMin: Math.round(h / all.length / 60), fMin: Math.round(f / all.length / 60), last: Math.max(...SP.filter((p) => p.cd === cd).map((p) => p.t)) };
+        if (!early || o.avg < early.avg - 1e-9 || (Math.abs(o.avg - early.avg) < 1e-9 && o.n > early.n)) early = o;
+        if (!most || o.n > most.n || (o.n === most.n && (o.n / o.plays > most.n / most.plays || (o.n / o.plays === most.n / most.plays && o.last > most.last)))) most = o;
+      }
+      const trs = SP.filter((p) => p.cd === most.cd && p.stop.tr >= 0).map((p) => p.stop.tr), tc = new Map(); trs.forEach((t) => inc(tc, t, 1));
+      let stopAt = null;
+      if (trs.length) { const [t, k] = mc(tc, 1)[0]; if (k >= 2 || trs.length === 1) stopAt = [+t, k, trs.length, false]; else { const s = trs.slice().sort((a, b) => a - b); stopAt = [s[Math.floor((s.length - 1) / 2)], 1, trs.length, true]; } }
+      S.stops = { n: SP.length, early: [early.cd, Math.round(early.avg * 100), early.hMin, early.fMin, early.n, early.plays], most: [most.cd, most.n, most.plays], stopAt };
+    } }
   const t5 = mc(tsec, 5).reduce((a, [, s]) => a + s, 0), top5 = Math.round(100 * t5 / tot); S.top5share = top5;
   const peak = hr.indexOf(Math.max(...hr));
   S.traits = [
@@ -390,6 +429,13 @@ function build() {
   // 15. seasons
   H.push(scene(260, R(.03, '<div class="kicker">Season split</div><div class="say">Your soundtrack, season by season</div>') + '<div class="seasons">' +
     S.seasons.map((s, i) => R(.15 + i * .12, '<div class="season"><b>' + s[0] + "</b>" + cv(s[1]) + "<b>" + esc(al(s[1])[1]) + "</b><span>" + esc(s[3]) + " · " + hrs(s[2]) + " that season</span></div>")).join("") + "</div>"));
+  // 15b. exam season soundtrack (skipped when nothing was played during the EXAM_WEEKS windows)
+  if (S.exam && S.exam.top.length) { const E = S.exam, em = Math.round(E.secs / 60), et = em >= 90 ? hrs(Math.round(E.secs / 360) / 10) : em + " min";
+    H.push(scene(260, R(.03, '<div class="kicker">Exam season soundtrack</div><div class="say">When exams hit, you reached for <span class="hl">' + esc(al(E.top[0][0])[1]) + "</span></div>") + '<ul class="rank">' +
+      E.top.map((x, i) => R(.16 + i * .1, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + (x[1] >= 1 ? hrs(x[1]) : Math.max(1, Math.round(x[1] * 60)) + " min") + "</span></li>")).join("") + "</ul>" +
+      R(.5, '<div class="chips"><div class="chip"><b>' + et + "</b><span>in exam weeks · " + E.days + (E.days === 1 ? " day" : " days") + "</span></div>" + E.wins.map((w) => '<div class="chip"><b>' + hrs(w[1]) + "</b><span>" + esc(w[0]) + "</span></div>").join("") + "</div>") +
+      (E.perDay ? R(.68, '<div class="sub">' + E.perDay[0] + " min a day during exams, " + E.perDay[1] + " min a day the rest of the year</div>") : "")));
+  }
   // 16. comeback
   if (S.comeback) { const c = S.comeback;
     H.push(scene(220, R(.03, '<div class="kicker">Comeback of the year</div>') + R(.12, '<div style="display:flex;justify-content:center">' + cv(c[0], "xl") + "</div>", "pop") +
@@ -407,6 +453,16 @@ function build() {
     R(.3, '<div class="sub">' + L.date + " · " + L.start + " → " + L.end + "</div>") +
     '<div class="seq">' + L.cds.map((id, i) => R(.42 + i * .08, cv(id), "pop")).join("") + "</div>" +
     R(.85, '<div class="sub">' + fmt(S.sessions) + " sessions this year, about " + S.avgSession + " minutes each</div>"), true));
+  // 18b. where you stop (skipped with fewer than 3 stopped plays)
+  if (S.stops) { const E = S.stops.early, M = S.stops.most, A = S.stops.stopAt;
+    H.push(scene(240, R(.03, '<div class="kicker">Where you stop</div><div class="say">You bail earliest on <span class="hl">' + esc(al(E[0])[1]) + "</span></div>") +
+      R(.14, '<div style="display:flex;justify-content:center;margin-top:14px">' + cv(E[0], "lg") + "</div>", "pop") +
+      R(.26, '<div class="sub">' + esc(al(E[0])[0]) + " · stopped " + E[4] + " of " + E[5] + (E[5] === 1 ? " play" : " plays") + "</div>") +
+      R(.34, '<div class="hb2" style="margin-top:14px"><div class="l">You hear about ' + E[1] + "%<span>" + E[2] + " of " + E[3] + ' min</span></div><div class="t"><i data-w="' + Math.max(2, E[1]) + '%"></i></div></div>') +
+      R(.52, '<ul class="rank" style="margin-top:18px"><li>' + cv(M[0], "md") + '<span class="m"><b>' + esc(al(M[0])[1]) + '</b><span style="display:block">Most stopped · ' + M[1] + " of " + M[2] + (M[2] === 1 ? " play" : " plays") + "</span>" +
+        (A ? '<span style="display:block;color:var(--text)">' + (A[2] === 1 ? "Stopped at" : A[3] ? "Usually around" : "Usually at") + " track " +(A[0] + 1) + ", " + esc(song(M[0], A[0])) + "</span>" : "") + "</span></li></ul>") +
+      R(.7, '<div class="sub">' + S.stops.n + " plays stopped early this year</div>")));
+  }
   // 19. collecting dust
   H.push(scene(220, R(.03, '<div class="kicker">Collecting dust</div><div class="say">These barely left the shelf</div>') + '<ul class="rank">' +
     S.leastAlbums.map((x, i) => R(.18 + i * .1, "<li>" + cv(x[0], "sm") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + (x[2] ? hrs(x[2]) + "<span>" + (x[1] ? x[1] + (x[1] === 1 ? " full play" : " full plays") : "songs only") + "</span>" : "never") + "</span></li>")).join("") + "</ul>"));
@@ -701,13 +757,18 @@ function pickYear() { const q = parseInt(new URLSearchParams(location.search).ge
 function calLabels() { const w = S.win, s = Date.parse(w.start + "T00:00:00Z"); return [0, .25, .5, .75, 1].map((f) => "<span>" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][new Date(s + Math.round(f * (w.days - 1)) * DAYMS).getUTCMonth()] + "</span>").join(""); }
 const nrm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const lenSecs = (v) => { const p = String(v || "").split(":").map(Number); if (p.some(isNaN)) return 0; return p.reduce((a, x) => a * 60 + x, 0); };
+function stopInfo(v, full, c) {   // "⏹ 6:12 PM · during track 9, Jigsaw Falling Into Place" -> { tr: 8, full: album secs }
+  const m = /track\s+(\d+)\s*,?\s*(.*)$/i.exec(String(v || "")); let tr = m ? parseInt(m[1], 10) - 1 : -1;
+  if (!(tr >= 0 && tr < c.tr.length)) tr = m && m[2] ? c.tr.findIndex((x) => nrm(x[0]) === nrm(m[2])) : -1;
+  return { tr, full: lenSecs(full) || c.sec || 0 };
+}
 function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   const e = (m.embeds || [])[0]; if (!e || !e.title) return null;
   const isSong = e.title.startsWith("🎶"), isAlb = e.title.startsWith("💿"); if (!isSong && !isAlb) return null;
   const title = e.title.replace(/^[^\p{L}\p{N}]+/u, "").trim(), desc = (e.description || "").replace(/\*/g, "");
   const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
   const t = Date.parse(e.timestamp || m.timestamp), id = (e.footer && e.footer.text) || m.id;
-  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "" }; }
+  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "", stop: f.Stopped ? stopInfo(f.Stopped, f["Full length"], c) : null }; }
   const i = desc.indexOf(" · from "), art = i < 0 ? desc : desc.slice(0, i), cdt = i < 0 ? "" : desc.slice(i + 8), c = byAT[nrm(art) + "|" + nrm(cdt)];
   if (!c) return { miss: desc + " – " + title };
   let tr = parseInt(f.Track, 10) - 1; if (!(tr >= 0 && tr < c.tr.length)) tr = c.tr.findIndex((x) => nrm(x[0]) === nrm(title)); if (tr < 0) return { miss: desc + " – " + title };
