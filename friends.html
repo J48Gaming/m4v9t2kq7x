@@ -2,72 +2,166 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#04140d">
 <title>J's CDs</title>
+<meta property="og:title" content="J's CDs · what's spinning">
+<meta property="og:description" content="What J is playing on CD right now, his top albums and the newest CDs on his shelf.">
+<meta property="og:image" content="https://j48gaming.github.io/m4v9t2kq7x/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="icons/icon-180.png">
 <style>
-  :root { --bg: #14171a; --text: #eef1f3; --muted: #7d8a93; --accent: #6bb7c4; }
+  :root { --bg: #04140d; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.07); --text: #eafff3; --muted: #8fb8a4; --ac: #2ee66b; --ac2: #2e8bff; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 620px; margin: 0 auto; padding: 22px 14px 60px; }
-  h1 { font-size: 22px; margin: 0 0 2px; } .sub { color: var(--muted); margin: 0 0 18px; }
-  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 10px; }
-  .now { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: rgba(107,183,196,.12); }
-  .now img, .row img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #222; flex: none; }
-  .row { display: flex; gap: 12px; align-items: center; padding: 6px 0; } .row b, .now b { display: block; } .row span, .now span { color: var(--muted); font-size: 13px; }
-  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .nums div { background: rgba(127,127,127,.1); border-radius: 12px; padding: 10px; } .nums b { display: block; font-size: 20px; } .nums span { color: var(--muted); font-size: 12px; }
-  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .cal div { aspect-ratio: 1/1; border-radius: 6px; background: rgba(127,127,127,.1); position: relative; overflow: hidden; }
-  .cal img { width: 100%; height: 100%; object-fit: cover; display: block; } .cal i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: #fff; text-shadow: 0 1px 2px #000; } .cal .wd { background: none; aspect-ratio: auto; text-align: center; color: var(--muted); font-size: 11px; }
-  .foot { color: var(--muted); font-size: 12px; margin-top: 30px; text-align: center; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(900px 600px at 85% -10%, #0f4a2e 0, transparent 60%), radial-gradient(800px 600px at -10% 110%, #0b2a4a 0, transparent 60%), var(--bg); background-attachment: fixed; min-height: 100vh; }
+  main { max-width: 620px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 16px 70px; }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 0; } h1 i { font-style: normal; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 2px 0 18px; font-size: 14px; }
+  .live { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; } .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 10px var(--ac); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ac); margin: 30px 0 12px; font-weight: 800; }
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); } .reveal.in { opacity: 1; transform: none; }
+  /* now playing */
+  .now { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; background: var(--card); border: 1px solid var(--line); }
+  .now .glow { position: absolute; inset: -40%; background-size: cover; background-position: center; filter: blur(50px) saturate(1.4); opacity: .45; z-index: 0; }
+  .now > *:not(.glow) { position: relative; z-index: 1; }
+  .now .k { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--ac); display: flex; gap: 8px; align-items: center; }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; } .eq span { width: 3px; background: var(--ac); border-radius: 2px; animation: eq 1s ease-in-out infinite; } .eq span:nth-child(2) { animation-delay: -.3s; } .eq span:nth-child(3) { animation-delay: -.6s; }
+  @keyframes eq { 0%,100% { height: 3px; } 50% { height: 12px; } } .paused .eq span { animation: none; height: 4px; }
+  .np { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
+  .np img { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex: none; background: #0a2419; box-shadow: 0 12px 34px rgba(0,0,0,.5); animation: breathe 5s ease-in-out infinite; } .paused .np img { animation: none; filter: saturate(.6); }
+  @keyframes breathe { 50% { transform: scale(1.03); } }
+  .np b { display: block; font-size: 20px; line-height: 1.15; } .np .a { color: var(--muted); } .np .tr { margin-top: 8px; font-size: 14px; } .np .tr em { font-style: normal; color: var(--muted); }
+  .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); margin-top: 14px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ac), #2ec8c0); border-radius: 2px; transition: width 1s linear; }
+  .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .off { color: var(--muted); }
+  .next { margin-top: 12px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; } .next::-webkit-scrollbar { display: none; }
+  .next div { flex: none; width: 70px; } .next img { width: 70px; height: 70px; border-radius: 10px; object-fit: cover; display: block; background: #0a2419; } .next span { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* blocks */
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .nums div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; } .nums b { display: block; font-size: 22px; letter-spacing: -.02em; } .nums span { color: var(--muted); font-size: 12px; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: 0; }
+  .row img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; background: #0a2419; flex: none; } .row .t { flex: 1; min-width: 0; } .row b, .row span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .row span { color: var(--muted); font-size: 13px; } .row .v { color: var(--ac); font-weight: 800; font-size: 14px; flex: none; }
+  .n { width: 18px; color: var(--muted); font-weight: 800; flex: none; text-align: center; }
+  .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .shelf div { position: relative; } .shelf img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: #0a2419; }
+  .shelf i { position: absolute; left: 5px; bottom: 5px; font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: var(--ac); color: #032011; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .cal div { aspect-ratio: 1/1; border-radius: 7px; background: rgba(255,255,255,.05); position: relative; overflow: hidden; }
+  .cal img { width: 100%; height: 100%; object-fit: cover; display: block; } .cal i { position: absolute; left: 4px; top: 2px; font-size: 10px; font-style: normal; color: #fff; text-shadow: 0 1px 3px #000; } .cal .wd { background: none; aspect-ratio: auto; text-align: center; color: var(--muted); font-size: 11px; } .cal .today { outline: 2px solid var(--ac); outline-offset: -2px; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 34px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
 <main id="app"><p class="sub">Loading…</p></main>
 <script>
-// A read-only view of J's CD listening, for friends. Nothing here can change the log.
-const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h; return d; };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// A read-only view of J's CD listening, for friends. Nothing here can change the log, and nothing private is shown (no prices, moods or notes).
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
 const dur = (s) => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? h + "h " + (m % 60) + "m" : m + "m"; };
+const mmss = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? h + ":" + String(m).padStart(2, "0") + ":" + x : m + ":" + x; };
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-async function go() {
-  const app = document.getElementById("app");
-  let data, CDS = [];
-  try { data = await (await fetch("./plays.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (e) { app.innerHTML = '<p class="sub">Couldn\'t load the log right now.</p>'; return; }
-  try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
-  const cov = (artist, album) => { const c = CDS.find((x) => x.a === artist && x.t === album); return c && c.c && !c.c.startsWith("data:") ? c.c.replace(/\/\d+x\d+bb\./, "/300x300bb.") : ""; };
-  const plays = [], seen = new Set();
+let CDS = [], plays = [], queue = null, arrivals = [], tick = null;
+const cdOf = (artist, album) => CDS.find((x) => x.a === artist && x.t === album) || CDS.find((x) => norm(x.a) === norm(artist) && norm(x.t) === norm(album));
+const cov = (artist, album, size) => { const c = cdOf(artist, album); return c && c.c ? c.c.replace(/\/\d+x\d+bb\./, "/" + (size || 300) + "x" + (size || 300) + "bb.") : ""; };
+const img = (src, cls) => '<img alt="" loading="lazy" ' + (cls ? 'class="' + cls + '" ' : "") + 'src="' + esc(src) + '" onerror="this.style.visibility=\'hidden\'">';
+
+function parse(data) {
+  const out = [], seen = new Set();
   for (const m of data.messages || []) {
     const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "")) continue;
     const id = (e.footer && e.footer.text) || m.id; if (seen.has(id)) continue; seen.add(id);
     const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
     const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : clean(e.title);
-    plays.push({ t: Date.parse(e.timestamp || m.timestamp), secs: secs(f.Length), song: song ? clean(e.title) : "", artist, album, img: (e.thumbnail && e.thumbnail.url) || cov(artist, album) });
+    const pz = /<t:(\d+)/.exec(f.Paused || ""), off = /(\d+(?::\d{2}){1,2}) (?:paused|earlier)/.exec(f.Paused || "");
+    out.push({ t: Date.parse(e.timestamp || m.timestamp), secs: secs(f.Length), song: song ? clean(e.title) : "", artist, album, track: +(String(f.Track || "").replace(/\D/g, "")) || 0,
+      stopped: !!f.Stopped, pausedSince: pz && !f.Stopped ? +pz[1] * 1000 : 0, pausedOff: off ? secs(off[1]) * 1000 : 0, shuffle: !!f.Shuffle,
+      img: cov(artist, album) || (e.thumbnail && e.thumbnail.url) || "" });
   }
-  plays.sort((a, b) => a.t - b.t);
-  const now = Date.now(), last = plays[plays.length - 1], on = last && now - last.t < last.secs * 1000;
-  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0); const mon = plays.filter((p) => p.t >= m0.getTime());
-  const albs = new Map(); mon.forEach((p) => { if (!p.album) return; const o = albs.get(p.album) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(p.album, o); });
-  const top = [...albs.values()].sort((a, b) => b.s - a.s).slice(0, 5);
-  const days = new Set(mon.map((p) => dayStr(new Date(p.t)))).size;
-  let h = "<h1>J's CDs</h1><p class=\"sub\">What I've been spinning on CD · " + esc(m0.toLocaleDateString([], { month: "long", year: "numeric" })) + "</p>";
-  if (on) h += '<div class="now"><img alt="" src="' + esc(last.img) + '"><div><span>Playing now</span><b>' + esc(last.song || last.album) + "</b><span>" + esc(last.artist) + "</span></div></div>";
-  h += '<h2>This month</h2><div class="nums"><div><b>' + dur(mon.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + mon.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + days + "</b><span>days listening</span></div></div>";
-  if (top.length) h += "<h2>Top albums</h2>" + top.map((a, i) => '<div class="row"><img alt="" src="' + esc(a.img) + '"><div><b>' + (i + 1) + ". " + esc(a.album) + "</b><span>" + esc(a.artist) + " · " + dur(a.s) + "</span></div></div>").join("");
-  // calendar: the most-played cover of each day this month
-  const byDay = new Map(); mon.forEach((p) => { const k = dayStr(new Date(p.t)), v = byDay.get(k) || new Map(); v.set(p.album, (v.get(p.album) || 0) + p.secs); byDay.set(k, v); });
-  const imgOf = (album) => (plays.find((p) => p.album === album && p.img) || {}).img || "";
-  const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
-  let cal = ["M", "T", "W", "T", "F", "S", "S"].map((w) => '<div class="wd">' + w + "</div>").join("") + "<div></div>".repeat(lead);
-  for (let d = 1; d <= dim; d++) { const v = byDay.get(dayStr(new Date(m0.getFullYear(), m0.getMonth(), d))); const a = v ? [...v.entries()].sort((x, y) => y[1] - x[1])[0][0] : ""; cal += "<div>" + (a ? '<img alt="" src="' + esc(imgOf(a)) + '">' : "") + "<i>" + d + "</i></div>"; }
-  h += '<h2>Calendar</h2><div class="cal">' + cal + "</div>";
-  h += "<h2>Recently played</h2>" + plays.slice(-10).reverse().map((p) => '<div class="row"><img alt="" src="' + esc(p.img) + '"><div><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + "</span></div></div>").join("");
-  h += '<p class="foot">Read-only · updates every few minutes</p>';
-  app.innerHTML = h;
+  return out.sort((a, b) => a.t - b.t);
 }
-go();
+function nowState() {   // what's on right now, worked out from the last post
+  const last = plays[plays.length - 1]; if (!last || last.stopped) return null;
+  const now = Date.now();
+  if (last.pausedSince) return now - last.pausedSince < 3 * 3600e3 ? { p: last, paused: true, el: (last.pausedSince - last.t - last.pausedOff) / 1000 } : null;
+  const el = (now - last.t - last.pausedOff) / 1000; return el >= 0 && el < last.secs ? { p: last, paused: false, el } : null;
+}
+function trackAt(p, el) {   // current track of an album play
+  const c = cdOf(p.artist, p.album); if (p.song || !c || !c.tr || p.shuffle) return null;
+  let at = 0; for (let i = 0; i < c.tr.length; i++) { const [name, len] = c.tr[i]; if (el < at + len) return { n: i + 1, of: c.tr.length, name, left: at + len - el }; at += len; }
+  return null;
+}
+function renderNow() {
+  const box = document.getElementById("now"); if (!box) return;
+  const s = nowState(), last = plays[plays.length - 1];
+  if (!s) {
+    const key = "off|" + (last ? last.t : 0); if (box.dataset.key === key) return; box.dataset.key = key;
+    box.className = "now off reveal in"; box.innerHTML = last ? '<div class="k">LAST SPUN · ' + esc(ago(last.t + last.secs * 1000)) + '</div><div class="np">' + img(last.img) + '<div><b>' + esc(last.song || last.album) + '</b><span class="a">' + esc(last.artist) + "</span></div></div>" : '<div class="k">NOTHING SPINNING</div>';
+    return;
+  }
+  const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = Math.min(100, (s.el / total) * 100);
+  const key = p.t + "|" + s.paused + "|" + (tr ? tr.n : 0) + "|" + (queue && queue.edited);
+  if (box.dataset.key === key) {   // same song: only move the bar and the clock
+    const bar = box.querySelector(".bar i"), t = box.querySelectorAll(".times span");
+    if (bar) bar.style.width = pct.toFixed(2) + "%"; if (t.length === 2) { t[0].textContent = mmss(s.el); t[1].textContent = "-" + mmss(total - s.el); }
+    return;
+  }
+  box.dataset.key = key;
+  box.className = "now reveal in" + (s.paused ? " paused" : "");
+  box.innerHTML = '<div class="glow" style="background-image:url(\'' + esc(p.img) + '\')"></div>' +
+    '<div class="k"><span class="eq"><span></span><span></span><span></span></span>' + (s.paused ? "PAUSED" : p.shuffle ? "ON SHUFFLE" : "PLAYING NOW") + "</div>" +
+    '<div class="np">' + img(p.img) + "<div><b>" + esc(p.song || p.album) + '</b><span class="a">' + esc(p.artist) + (p.song && p.album ? " · " + esc(p.album) : "") + "</span>" +
+    (tr ? '<div class="tr">' + esc(tr.name) + " <em>· track " + tr.n + " of " + tr.of + "</em></div>" : "") + "</div></div>" +
+    '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="times"><span>' + mmss(s.el) + "</span><span>-" + mmss(total - s.el) + "</span></div>" +
+    (queue && queue.items && queue.items.length ? '<div class="next">' + queue.items.filter((x) => x[2] > Date.now()).slice(0, 5).map((x) => "<div>" + img(cov(x[0], x[1], 200)) + "<span>" + esc(x[1]) + "</span></div>").join("") + "</div>" : "");
+}
+
+function render() {
+  const app = document.getElementById("app"), now = new Date();
+  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - 6); const week = plays.filter((p) => p.t >= w0.getTime());
+  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), mon = plays.filter((p) => p.t >= m0.getTime());
+  const albs = new Map(); week.forEach((p) => { if (!p.album) return; const o = albs.get(p.album) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(p.album, o); });
+  const top = [...albs.values()].sort((a, b) => b.s - a.s).slice(0, 5);
+  const sng = new Map(), add = (name, artist, album, img) => { const k = norm(name) + "|" + artist, o = sng.get(k) || { name, artist, album, img, n: 0 }; o.n++; sng.set(k, o); };
+  week.forEach((p) => { if (p.song) return add(p.song, p.artist, p.album, p.img); const c = cdOf(p.artist, p.album); if (!c || !c.tr) return; let at = 0; for (const [nm, ln] of c.tr) { if (at + ln * .5 > p.secs) break; add(nm, p.artist, p.album, p.img); at += ln; } });
+  const songs = [...sng.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  let h = '<div class="top"><h1>J\'s <i>CDs</i></h1><span class="live">live</span></div><p class="sub">What I\'m spinning on CD, straight from my player</p>';
+  h += '<div id="now" class="now reveal"></div>';
+  h += '<section class="reveal"><h2>Last 7 days</h2><div class="nums"><div><b>' + dur(week.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + week.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + new Set(week.map((p) => dayStr(new Date(p.t)))).size + "</b><span>of 7 days</span></div></div></section>";
+  if (top.length) h += '<section class="reveal"><h2>Top albums this week</h2>' + top.map((a, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(a.img) + '<div class="t"><b>' + esc(a.album) + "</b><span>" + esc(a.artist) + '</span></div><span class="v">' + dur(a.s) + "</span></div>").join("") + "</section>";
+  if (songs.length) h += '<section class="reveal"><h2>On repeat</h2>' + songs.map((s, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(s.img) + '<div class="t"><b>' + esc(s.name) + "</b><span>" + esc(s.artist) + '</span></div><span class="v">' + s.n + "×</span></div>").join("") + "</section>";
+  const fresh = arrivals.filter((a) => Date.now() - Date.parse(a.received) < 30 * 864e5).slice(-8).reverse();
+  if (fresh.length) h += '<section class="reveal"><h2>New on the shelf</h2><div class="shelf">' + fresh.map((a) => "<div>" + img(cov(a.artist, a.title)) + (Date.now() - Date.parse(a.received) < 7 * 864e5 ? "<i>NEW</i>" : "") + "</div>").join("") + "</div></section>";
+  const byDay = new Map(); mon.forEach((p) => { const k = dayStr(new Date(p.t)), v = byDay.get(k) || new Map(); v.set(p.album, { s: ((v.get(p.album) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
+  const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+  let cal = ["M", "T", "W", "T", "F", "S", "S"].map((x) => '<div class="wd">' + x + "</div>").join("") + "<div style='background:none'></div>".repeat(lead);
+  for (let d = 1; d <= dim; d++) { const v = byDay.get(dayStr(new Date(m0.getFullYear(), m0.getMonth(), d))); const a = v ? [...v.values()].sort((x, y) => y.s - x.s)[0] : null; cal += '<div' + (d === now.getDate() ? ' class="today"' : "") + ">" + (a ? img(a.img) : "") + "<i>" + d + "</i></div>"; }
+  h += '<section class="reveal"><h2>' + esc(m0.toLocaleDateString([], { month: "long" })) + ' in covers</h2><div class="cal">' + cal + "</div></section>";
+  h += '<section class="reveal"><h2>Recently played</h2>' + plays.slice(-8).reverse().map((p) => '<div class="row">' + img(p.img) + '<div class="t"><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + esc(new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })) + "</span></div></div>").join("") + "</section>";
+  h += '<p class="foot">' + CDS.length + " CDs on the shelf · read-only · updates every few minutes</p>";
+  app.innerHTML = h; renderNow();
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+}
+async function load(first) {
+  let data;
+  try { data = await (await fetch("./plays.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (e) { if (first) document.getElementById("app").innerHTML = '<p class="sub">Couldn\'t load the log right now.</p>'; return; }
+  if (first) {
+    try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
+    try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
+  }
+  plays = parse(data); queue = data.queue || null; render();
+}
+load(true);
+setInterval(renderNow, 1000);                                   // progress bar and track move live
+setInterval(() => { if (!document.hidden) load(false); }, 120000);   // new plays every 2 minutes
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
 </script>
 </body>
 </html>
