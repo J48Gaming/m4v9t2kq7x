@@ -960,7 +960,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v51";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v52";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.reload(); } } } catch (e) {}
@@ -2104,8 +2104,11 @@ function qHeal() {   // Discord says a CD is paused, but this device logged queu
   const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since) return;
   if (Q.pause && Q.pause.pid === syncedLast.id && !Q.pause.since) return;   // resumed on this device
   const gone = plays.filter((x) => /^q/.test(x.id) && x.id !== syncedLast.id && x.t > sp.since && !outbox.some((o) => o.id === x.id));   // quiet queue plays that started after the pause: never on Discord
-  if (!gone.length && Q.pause && Q.pause.pid === syncedLast.id && Q.pause.since) return;
-  const ids = gone.map((x) => x.id); plays = plays.filter((x) => !ids.includes(x.id)); saveLog();
+  const ids = gone.map((x) => x.id);
+  Q.items.forEach((it) => { if (it.pid && it.pid !== syncedLast.id && it.at > sp.since && !ids.includes(it.pid)) ids.push(it.pid); });   // queue CDs another device marked as played after the pause
+  if (Q.now && Q.now.id && Q.now.id !== syncedLast.id && /^q/.test(Q.now.id) && (Q.now.t || 0) > sp.since && !ids.includes(Q.now.id)) ids.push(Q.now.id);   // another device says a queue CD is playing
+  if (!ids.length && Q.pause && Q.pause.pid === syncedLast.id && Q.pause.since) return;
+  plays = plays.filter((x) => !ids.includes(x.id)); saveLog();
   const k = Q.items.findIndex((it) => it.pid === syncedLast.id);
   Q.items.forEach((it, i) => { if (i > k && (ids.includes(it.pid) || it.pid === "skip")) it.pid = null; });
   if (Q.now && ids.includes(Q.now.id)) Q.now = { id: syncedLast.id, kind: syncedLast.kind, cd: syncedLast.cd, artist: syncedLast.artist, title: syncedLast.title, secs: syncedLast.secs, t: syncedLast.t, at: Date.now() };
