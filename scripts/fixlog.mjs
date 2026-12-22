@@ -1,5 +1,5 @@
 // One-off log corrections: applies fixes/pending.json to play posts in #music-log-27 through the site's own webhook.
-// Actions: set_timestamp (embed start time), set_field (replace or add an embed field), delete (remove a duplicate post).
+// Actions: set_timestamp (embed start time), set_field (replace or add an embed field), delete (remove a duplicate post), create (add a missed play).
 // Safe to run twice: deletes of gone posts are skipped, edits set the same values again.
 import fs from "node:fs";
 const html = fs.readFileSync("index.html", "utf8"), HOOK = (html.match(/const HOOK = "([^"]+)"/) || [])[1];
@@ -16,6 +16,10 @@ const call = async (method, path, body) => {
 };
 const ORDER = ["Length", "Full length", "Stopped"];
 for (const [id, list] of byMsg) {
+  const mk = list.find((f) => f.action === "create"); if (mk) {   // a play that was never posted; skipped when the synced log already has its id
+    if (fs.readFileSync("plays.json", "utf8").includes(mk.embed.footer.text)) { console.log(id, "already there"); continue; }
+    const r = await call("POST", "?wait=true", { embeds: [mk.embed], allowed_mentions: { parse: [] } }); console.log(id, "create", r.status); await sleep(600); continue;
+  }
   if (list.some((f) => f.action === "delete")) {
     const r = await call("DELETE", "/messages/" + id); console.log(id, "delete", r.status); await sleep(600); continue;
   }

@@ -1,14 +1,44 @@
 [
  {
-  "message_id": "1584590771376357439",
-  "action": "delete"
- },
- {
-  "message_id": "1584590773590949972",
-  "action": "delete"
- },
- {
-  "message_id": "1584590776325775362",
-  "action": "delete"
+  "message_id": "new-pmxyse1u8cur1",
+  "action": "create",
+  "embed": {
+   "title": "💿 Currents",
+   "description": "**Tame Impala**",
+   "fields": [
+    {
+     "name": "Length",
+     "value": "19:28",
+     "inline": true
+    },
+    {
+     "name": "Full length",
+     "value": "51:11",
+     "inline": true
+    },
+    {
+     "name": "Stopped",
+     "value": "⏹ 17:35 · during track 5, Eventually",
+     "inline": true
+    },
+    {
+     "name": "Genre",
+     "value": "Indie & Modern Rock",
+     "inline": true
+    },
+    {
+     "name": "Released",
+     "value": "2015",
+     "inline": true
+    }
+   ],
+   "timestamp": "2026-12-22T14:16:02.000Z",
+   "footer": {
+    "text": "pmxyse1u8cur1"
+   },
+   "thumbnail": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/9/9b/Tame_Impala_-_Currents.png"
+   }
+  }
  }
 ]
