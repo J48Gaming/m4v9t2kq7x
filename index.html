@@ -1040,7 +1040,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v66";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v67";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -2376,7 +2376,7 @@ const lyEngine = (() => {
   const PAGE_OF = {   // CDs whose title isn't the article's name; "~" = no article for this collection, so the artist's own
     "muse-black-holes-revelations": "Black Holes and Revelations", "britney-spears-oops-i-did-it-again": "Oops!... I Did It Again (album)", "britney-spears-baby-one-more-time-single": "...Baby One More Time",
     "ac-dc-iron-man-2": "Iron Man 2 (soundtrack)", "scorpions-scorpions-1998-compilation": "~Scorpions (band)", "louis-armstrong-at-his-very-best": "~Louis Armstrong" };
-  const SONG_OF = {"louis-armstrong-at-his-very-best|5": "Have You Met Miss Jones?", "louis-armstrong-at-his-very-best|7": "Let's Do It, Let's Fall in Love", "louis-armstrong-at-his-very-best|13": "Gee, Baby, Ain't I Good to You", "louis-armstrong-at-his-very-best|15": "When Your Lover Has Gone", "louis-armstrong-at-his-very-best|19": "Baby, It's Cold Outside", "louis-armstrong-at-his-very-best|21": "Makin' Whoopee", "louis-armstrong-at-his-very-best|24": "Stormy Weather (song)", "louis-armstrong-at-his-very-best|26": "Willow Weep for Me", "louis-armstrong-at-his-very-best|28": "Top Hat, White Tie and Tails", "louis-armstrong-at-his-very-best|33": "Sweet Lorraine", "louis-armstrong-at-his-very-best|36": "Little Girl Blue (song)", "nirvana-mtv-unplugged-in-new-york|14": "In the Pines", "ac-dc-iron-man-2|12": "The Razors Edge (AC/DC album)", "ac-dc-iron-man-2|7": "Highway to Hell", "gary-moore-still-got-the-blues|2": "Oh, Pretty Woman (Albert King song)", "gary-moore-still-got-the-blues|11": "All Your Love (I Miss Loving)", "gary-moore-still-got-the-blues|3": "Walking by Myself", "gary-moore-still-got-the-blues|12": "Stop Messin' Round", "justin-hurwitz-la-la-land-soundtrack|1": "Another Day of Sun", "deep-purple-30-very-best-of|14": "Stormbringer (album)", "radiohead-in-rainbows|4": "Weird Fishes/Arpeggi"};   // songs filed under another name
+  const SONG_OF = {"louis-armstrong-at-his-very-best|12": "Blueberry Hill", "louis-armstrong-at-his-very-best|5": "Have You Met Miss Jones?", "louis-armstrong-at-his-very-best|7": "Let's Do It, Let's Fall in Love", "louis-armstrong-at-his-very-best|13": "Gee, Baby, Ain't I Good to You", "louis-armstrong-at-his-very-best|15": "When Your Lover Has Gone", "louis-armstrong-at-his-very-best|19": "Baby, It's Cold Outside", "louis-armstrong-at-his-very-best|21": "Makin' Whoopee", "louis-armstrong-at-his-very-best|24": "Stormy Weather (song)", "louis-armstrong-at-his-very-best|26": "Willow Weep for Me", "louis-armstrong-at-his-very-best|28": "Top Hat, White Tie and Tails", "louis-armstrong-at-his-very-best|33": "Sweet Lorraine", "louis-armstrong-at-his-very-best|36": "Little Girl Blue (song)", "nirvana-mtv-unplugged-in-new-york|14": "In the Pines", "ac-dc-iron-man-2|12": "The Razors Edge (AC/DC album)", "ac-dc-iron-man-2|7": "Highway to Hell", "gary-moore-still-got-the-blues|2": "Oh, Pretty Woman (Albert King song)", "gary-moore-still-got-the-blues|11": "All Your Love (I Miss Loving)", "gary-moore-still-got-the-blues|3": "Walking by Myself", "gary-moore-still-got-the-blues|12": "Stop Messin' Round", "justin-hurwitz-la-la-land-soundtrack|1": "Another Day of Sun", "deep-purple-30-very-best-of|14": "Stormbringer (album)", "radiohead-in-rainbows|4": "Weird Fishes/Arpeggi"};   // songs filed under another name
   const COVERS = new Set(["louis-armstrong-at-his-very-best", "deep-purple-30-very-best-of", "nirvana-mtv-unplugged-in-new-york"]);
   function cut(x) {   // an article as [[heading, text], ...]; the first one is the introduction
     const out = [["", ""]]; for (const l of String(x || "").split("\n")) { const m = /^(={2,5})\s*(.+?)\s*\1\s*$/.exec(l); if (m) out.push([m[2], ""]); else out[out.length - 1][1] += l + "\n"; } return out;
@@ -2423,7 +2423,7 @@ const lyEngine = (() => {
   }
   function getAbout(c, signal, i) {   // straight from Wikipedia: the album's article, or with i the song's
     if (!c || !c.id || i != null && !(c.tr || [])[i]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
-    const id = "w6|" + c.id + "|" + (i == null ? "a" : i);
+    const id = "w7|" + c.id + "|" + (i == null ? "a" : i);
     return share("a:" + id, signal, async (s) => {
       try {
         if (about.has(id)) return about.get(id); const had = await recall(id); chk(s); if (had) return { ...had };
