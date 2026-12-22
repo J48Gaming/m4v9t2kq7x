@@ -8,7 +8,7 @@ const IMG = /mzstatic\.com|wikimedia\.org|wikipedia\.org|coverartarchive|\/cover
 self.addEventListener("fetch", (e) => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (r.destination === "image" || IMG.test(u.href)) {   // covers: from the phone at once, refreshed quietly
+  if (r.destination === "image" || IMG.test(u.href) && !u.pathname.endsWith("/api.php")) {   // covers: from the phone at once, refreshed quietly
     e.respondWith(caches.open(COVERS).then(async (c) => {
       const hit = await c.match(r, { ignoreSearch: false });
       const net = fetch(r).then((res) => { if (res && (res.ok || res.type === "opaque")) c.put(r, res.clone()).catch(() => {}); return res; }).catch(() => hit);

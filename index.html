@@ -1040,7 +1040,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v64";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v65";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -1950,7 +1950,7 @@ $("plStop").addEventListener("click", () => {
 // ENGINE-BEGIN
 // ---------- lyrics (LRCLIB, fetched by this browser when a song is opened) and album notes ----------
 const lyEngine = (() => {
-  const API = "https://lrclib.net/api", VER = "3", TRY_MS = 12000, MAX_WAIT = 10000, NONE_MS = 3 * 864e5, CAP = 400;
+  const API = "https://lrclib.net/api", VER = "4", TRY_MS = 12000, MAX_WAIT = 10000, NONE_MS = 3 * 864e5, CAP = 400;
 
   // ----- facts about the discs that no search can work out -----
   const PF = "pink-floyd-", ARC = "arcane-league-of-legends-season-2-soundtrack", LLL = "justin-hurwitz-la-la-land-soundtrack", DP = "daft-punk-musique-vol-1-1993-2005";
@@ -2208,9 +2208,10 @@ const lyEngine = (() => {
   // the service ignores punctuation, so send none except apostrophes, which join or split a word depending on who is reading
   const words2 = (s) => straight(s).replace(/[^\p{L}\p{N}']+/gu, " ").replace(/(^|\s)'+|'+(?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
   function timed(r) {   // [[seconds, words], ...] when the record says when each line is sung
-    if (!r || typeof r.syncedLyrics !== "string") return null; const out = [];
-    for (const l of r.syncedLyrics.split(/\r?\n/)) { const st = [...l.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)]; if (!st.length) continue; const t = l.replace(/\[[^\]]*\]|<\d[^>]*>/g, "").replace(/\s+/g, " ").trim(); for (const m of st) out.push([+m[1] * 60 + parseFloat(m[2].replace(":", ".")), t]); }
-    out.sort((a, b) => a[0] - b[0]); return out.filter((x) => x[1]).length > 3 ? out : null;
+    if (!r || typeof r.syncedLyrics !== "string") return null; const out = [], off = +((/\[offset:\s*([+-]?\d+)/i.exec(r.syncedLyrics) || [])[1] || 0) / 1000;
+    for (const l of r.syncedLyrics.split(/\r?\n/)) { const st = [...l.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)]; if (!st.length) continue; const t = l.replace(/\[[^\]]*\]|<\d[^>]*>/g, "").replace(/\s+/g, " ").trim(); for (const m of st) out.push([Math.max(0, +m[1] * 60 + parseFloat(m[2].replace(":", ".")) - off), t]); }
+    out.sort((a, b) => a[0] - b[0]); const sung = out.filter((x) => x[1]), n = typeof r.plainLyrics === "string" ? r.plainLyrics.split("\n").filter((x) => x.trim()).length : 0;
+    return sung.length > 3 && sung.length >= n * 0.8 && new Set(sung.map((x) => x[0])).size > sung.length / 2 ? out : null;
   }
   const settle = (t, r) => { if (!t) return null; const lines = timed(r); return lines ? { state: "ok", text: t, lines } : { state: "ok", text: t }; };
 
@@ -2280,7 +2281,7 @@ const lyEngine = (() => {
     return dbp;
   }
   const done = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error || new Error("db")); });
-  const fresh = (e) => !!e && !!e.v && (e.v.state === "ok" && typeof e.v.text === "string" && !!e.v.text || e.v.state === "instrumental" || e.v.state === "none" && Date.now() - e.t < NONE_MS && Date.now() >= e.t);
+  const fresh = (e) => !!e && !!e.v && (e.v.state === "ok" && typeof e.v.text === "string" && !!e.v.text || e.v.state === "instrumental" || e.v.state === "wiki" && !!e.v.text && Date.now() - e.t < 30 * 864e5 || e.v.state === "none" && Date.now() - e.t < NONE_MS && Date.now() >= e.t);
   function remember(k, e) { mem.delete(k); mem.set(k, e); while (mem.size > CAP) mem.delete(mem.keys().next().value); }
   async function recall(k) {
     const m = mem.get(k); if (m) { if (fresh(m)) { remember(k, m); touch(k); return m.v; } mem.delete(k); }
@@ -2382,8 +2383,8 @@ const lyEngine = (() => {
   }
   function gist(x, first) {   // the introduction, then the parts about what it means
     const sec = cut(x), parts = [clip(sec[0][1], first)];
-    const rank2 = (h) => /lyric|meaning|theme|interpretation|concept|story|synopsis|plot/i.test(h) ? 0 : /inspiration|background|content/i.test(h) ? 1 : 2;
-    sec.slice(1).filter((q) => TELLS.test(q[0]) && !/track|personnel|credit|video|reception|live/i.test(q[0]) && q[1].trim().length > 80).sort((a, b) => rank2(a[0]) - rank2(b[0])).slice(0, 2).forEach((q) => parts.push(clip(q[1], 1500)));
+    const rank2 = (h) => /lyric|meaning|theme|interpretation|concept|\bstory|synopsis|plot/i.test(h) ? 0 : /inspiration|background|content/i.test(h) ? 1 : 2;
+    sec.slice(1).filter((q) => TELLS.test(q[0]) && !/track|personnel|credit|video|reception|live|release history/i.test(q[0]) && q[1].trim().length > 80).sort((a, b) => rank2(a[0]) - rank2(b[0])).slice(0, 2).forEach((q) => parts.push(clip(q[1], 1500)));
     if (parts.join("").length < 500) for (const q of sec.slice(1)) { if (parts.join("").length > 700) break; if (!TELLS.test(q[0]) && !/track|personnel|credit|video|chart|certif|reference|link|note|see also|bibliograph|discograph|award|live|cover/i.test(q[0]) && q[1].trim().length > 80) parts.push(clip(q[1], 700)); }
     return parts.filter(Boolean).join("\n\n");
   }
@@ -2401,23 +2402,23 @@ const lyEngine = (() => {
     const kind = (h) => !/disambiguation/i.test(h) && !/\b(album|film|band|given name|list)\b/i.test(desc[h]) && (song.test(desc[h] + " " + paren(h)) || !desc[h]);
     const theirs = (h) => / song$/i.test(paren(h)) && !mine(h) && !COVERS.has(c.id);   // "(Somebody Else song)"
     for (const h of all.filter((h) => same(h) && kind(h) && !theirs(h)).sort((a, b) => mine(b) - mine(a)).slice(0, 3)) {
-      const x = await article(h, signal); if (x && (mine(h) || nkey(x).includes(na)) && (desc[h] || song.test(x.slice(0, 400)))) return { page: h, x };
+      const x = await article(h, signal); if (x && (mine(h) || (" " + words(x).join(" ") + " ").includes(" " + words(who.replace(/^the /i, "")).join(" ") + " ")) && (desc[h] || song.test(x.slice(0, 400)))) return { page: h, x };
     }
     return { others: all.filter((h) => !/disambiguation|^list of|discography/i.test(h) && !/\btour\b|\blive\b|best of|greatest hits/i.test(h) && (mine(h) || nkey(h) === na)).slice(0, 4), names: [...new Set([nm, raw])] };
   }
   function mentions(x, names) {   // the paragraphs of an article that talk about this song by name
     if (/^(intro|outro|overture|woman|the end|alive|if)$/i.test(names[0])) return [];   // too common a word to mean this song
-    const got = [], res = names.filter((n) => n.length > 2).map((n) => new RegExp('["\\u201c]' + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '[,.]?["\\u201d]', "i"));
-    for (const q of cut(x)) if (!/track|personnel|credit|chart|certif|reference|note|discograph|bibliograph|link|award/i.test(q[0])) for (const l of q[1].split("\n")) if (l.trim().length > 60 && !/[\u2013\u2014-]\s*\d{1,2}:\d\d|^[^.]{3,60} [\u2013\u2014-] [^.]*(vocals|guitar|bass|drums|keyboard)/i.test(l) && res.some((re) => re.test(straight(l)))) got.push(l.trim());
+    const got = [], res = names.filter((n) => n.length > 2).map((n) => new RegExp('["\\u201c]' + plain(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '[,.]?["\\u201d]', "i"));
+    for (const q of cut(x)) if (!/track|personnel|credit|chart|certif|reference|note|discograph|bibliograph|link|award/i.test(q[0])) for (const l of q[1].split("\n")) if (l.trim().length > 60 && !/[\u2013\u2014-]\s*\d{1,2}:\d\d|^[^.]{3,60} [\u2013\u2014-] [^.]*(vocals|guitar|bass|drums|keyboard)/i.test(l) && res.some((re) => re.test(plain(l)))) got.push(l.trim());
     return got;
   }
   function about1(l, names) {   // from a long paragraph, the sentences around the song's name
-    if (l.length <= 900) return l; const S = l.match(/[^.!?]+(?:[.!?]+["')\]]*(?=\s|$)|$)/g) || [l], hit = S.findIndex((q) => names.some((n) => straight(q).toLowerCase().includes('"' + n.toLowerCase())));
+    if (l.length <= 900) return l; const S = l.replace(/([.!?]["')\]]*)\s+/g, "$1 \n").split("\n"), hit = S.findIndex((q) => names.some((n) => plain(q).toLowerCase().includes('"' + n.toLowerCase())));
     return hit < 0 ? clip(l, 900) : clip(S.slice(Math.max(0, hit - 1), hit + 4).join("").trim(), 900);
   }
   function getAbout(c, signal, i) {   // straight from Wikipedia: the album's article, or with i the song's
     if (!c || !c.id || i != null && !(c.tr || [])[i]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
-    const id = "w4|" + c.id + "|" + (i == null ? "a" : i);
+    const id = "w5|" + c.id + "|" + (i == null ? "a" : i);
     return share("a:" + id, signal, async (s) => {
       try {
         if (about.has(id)) return about.get(id); const had = await recall(id); chk(s); if (had) return { ...had };
@@ -2445,7 +2446,7 @@ function infoNow() {   // the CD and track that are on right now; i is -1 when t
   const n = nowPlaying(); if (!n) return null; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title); if (!c) return null;
   const tr = c.tr || []; let i;
   if (p.kind === "song") { const nm = norm(p.song || ""); i = p.track ? p.track - 1 : tr.findIndex((x) => x[0] === p.song); if (i < 0 && nm) i = tr.findIndex((x) => norm(x[0]) === nm); }
-  else i = trackAt(c, p, n.el).i;
+  else i = p.shuffle || (p.id && Q.shuffle && (Q.items || []).some((it) => it.pid === p.id)) ? -1 : trackAt(c, p, n.el).i;
   return { c, i: tr[i] ? i : -1 };
 }
 function infoBtns() { const n = infoNow(); $("plLy").hidden = !n || n.i < 0; $("plMe").hidden = !n; }
