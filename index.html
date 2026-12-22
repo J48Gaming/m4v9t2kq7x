@@ -1040,7 +1040,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v65";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v66";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -2416,9 +2416,14 @@ const lyEngine = (() => {
     if (l.length <= 900) return l; const S = l.replace(/([.!?]["')\]]*)\s+/g, "$1 \n").split("\n"), hit = S.findIndex((q) => names.some((n) => plain(q).toLowerCase().includes('"' + n.toLowerCase())));
     return hit < 0 ? clip(l, 900) : clip(S.slice(Math.max(0, hit - 1), hit + 4).join("").trim(), 900);
   }
+  let noteP = null;
+  function notes(signal) {   // short notes from interviews and reviews, for songs Wikipedia says nothing about; each names its source
+    if (!noteP) noteP = ask("./notes.json?v=" + BUILD, null, { tries: 2 }).then((r) => { if (r.status === 200 && r.data && typeof r.data === "object") return r.data; if (r.status === 404) return {}; throw new Offline("notes"); }).catch((e) => { noteP = null; throw e; });
+    return noteP;
+  }
   function getAbout(c, signal, i) {   // straight from Wikipedia: the album's article, or with i the song's
     if (!c || !c.id || i != null && !(c.tr || [])[i]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
-    const id = "w5|" + c.id + "|" + (i == null ? "a" : i);
+    const id = "w6|" + c.id + "|" + (i == null ? "a" : i);
     return share("a:" + id, signal, async (s) => {
       try {
         if (about.has(id)) return about.get(id); const had = await recall(id); chk(s); if (had) return { ...had };
@@ -2431,6 +2436,7 @@ const lyEngine = (() => {
           if (q.x == null) q.x = await article(q.page, s); let got = mentions(q.x, names); if (q !== a && /^arcane/.test(c.id)) got = got.filter((l) => /arcane|league of legends|riot/i.test(l)); if (!got.length) continue;
           return save({ state: "wiki", text: got.slice(0, 3).map((l) => about1(l, names)).join("\n\n"), page: q.page, url: wurl(q.page) });
         }
+        const nt = (await notes(s))[c.id + "|" + (i + 1)]; if (nt && nt.text) return save({ state: "wiki", text: nt.text, src: nt.src, url: nt.url });
         return save({ state: "none" });
       } catch (e) { if (isAbort(e)) throw e; return { state: "offline" }; }
     }).then((v) => ({ ...v }));
@@ -2526,7 +2532,7 @@ async function infoLoad() {
   if (!text) { const m = div("inmsg"); m.textContent = tab !== "lyrics" ? "Nothing on Wikipedia" : r.state === "instrumental" ? "Instrumental" : "No lyrics found"; put(m); return; }
   const el = div("intxt" + (tab === "lyrics" ? " ly" : "")); el.dir = "auto";
   if (tab === "lyrics") lySet(el, r.lines, text, (c.tr[i] || [])[1] || 0);
-  else { text.split(/\n\s*\n/).forEach((x) => { const q = document.createElement("p"); q.textContent = x; el.appendChild(q); }); if (r.url) { const q = document.createElement("p"), k = document.createElement("a"); q.className = "cr"; k.href = r.url; k.target = "_blank"; k.rel = "noopener"; k.textContent = "Wikipedia"; q.appendChild(k); el.appendChild(q); } }
+  else { text.split(/\n\s*\n/).forEach((x) => { const q = document.createElement("p"); q.textContent = x; el.appendChild(q); }); if (r.url) { const q = document.createElement("p"), k = document.createElement("a"); q.className = "cr"; k.href = r.url; k.target = "_blank"; k.rel = "noopener"; k.textContent = r.src || "Wikipedia"; q.appendChild(k); el.appendChild(q); } }
   put(el); if (tab === "lyrics") { lyUser = 0; lyFollow(true); }
 }
 $("plLy").addEventListener("click", () => { const n = infoNow(); if (n) openInfo(n.c, n.i, "lyrics", true); });
