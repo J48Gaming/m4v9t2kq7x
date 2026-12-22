@@ -1040,7 +1040,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v63";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v64";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -2371,6 +2371,10 @@ const lyEngine = (() => {
   const wget2 = async (q, signal) => { const r = await ask(WK + q, signal, { tries: 2 }); if (r.status !== 200 || !r.data || r.data.error) throw new Offline("wiki"); return r.data; };
   const wurl = (page) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(page.replace(/ /g, "_"));
   const TELLS = /lyric|meaning|theme|interpretation|inspiration|concept|story|synopsis|plot|background|writing|composition|content/i;
+  const PAGE_OF = {   // CDs whose title isn't the article's name; "~" = no article for this collection, so the artist's own
+    "muse-black-holes-revelations": "Black Holes and Revelations", "britney-spears-oops-i-did-it-again": "Oops!... I Did It Again (album)", "britney-spears-baby-one-more-time-single": "...Baby One More Time",
+    "ac-dc-iron-man-2": "Iron Man 2 (soundtrack)", "scorpions-scorpions-1998-compilation": "~Scorpions (band)", "louis-armstrong-at-his-very-best": "~Louis Armstrong" };
+  const COVERS = new Set(["louis-armstrong-at-his-very-best", "deep-purple-30-very-best-of", "nirvana-mtv-unplugged-in-new-york"]);
   function cut(x) {   // an article as [[heading, text], ...]; the first one is the introduction
     const out = [["", ""]]; for (const l of String(x || "").split("\n")) { const m = /^(={2,5})\s*(.+?)\s*\1\s*$/.exec(l); if (m) out.push([m[2], ""]); else out[out.length - 1][1] += l + "\n"; } return out;
   }
@@ -2378,34 +2382,49 @@ const lyEngine = (() => {
     const sec = cut(x), parts = [clip(sec[0][1], first)];
     const rank2 = (h) => /lyric|meaning|theme|interpretation|concept|story|synopsis|plot/i.test(h) ? 0 : /inspiration|background|content/i.test(h) ? 1 : 2;
     sec.slice(1).filter((q) => TELLS.test(q[0]) && !/track|personnel|credit|video|reception|live/i.test(q[0]) && q[1].trim().length > 80).sort((a, b) => rank2(a[0]) - rank2(b[0])).slice(0, 2).forEach((q) => parts.push(clip(q[1], 1500)));
+    if (parts.join("").length < 500) for (const q of sec.slice(1)) { if (parts.join("").length > 700) break; if (!TELLS.test(q[0]) && !/track|personnel|credit|video|chart|certif|reference|link|note|see also|bibliograph|discograph|award|live|cover/i.test(q[0]) && q[1].trim().length > 80) parts.push(clip(q[1], 700)); }
     return parts.filter(Boolean).join("\n\n");
   }
   async function article(page, signal) { const e = await wget2("action=query&prop=extracts&explaintext=1&redirects=1&titles=" + encodeURIComponent(page), signal), p = Object.values(e.query && e.query.pages || {})[0]; return p && p.extract || ""; }
-  async function songPage(c, i, signal) {
-    const w = want(c, i), nm = plain(w.names[0].text || c.tr[i][0]), nt = nkey(nm), who = plain(w.who[0] || c.a), na = nkey(who.replace(/^the /i, "")); if (!nt) return null;
-    const d = await wget2("action=query&list=search&srlimit=8&srsearch=" + encodeURIComponent(nm + " " + who + " song"), signal);
-    const hits = (d.query && Array.isArray(d.query.search) ? d.query.search : []).map((h) => h && h.title).filter((h) => typeof h === "string" && nkey(h.replace(/\s*\([^()]*\)$/, "")) === nt); if (!hits.length) return null;
-    const info = await wget2("action=query&prop=pageprops&ppprop=wikibase-shortdesc&titles=" + encodeURIComponent(hits.join("|")), signal), desc = {};
+  async function songPage(c, i, signal) {   // the song's own article, or what other articles about this artist say of it
+    const w = want(c, i), raw = plain(c.tr[i][0]), nm = plain(w.names[0].text || raw), who = plain(w.who[0] || c.a), na = nkey(who.replace(/^the /i, "")); if (!nkey(nm)) return null;
+    const keys = [...new Set([nkey(nm), nkey(raw), nkey(raw.replace(/\s*\((?:live|acoustic|demo|intro|duet)[^()]*\)/gi, ""))])].filter(Boolean), long = keys.filter((k) => k.length >= 14);
+    const same = (h) => { const b = nkey(h.replace(/\s*\([^()]*\)$/, "")), f = nkey(h); return keys.includes(b) || keys.includes(f) || long.some((k) => b.startsWith(k) || b.replace(/ing/g, "in") === k.replace(/ing/g, "in")); };
+    const d = await wget2("action=query&list=search&srlimit=10&srsearch=" + encodeURIComponent(nm + " " + who + " song"), signal);
+    const all = (d.query && Array.isArray(d.query.search) ? d.query.search : []).map((h) => h && h.title).filter((h) => typeof h === "string"); if (!all.length) return null;
+    const info = await wget2("action=query&prop=pageprops&ppprop=wikibase-shortdesc&titles=" + encodeURIComponent(all.join("|")), signal), desc = {};
     for (const p of Object.values(info.query && info.query.pages || {})) desc[p.title] = p.pageprops && p.pageprops["wikibase-shortdesc"] || "";
-    const kind = (h) => /song|single|instrumental|composition|suite|promotional/i.test(desc[h] + " " + ((/\(([^()]*)\)$/.exec(h) || [])[1] || "")) && !/\b(album|film|band)\b/i.test(desc[h]);
-    const mine = (h) => nkey(h + " " + desc[h]).includes(na);
-    for (const h of hits.filter(kind).sort((a, b) => mine(b) - mine(a)).slice(0, 3)) { const x = await article(h, signal); if (x && (mine(h) || nkey(x).includes(na))) return { page: h, x }; }
-    return null;
+    const paren = (h) => (/\(([^()]*)\)$/.exec(h) || [])[1] || "", mine = (h) => nkey(h + " " + desc[h]).includes(na), song = /song|single|instrumental|composition|suite|standard|spiritual|hymn|tune|jazz/i;
+    const kind = (h) => !/disambiguation/i.test(h) && !/\b(album|film|band|given name|list)\b/i.test(desc[h]) && (song.test(desc[h] + " " + paren(h)) || !desc[h]);
+    const theirs = (h) => / song$/i.test(paren(h)) && !mine(h) && !COVERS.has(c.id);   // "(Somebody Else song)"
+    for (const h of all.filter((h) => same(h) && kind(h) && !theirs(h)).sort((a, b) => mine(b) - mine(a)).slice(0, 3)) {
+      const x = await article(h, signal); if (x && (mine(h) || nkey(x).includes(na)) && (desc[h] || song.test(x.slice(0, 400)))) return { page: h, x };
+    }
+    return { others: all.filter((h) => !/disambiguation|^list of|discography/i.test(h) && (mine(h) || nkey(h) === na)).slice(0, 4), names: [...new Set([nm, raw])] };
+  }
+  function mentions(x, names) {   // the paragraphs of an article that talk about this song by name
+    const got = [], res = names.filter((n) => n.length > 2).map((n) => new RegExp('["\\u201c]' + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '[,.]?["\\u201d]', "i"));
+    for (const q of cut(x)) if (!/track|personnel|credit|chart|certif|reference|note|discograph|bibliograph|link|award/i.test(q[0])) for (const l of q[1].split("\n")) if (l.trim().length > 60 && res.some((re) => re.test(straight(l)))) got.push(l.trim());
+    return got;
+  }
+  function about1(l, names) {   // from a long paragraph, the sentences around the song's name
+    if (l.length <= 900) return l; const S = l.match(/[^.!?]+(?:[.!?]+["')\]]*(?=\s|$)|$)/g) || [l], hit = S.findIndex((q) => names.some((n) => straight(q).toLowerCase().includes('"' + n.toLowerCase())));
+    return hit < 0 ? clip(l, 900) : clip(S.slice(Math.max(0, hit - 1), hit + 4).join("").trim(), 900);
   }
   function getAbout(c, signal, i) {   // straight from Wikipedia: the album's article, or with i the song's
     if (!c || !c.id || i != null && !(c.tr || [])[i]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
-    const id = "w2|" + c.id + "|" + (i == null ? "a" : i);
+    const id = "w3|" + c.id + "|" + (i == null ? "a" : i);
     return share("a:" + id, signal, async (s) => {
       try {
         if (about.has(id)) return about.get(id); const had = await recall(id); chk(s); if (had) return { ...had };
-        const save = (v) => { about.set(id, v); keep(id, v); return v; }, albumArt = async () => { const w = await wiki(c, s); if (!w.page) return null; return { page: w.page, x: await article(w.page, s) }; };
+        const save = (v) => { about.set(id, v); keep(id, v); return v; }, albumArt = async () => { const fix = (PAGE_OF[c.id] || "").replace("~", ""), w = fix ? { page: fix } : await wiki(c, s); if (!w.page) return null; return { page: w.page, x: await article(w.page, s) }; };
         if (i == null) { const a = await albumArt(), t = a && gist(a.x, 1400); return save(t ? { state: "wiki", text: t, page: a.page, url: wurl(a.page) } : { state: "none" }); }
-        const g = await songPage(c, i, s); if (g) { const t = gist(g.x, 700); if (t) return save({ state: "wiki", text: t, page: g.page, url: wurl(g.page) }); }
-        const nm = plain(want(c, i).names[0].text || c.tr[i][0]), a = nm.length > 2 && nkey(nm) !== nkey(albumText(c.t)) ? await albumArt() : null;
-        if (a) {   // no article of its own: what the album's article says about it
-          const esc = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp('["\u201c]' + esc + '[,.]?["\u201d]', "i"), got = [];
-          for (const q of cut(a.x)) if (!/track|personnel|credit|chart|certif|reference|reception|release|note/i.test(q[0])) for (const l of q[1].split("\n")) if (re.test(straight(l))) got.push(l.trim());
-          if (got.length) return save({ state: "wiki", text: got.slice(0, 3).map((l) => clip(l, 1200)).join("\n\n"), page: a.page, url: wurl(a.page) });
+        const g = await songPage(c, i, s); if (g && g.x) { const t = gist(g.x, 700); if (t) return save({ state: "wiki", text: t, page: g.page, url: wurl(g.page) }); }
+        const names = g && g.names || [plain(c.tr[i][0])], a = names.some((n) => nkey(n) !== nkey(albumText(c.t))) ? await albumArt() : null;
+        const pages = a ? [a] : []; for (const h of g && g.others || []) if (!a || h !== a.page) pages.push({ page: h });
+        for (const q of pages) {
+          if (q.x == null) q.x = await article(q.page, s); const got = mentions(q.x, names); if (!got.length) continue;
+          return save({ state: "wiki", text: got.slice(0, 3).map((l) => about1(l, names)).join("\n\n"), page: q.page, url: wurl(q.page) });
         }
         return save({ state: "none" });
       } catch (e) { if (isAbort(e)) throw e; return { state: "offline" }; }

@@ -13,13 +13,14 @@ globalThis.fetch = async (u, o = {}) => { u = String(u); const r = await real(u,
 const { getLyrics, getAbout } = new Function("BUILD", "sleep", eng + "\nreturn { getLyrics, getAbout };")("cov", (ms) => new Promise((r) => setTimeout(r, ms)));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
 const again = async (f) => { let v; for (let n = 0; n < 4; n++) { seen = []; v = await f(); if (v.state !== "offline") break; await nap(15000 * (n + 1)); } return v; };
+const F = "tools/only.json", O = MODE === "wiki" && fs.existsSync(F) ? new Set(JSON.parse(fs.readFileSync(F))) : null, skip = (c, n) => O && !O.has(c.id + ":" + n);   // a short list to look at again
 const save = () => fs.writeFileSync("coverage-" + MODE + ".json", out.map((x) => JSON.stringify(x)).join("\n") + "\n");
 for (const c of CDS) {
   if (ONLY.length && !ONLY.includes(c.id)) continue;
-  if (MODE === "wiki") { const a = await again(() => getAbout(c, null)); out.push({ cd: c.id, n: 0, t: c.t, st: a.state, page: a.page || "", len: (a.text || "").length, seen: a.text ? undefined : seen }); }
+  if (MODE === "wiki" && !skip(c, 0)) { const a = await again(() => getAbout(c, null)); out.push({ cd: c.id, n: 0, t: c.t, st: a.state, page: a.page || "", len: (a.text || "").length, x: (a.text || "").slice(0, 110), seen: a.text ? undefined : seen }); }
   for (let i = 0; i < c.tr.length; i++) {
-    rec = null; const t0 = Date.now(), v = await again(() => MODE === "wiki" ? getAbout(c, null, i) : getLyrics(c, i, null));
-    out.push(MODE === "wiki" ? { cd: c.id, n: i + 1, t: c.tr[i][0], st: v.state, page: v.page || "", len: (v.text || "").length, seen: v.state === "none" ? [...new Set(seen)].slice(0, 8) : undefined }
+    if (skip(c, i + 1)) continue; rec = null; const t0 = Date.now(), v = await again(() => MODE === "wiki" ? getAbout(c, null, i) : getLyrics(c, i, null));
+    out.push(MODE === "wiki" ? { cd: c.id, n: i + 1, t: c.tr[i][0], st: v.state, page: v.page || "", len: (v.text || "").length, x: (v.text || "").slice(0, 110), seen: v.state === "none" ? [...new Set(seen)].slice(0, 8) : undefined }
       : { cd: c.id, n: i + 1, t: c.tr[i][0], d: c.tr[i][1], st: v.state, timed: !!v.lines, lines: v.text ? v.text.split("\n").length : 0, rec, seen: v.state === "ok" ? undefined : [...new Set(seen)].slice(0, 8) });
     if (MODE !== "wiki") await nap(Math.max(0, 1700 - (Date.now() - t0))); else await nap(150);
   }
