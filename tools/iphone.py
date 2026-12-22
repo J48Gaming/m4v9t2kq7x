@@ -1,5 +1,5 @@
 # The lyrics panel in Safari's engine at iPhone sizes. Every outside service is faked with made-up text.
-import asyncio, json, re, urllib.parse as U
+import asyncio, json, re, sys, urllib.parse as U
 from playwright.async_api import async_playwright as P
 H={'access-control-allow-origin':'*'}; out=[]
 def ck(n,ok,i=''): out.append(('PASS ' if ok else 'FAIL ')+n+('' if ok else ' :: '+str(i)[:300])); print(out[-1],flush=True)
@@ -18,9 +18,9 @@ async def route(x):
     await x.abort()
 async def main():
   async with P() as p:
-    b=await p.webkit.launch()
+    b=await (p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']) if 'chrome' in sys.argv else p.webkit.launch())
     for dev in ('iPhone 13','iPhone SE'):
-        c=await b.new_context(**p.devices[dev],service_workers='block'); g=await c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e))); T=dev+': '
+        c=await b.new_context(**p.devices[dev],service_workers='block'); await c.add_init_script("localStorage.setItem('cdlog-tour-last',String(Date.now()+9e9))"); g=await c.new_page(); g.set_default_timeout(8000); er=[]; g.on('pageerror',lambda e:er.append(str(e))); T=dev+': '
         await g.route('**/*',route); await g.goto('http://127.0.0.1:8000/index.html'); await g.wait_for_timeout(2500)
         await g.evaluate("()=>{const c=byId['tame-impala-currents'];plays.unshift({id:'t1',kind:'album',cd:c.id,artist:c.a,title:c.t,t:Date.now()-179000,secs:c.sec,mins:c.m,day:dayStr(new Date())});drawNP();}")
         n0=await g.evaluate("plays.length"); await g.tap('#np'); await g.wait_for_timeout(900)
