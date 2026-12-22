@@ -99,7 +99,9 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-const FBUILD = "f9";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const sy = (t) => { const d = new Date(t); return new Date(d.getTime() + (180 + d.getTimezoneOffset()) * 6e4); };   // J's own clock (GMT+3), wherever the friend is: his days, the calendar and the daily game
+const akey = (artist, album) => norm(artist) + "|" + norm(album);   // two artists can have an album of the same name
+const FBUILD = "f10";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -264,24 +266,24 @@ function renderNow() {
 }
 
 function render() {
-  const app = document.getElementById("app"), now = new Date();
-  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - 6); const week = plays.filter((p) => p.t >= w0.getTime());
-  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), mon = plays.filter((p) => p.t >= m0.getTime());
-  const albs = new Map(); week.forEach((p) => { if (!p.album) return; const o = albs.get(p.album) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(p.album, o); });
+  const app = document.getElementById("app"), now = sy(Date.now());
+  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - 6); const week = plays.filter((p) => sy(p.t) >= w0);
+  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), mon = plays.filter((p) => sy(p.t) >= m0);
+  const albs = new Map(); week.forEach((p) => { if (!p.album) return; const ak = akey(p.artist, p.album), o = albs.get(ak) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(ak, o); });
   const top = [...albs.values()].sort((a, b) => b.s - a.s).slice(0, 5);
   const sng = new Map(), add = (name, artist, album, img) => { const k = norm(name) + "|" + artist, o = sng.get(k) || { name, artist, album, img, n: 0 }; o.n++; sng.set(k, o); };
   week.forEach((p) => { if (p.song) return add(p.song, p.artist, p.album, p.img); const c = cdOf(p.artist, p.album); if (!c || !c.tr) return; let at = 0; for (const [nm, ln] of c.tr) { if (at + ln * .5 > p.secs) break; add(nm, p.artist, p.album, p.img); at += ln; } });
   const songs = [...sng.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   let h = '<div class="top"><h1>J\'s <i>CDs</i></h1><span class="live">live</span></div><p class="sub">What I\'m spinning on CD, straight from my player</p>';
   h += '<div id="now" class="now reveal"></div><section id="mine" hidden></section>';
-  h += '<section class="reveal"><h2>Last 7 days</h2><div class="nums"><div><b>' + dur(week.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + week.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + new Set(week.map((p) => dayStr(new Date(p.t)))).size + "</b><span>of 7 days</span></div></div></section>";
+  h += '<section class="reveal"><h2>Last 7 days</h2><div class="nums"><div><b>' + dur(week.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + week.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + new Set(week.map((p) => dayStr(sy(p.t)))).size + "</b><span>of 7 days</span></div></div></section>";
   if (top.length) h += '<section class="reveal"><h2>Top albums this week</h2>' + top.map((a, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(a.img) + '<div class="t"><b>' + esc(a.album) + "</b><span>" + esc(a.artist) + '</span></div><span class="v">' + dur(a.s) + "</span></div>").join("") + "</section>";
   if (songs.length) h += '<section class="reveal"><h2>On repeat</h2>' + songs.map((s, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(s.img) + '<div class="t"><b>' + esc(s.name) + "</b><span>" + esc(s.artist) + '</span></div><span class="v">' + s.n + "×</span></div>").join("") + "</section>";
   const fresh = arrivals.filter((a) => Date.now() - Date.parse(a.received) < 30 * 864e5).slice(-8).reverse();
   if (fresh.length) h += '<section class="reveal"><h2>New on the shelf</h2><div class="shelf">' + fresh.map((a) => "<div>" + img(cov(a.artist, a.title)) + (Date.now() - Date.parse(a.received) < 7 * 864e5 ? "<i>NEW</i>" : "") + "</div>").join("") + "</div></section>";
   h += '<section class="reveal"><h2>Guess the CD</h2><div class="game" id="game"></div></section>';
   h += '<section class="reveal"><h2>Fill J\'s changer</h2><div class="game chg" id="chg"></div></section>';
-  const byDay = new Map(); mon.forEach((p) => { const k = dayStr(new Date(p.t)), v = byDay.get(k) || new Map(); v.set(p.album, { s: ((v.get(p.album) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
+  const byDay = new Map(); mon.forEach((p) => { const k = dayStr(sy(p.t)), ak = akey(p.artist, p.album), v = byDay.get(k) || new Map(); v.set(ak, { s: ((v.get(ak) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
   const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
   let cal = ["M", "T", "W", "T", "F", "S", "S"].map((x) => '<div class="wd">' + x + "</div>").join("") + "<div style='background:none'></div>".repeat(lead);
   for (let d = 1; d <= dim; d++) { const v = byDay.get(dayStr(new Date(m0.getFullYear(), m0.getMonth(), d))); const a = v ? [...v.values()].sort((x, y) => y.s - x.s)[0] : null; cal += '<div' + (d === now.getDate() ? ' class="today"' : "") + ">" + (a ? img(a.img) : "") + "<i>" + d + "</i></div>"; }
@@ -310,18 +312,18 @@ function liveGuess(box, p, c0, gk, paused) {   // something is spinning: guess i
 }
 function renderGame() {
   const box = document.getElementById("game"); if (!box || !CDS.length) return;
-  const today = new Date(), day = today.getFullYear() * 400 + today.getMonth() * 32 + today.getDate(), rnd = seeded(day * 7919);
+  const today = sy(Date.now()), day = today.getFullYear() * 400 + today.getMonth() * 32 + today.getDate(), rnd = seeded(day * 7919);
   const recent = [...new Set(plays.filter((p) => !p.song && Date.now() - p.t < 14 * 864e5).map((p) => p.artist + "|" + p.album))].map((k) => cdOf(...k.split("|"))).filter((c) => c && c.c).sort((a, b) => a.id < b.id ? -1 : 1);
-  const shown = new Set(plays.slice(-8).map((p) => p.album));   // covers already on the page would give it away
-  const w0 = Date.now() - 7 * 864e5, wk = new Map(); plays.filter((p) => p.t >= w0 && p.album).forEach((p) => wk.set(p.album, (wk.get(p.album) || 0) + p.secs));
+  const shown = new Set(plays.slice(-8).map((p) => akey(p.artist, p.album)));   // covers already on the page would give it away
+  const w0 = Date.now() - 7 * 864e5, wk = new Map(); plays.filter((p) => p.t >= w0 && p.album).forEach((p) => { const ak = akey(p.artist, p.album); wk.set(ak, (wk.get(ak) || 0) + p.secs); });
   [...wk.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([a]) => shown.add(a));
-  const fresh = recent.filter((c) => !shown.has(c.t)), all = CDS.filter((c) => c.c && !shown.has(c.t));
+  const fresh = recent.filter((c) => !shown.has(akey(c.a, c.t))), all = CDS.filter((c) => c.c && !shown.has(akey(c.a, c.t)));
   const pool = fresh.length >= 3 ? fresh : all; if (pool.length < 4) return;
   const ans = pool[Math.floor(rnd() * pool.length)], others = CDS.filter((c) => c.id !== ans.id && c.c).sort(() => rnd() - .5).slice(0, 3);
   const opts = [ans, ...others].sort(() => rnd() - .5), key = "cdf-game-" + day;
   let st = { tries: [], done: false }; try { st = JSON.parse(localStorage.getItem(key)) || st; } catch (e) {}
   const blur = st.done ? 0 : [26, 16, 8][Math.min(st.tries.length, 2)];
-  const n = plays.filter((p) => p.album === ans.t && p.artist === ans.a && !p.song && p.t >= new Date(today.getFullYear(), today.getMonth(), 1).getTime()).length;
+  const n = plays.filter((p) => p.album === ans.t && p.artist === ans.a && !p.song && sy(p.t) >= new Date(today.getFullYear(), today.getMonth(), 1)).length;
   box.innerHTML = '<div class="tries">' + (st.done ? (st.won ? "Got it in " + st.tries.length + (st.tries.length === 1 ? " try" : " tries") : "Out of tries") : "Which of J's CDs is this? " + (3 - st.tries.length) + " tries left") + "</div>" +
     '<div class="mystery">' + img(cov(ans.a, ans.t, 400)) + "</div>" +
     (st.done ? '<div class="gres">' + esc(ans.t) + "<b>" + esc(ans.a) + '</b><div class="note">J played it ' + n + (n === 1 ? " time" : " times") + " this month · new mystery tomorrow</div></div>"
