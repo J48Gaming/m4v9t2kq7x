@@ -1,0 +1,19 @@
+name: coverage
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/coverage.mjs]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/coverage.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage, path: coverage.json }
