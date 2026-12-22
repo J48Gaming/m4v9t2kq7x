@@ -4,16 +4,20 @@ on:
   push:
     paths: [tools/coverage.mjs]
 permissions:
-  contents: read
+  contents: write
 jobs:
   run:
+    strategy: { fail-fast: false, matrix: { mode: [wiki, lyrics] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/coverage.mjs
-      - uses: actions/upload-artifact@v4
+      - run: node tools/coverage.mjs ${{ matrix.mode }}
+      - name: save the result to its own branch
         if: always()
-        with: { name: coverage, path: coverage.json }
+        run: |
+          cp coverage-${{ matrix.mode }}.json /tmp/r.json
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout --orphan out && git rm -rfq . && cp /tmp/r.json coverage.json && git add coverage.json && git commit -qm "coverage" && git push -qf origin HEAD:coverage-${{ matrix.mode }}
