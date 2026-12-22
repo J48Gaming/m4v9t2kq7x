@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   run:
-    strategy: { fail-fast: false, matrix: { mode: [wiki] } }
+    strategy: { fail-fast: false, matrix: { mode: [lyrics] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
