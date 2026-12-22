@@ -1950,7 +1950,7 @@ $("plStop").addEventListener("click", () => {
 // ENGINE-BEGIN
 // ---------- lyrics (LRCLIB, fetched by this browser when a song is opened) and album notes ----------
 const lyEngine = (() => {
-  const API = "https://lrclib.net/api", VER = "2", TRY_MS = 12000, MAX_WAIT = 10000, NONE_MS = 3 * 864e5, CAP = 400;
+  const API = "https://lrclib.net/api", VER = "3", TRY_MS = 12000, MAX_WAIT = 10000, NONE_MS = 3 * 864e5, CAP = 400;
 
   // ----- facts about the discs that no search can work out -----
   const PF = "pink-floyd-", ARC = "arcane-league-of-legends-season-2-soundtrack", LLL = "justin-hurwitz-la-la-land-soundtrack", DP = "daft-punk-musique-vol-1-1993-2005";
@@ -2215,7 +2215,7 @@ const lyEngine = (() => {
   const settle = (t, r) => { if (!t) return null; const lines = timed(r); return lines ? { state: "ok", text: t, lines } : { state: "ok", text: t }; };
 
   async function find(w, signal, quick) {
-    let pool = [], silent = null;
+    let pool = [], silent = null; const close = (r) => !(w.dur > 0 && r.duration > 0) || Math.abs(r.duration - w.dur) <= 12;   // line times only fit a recording of the same length
     const take = async (list) => {   // open the best few until one really has the words
       const lyr = list.filter((x) => !x.r.instrumental), ins = list.find((x) => x.r.instrumental);
       if (ins && (!lyr.length || ins.s > lyr[0].s + 15)) return { state: "instrumental" };
@@ -2228,7 +2228,7 @@ const lyEngine = (() => {
           r = g.data; if (score(w, r) < OKAY) continue;
         }
         const t = text(r); if (r.instrumental || t === null) { quiet++; continue; } if (!t) continue;
-        if (!foreign(t)) return settle(t, r);
+        if (!foreign(t)) return settle(t, close(r) ? r : null);
         odd = odd || t; oddN++;
       }
       if (odd && (oddN > 1 || !englishName(w))) return settle(odd);
@@ -2238,7 +2238,7 @@ const lyEngine = (() => {
       const g = await ask(API + "/get?" + qs({ track_name: w.raw, artist_name: w.who[0], album_name: w.album, duration: w.dur >= 1 && w.dur <= 3600 ? Math.round(w.dur) : "" }), signal, { lrc: 1 });
       if (g.status === 200 && isRec(g.data) && score(w, g.data) >= SURE) {
         const t = text(g.data);
-        if (!g.data.instrumental && t && !foreign(t)) return settle(t, g.data);
+        if (!g.data.instrumental && t && !foreign(t)) return settle(t, close(g.data) ? g.data : null);
         if (g.data.instrumental) silent = { r: g.data, s: score(w, g.data) };
       }
     }
@@ -2262,6 +2262,7 @@ const lyEngine = (() => {
       for (const s of segs.slice(0, 3)) { const x = await find({ ...w, raw: s, names: [title(s)], dur: 0 }, signal, true); if (x && x.state === "ok") got.push(x.text); }
       if (got.length) return settle(got.join("\n\n"));
     }
+    const nm = c.tr[i][0]; if (/ & /.test(nm)) { const tr = c.tr.slice(); tr[i] = [nm.replace(/ & /g, " and "), ...c.tr[i].slice(1)]; return lookup({ ...c, tr }, i, signal); }   // filed as "and"
     return { state: "none" };
   }
 
@@ -2374,6 +2375,7 @@ const lyEngine = (() => {
   const PAGE_OF = {   // CDs whose title isn't the article's name; "~" = no article for this collection, so the artist's own
     "muse-black-holes-revelations": "Black Holes and Revelations", "britney-spears-oops-i-did-it-again": "Oops!... I Did It Again (album)", "britney-spears-baby-one-more-time-single": "...Baby One More Time",
     "ac-dc-iron-man-2": "Iron Man 2 (soundtrack)", "scorpions-scorpions-1998-compilation": "~Scorpions (band)", "louis-armstrong-at-his-very-best": "~Louis Armstrong" };
+  const SONG_OF = {"louis-armstrong-at-his-very-best|5": "Have You Met Miss Jones?", "louis-armstrong-at-his-very-best|7": "Let's Do It, Let's Fall in Love", "louis-armstrong-at-his-very-best|13": "Gee, Baby, Ain't I Good to You", "louis-armstrong-at-his-very-best|15": "When Your Lover Has Gone", "louis-armstrong-at-his-very-best|19": "Baby, It's Cold Outside", "louis-armstrong-at-his-very-best|21": "Makin' Whoopee", "louis-armstrong-at-his-very-best|24": "Stormy Weather (song)", "louis-armstrong-at-his-very-best|26": "Willow Weep for Me", "louis-armstrong-at-his-very-best|28": "Top Hat, White Tie and Tails", "louis-armstrong-at-his-very-best|33": "Sweet Lorraine", "louis-armstrong-at-his-very-best|36": "Little Girl Blue (song)", "nirvana-mtv-unplugged-in-new-york|14": "In the Pines", "ac-dc-iron-man-2|12": "The Razors Edge (AC/DC album)", "ac-dc-iron-man-2|7": "Highway to Hell", "gary-moore-still-got-the-blues|2": "Oh, Pretty Woman (Albert King song)", "gary-moore-still-got-the-blues|11": "All Your Love (I Miss Loving)", "gary-moore-still-got-the-blues|3": "Walking by Myself", "gary-moore-still-got-the-blues|12": "Stop Messin' Round", "justin-hurwitz-la-la-land-soundtrack|1": "Another Day of Sun", "deep-purple-30-very-best-of|14": "Stormbringer (album)", "radiohead-in-rainbows|4": "Weird Fishes/Arpeggi"};   // songs filed under another name
   const COVERS = new Set(["louis-armstrong-at-his-very-best", "deep-purple-30-very-best-of", "nirvana-mtv-unplugged-in-new-york"]);
   function cut(x) {   // an article as [[heading, text], ...]; the first one is the introduction
     const out = [["", ""]]; for (const l of String(x || "").split("\n")) { const m = /^(={2,5})\s*(.+?)\s*\1\s*$/.exec(l); if (m) out.push([m[2], ""]); else out[out.length - 1][1] += l + "\n"; } return out;
@@ -2388,6 +2390,7 @@ const lyEngine = (() => {
   async function article(page, signal) { const e = await wget2("action=query&prop=extracts&explaintext=1&redirects=1&titles=" + encodeURIComponent(page), signal), p = Object.values(e.query && e.query.pages || {})[0]; return p && p.extract || ""; }
   async function songPage(c, i, signal) {   // the song's own article, or what other articles about this artist say of it
     const w = want(c, i), raw = plain(c.tr[i][0]), nm = plain(w.names[0].text || raw), who = plain(w.who[0] || c.a), na = nkey(who.replace(/^the /i, "")); if (!nkey(nm)) return null;
+    const set = SONG_OF[c.id + "|" + (i + 1)]; if (set) { const x = await article(set, signal); if (x && !/album\)$|^Highway/.test(set)) return { page: set, x }; if (x) return { others: [set], names: [...new Set([nm, raw])] }; }
     const keys = [...new Set([nkey(nm), nkey(raw), nkey(raw.replace(/\s*\((?:live|acoustic|demo|intro|duet)[^()]*\)/gi, ""))])].filter(Boolean), long = keys.filter((k) => k.length >= 14);
     const same = (h) => { const b = nkey(h.replace(/\s*\([^()]*\)$/, "")), f = nkey(h); return keys.includes(b) || keys.includes(f) || long.some((k) => b.startsWith(k) || b.replace(/ing/g, "in") === k.replace(/ing/g, "in")); };
     const d = await wget2("action=query&list=search&srlimit=10&srsearch=" + encodeURIComponent(nm + " " + who + " song"), signal);
@@ -2400,11 +2403,12 @@ const lyEngine = (() => {
     for (const h of all.filter((h) => same(h) && kind(h) && !theirs(h)).sort((a, b) => mine(b) - mine(a)).slice(0, 3)) {
       const x = await article(h, signal); if (x && (mine(h) || nkey(x).includes(na)) && (desc[h] || song.test(x.slice(0, 400)))) return { page: h, x };
     }
-    return { others: all.filter((h) => !/disambiguation|^list of|discography/i.test(h) && (mine(h) || nkey(h) === na)).slice(0, 4), names: [...new Set([nm, raw])] };
+    return { others: all.filter((h) => !/disambiguation|^list of|discography/i.test(h) && !/\btour\b|\blive\b|best of|greatest hits/i.test(h) && (mine(h) || nkey(h) === na)).slice(0, 4), names: [...new Set([nm, raw])] };
   }
   function mentions(x, names) {   // the paragraphs of an article that talk about this song by name
+    if (/^(intro|outro|overture|woman|the end|alive|if)$/i.test(names[0])) return [];   // too common a word to mean this song
     const got = [], res = names.filter((n) => n.length > 2).map((n) => new RegExp('["\\u201c]' + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '[,.]?["\\u201d]', "i"));
-    for (const q of cut(x)) if (!/track|personnel|credit|chart|certif|reference|note|discograph|bibliograph|link|award/i.test(q[0])) for (const l of q[1].split("\n")) if (l.trim().length > 60 && res.some((re) => re.test(straight(l)))) got.push(l.trim());
+    for (const q of cut(x)) if (!/track|personnel|credit|chart|certif|reference|note|discograph|bibliograph|link|award/i.test(q[0])) for (const l of q[1].split("\n")) if (l.trim().length > 60 && !/[\u2013\u2014-]\s*\d{1,2}:\d\d|^[^.]{3,60} [\u2013\u2014-] [^.]*(vocals|guitar|bass|drums|keyboard)/i.test(l) && res.some((re) => re.test(straight(l)))) got.push(l.trim());
     return got;
   }
   function about1(l, names) {   // from a long paragraph, the sentences around the song's name
@@ -2413,7 +2417,7 @@ const lyEngine = (() => {
   }
   function getAbout(c, signal, i) {   // straight from Wikipedia: the album's article, or with i the song's
     if (!c || !c.id || i != null && !(c.tr || [])[i]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
-    const id = "w3|" + c.id + "|" + (i == null ? "a" : i);
+    const id = "w4|" + c.id + "|" + (i == null ? "a" : i);
     return share("a:" + id, signal, async (s) => {
       try {
         if (about.has(id)) return about.get(id); const had = await recall(id); chk(s); if (had) return { ...had };
@@ -2423,7 +2427,7 @@ const lyEngine = (() => {
         const names = g && g.names || [plain(c.tr[i][0])], a = names.some((n) => nkey(n) !== nkey(albumText(c.t))) ? await albumArt() : null;
         const pages = a ? [a] : []; for (const h of g && g.others || []) if (!a || h !== a.page) pages.push({ page: h });
         for (const q of pages) {
-          if (q.x == null) q.x = await article(q.page, s); const got = mentions(q.x, names); if (!got.length) continue;
+          if (q.x == null) q.x = await article(q.page, s); let got = mentions(q.x, names); if (q !== a && /^arcane/.test(c.id)) got = got.filter((l) => /arcane|league of legends|riot/i.test(l)); if (!got.length) continue;
           return save({ state: "wiki", text: got.slice(0, 3).map((l) => about1(l, names)).join("\n\n"), page: q.page, url: wurl(q.page) });
         }
         return save({ state: "none" });
