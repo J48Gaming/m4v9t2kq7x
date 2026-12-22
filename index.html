@@ -395,6 +395,45 @@
   @keyframes hrIn { to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { body::after, #np, #plSheet { transition: none; } .hrs i { animation: none; opacity: 1; } }
 </style>
+<style id="v61look">
+  /* lyrics & meaning: a sheet that can sit on top of the player or the song list */
+  #iscrim { position: fixed; inset: 0; z-index: 22; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; touch-action: none; transition: opacity .3s; }
+  #iscrim.show { opacity: 1; pointer-events: auto; }
+  #infoSheet { z-index: 23; height: 86vh; height: 86dvh; max-height: none; }
+  #infoSheet:not(.show) { box-shadow: none; }
+  #infoSheet .shead { padding-bottom: 12px; }
+  #inCv { width: 56px; height: 56px; border-radius: 6px; overflow: hidden; flex: none; background: #333; }
+  #inCv img { width: 100%; height: 100%; display: block; border-radius: 0; background: none; }
+  #inTx { flex: 1; min-width: 0; }
+  #infoSheet .shead b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+  #infoSheet .shead span { display: block; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .instep { flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; padding: 0 0 2px; font: inherit; font-size: 20px; line-height: 1; background: rgba(127,127,127,.16); color: var(--text); cursor: pointer; transition: transform .12s, opacity .2s; }
+  .instep + .instep { margin-left: -4px; }
+  .instep:active { transform: scale(.94); } .instep:disabled { opacity: .3; cursor: default; transform: none; }
+  #inTabs { display: flex; gap: 4px; margin: 0 16px 2px; padding: 4px; border-radius: 14px; background: rgba(127,127,127,.12); flex: none; }
+  #inTabs button { flex: 1; min-width: 0; min-height: 36px; border: 0; border-radius: 10px; padding: 0 6px; font: inherit; font-size: 14px; font-weight: 600; background: none; color: var(--muted); cursor: pointer; transition: background .2s, color .2s; }
+  #inTabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  #infoSheet button:focus-visible, #plInfo button:focus-visible, #ssInfo:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+  #inBody { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px 20px 32px; outline: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); }
+  #inBody:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-hi) 60%, transparent); }
+  @media (hover: none) { #inBody > * { min-height: calc(100% + 1px); } }   /* always scrollable, so a swipe never moves the page behind */
+  .intxt { -webkit-user-select: text; user-select: text; cursor: text; overflow-wrap: break-word; font-size: 16px; line-height: 1.6; animation: swapIn .28s cubic-bezier(.2,.8,.2,1); }
+  .intxt.ly { white-space: pre-wrap; font-size: 17px; line-height: 1.65; }
+  .intxt p { margin: 0 0 1em; white-space: pre-line; } .intxt p:last-child { margin-bottom: 0; } .intxt .cr { font-size: 12.5px; color: var(--muted); }
+  .inmsg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 60%; text-align: center; color: var(--muted); font-size: 15px; animation: swapIn .28s cubic-bezier(.2,.8,.2,1); }
+  .inmsg button { border: 0; border-radius: 999px; padding: 11px 20px; font: inherit; font-weight: 700; background: rgba(127,127,127,.18); color: var(--text); cursor: pointer; }
+  .insk { animation: inSk .3s .15s ease both; } .insk i { display: block; height: 12px; margin: 0 0 16px; border-radius: 6px; background: rgba(127,127,127,.18); animation: inPulse 1.5s ease-in-out infinite; } .insk i.gap { margin-bottom: 38px; }
+  @keyframes inSk { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes inPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  #plInfo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; } #plInfo #plState { flex: 1; min-width: 0; margin: 4px 0; overflow-wrap: anywhere; }
+  #plInfo button, #ssInfo { position: relative; flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; background: rgba(127,127,127,.1); color: var(--text); cursor: pointer; transition: transform .12s, background .2s; }
+  #plInfo button::after, #ssInfo::after { content: ""; position: absolute; inset: -8px -6px; }
+  #plInfo button:active, #ssInfo:active { transform: scale(.95); }
+  #plInfo button { min-width: 76px; } #ssInfo { display: block; margin-top: 8px; }
+  @media (max-width: 350px) { #inCv { width: 48px; height: 48px; } #infoSheet .shead { gap: 10px; } .instep { width: 36px; } #plInfo { gap: 6px; } #plInfo button { min-width: 68px; padding: 5px 8px; } }
+  @media (prefers-reduced-motion: reduce) { #infoSheet *, #iscrim, #plInfo button, #ssInfo { animation: none !important; transition: none !important; } }
+</style>
 <style id="v42look">
   /* ===== v42: look & motion pass (additive) ===== */
   /* ambient: a slow dark-green / teal glow behind everything, GPU-only (transform), never takes taps */
@@ -491,7 +530,9 @@
 <div id="foot"><div id="pend" hidden></div></div>
 </main>
 <div id="scrim"></div>
-<div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span></div></div><div id="ssList" data-anim="1" class="tracks"></div><button type="button" id="ssEarly">I played this whole CD earlier</button><div id="ssEarlyBox" hidden><input id="ssWhen" type="datetime-local" aria-label="When you played it"><button type="button" id="ssEarlyGo">Log it</button></div></div>
+<div id="iscrim"></div>
+<div id="infoSheet" class="sheet" role="dialog" aria-label="Lyrics and meaning" inert><div class="grab"></div><div class="shead"><div id="inCv"><img id="inImg" alt=""></div><div id="inTx"><b id="inT"></b><span id="inA"></span></div><button type="button" class="instep" id="inPrev" aria-label="Previous track">‹</button><button type="button" class="instep" id="inNext" aria-label="Next track">›</button></div><div id="inTabs" role="tablist" aria-label="Lyrics and meaning"><button type="button" role="tab" id="inTabLyrics" data-tab="lyrics" aria-controls="inBody">Lyrics</button><button type="button" role="tab" id="inTabSong" data-tab="song" aria-controls="inBody">Song</button><button type="button" role="tab" id="inTabAlbum" data-tab="album" aria-controls="inBody">Album</button></div><div id="inBody" role="tabpanel" tabindex="0"></div></div>
+<div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span><button type="button" id="ssInfo">Lyrics &amp; meaning</button></div></div><div id="ssList" data-anim="1" class="tracks"></div><button type="button" id="ssEarly">I played this whole CD earlier</button><div id="ssEarlyBox" hidden><input id="ssWhen" type="datetime-local" aria-label="When you played it"><button type="button" id="ssEarlyGo">Log it</button></div></div>
 <div id="ldSheet" class="sheet" role="dialog" aria-label="In the player"><div class="grab"></div><div class="shead"><div><b>In the player</b><span id="ldSub"></span></div></div><div class="tracks"><div id="ldTray" class="tray"></div><div id="ldAct"></div><div id="ldPick" hidden><input id="ldSearch" type="search" placeholder="Search a CD to put in…" autocomplete="off" style="display:block;width:calc(100% - 8px);margin:4px;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:9px 12px"><div id="ldGrid" class="qgrid"></div></div><div id="ldHow">Fills itself: CDs you queue go in first, and every CD you tap goes in too. When all 5 slots are full, the disc you played longest ago comes out.</div></div><div id="ldNote"></div><div class="p5bar"><button type="button" id="ldClear">Empty the player</button><button type="button" id="ldDone" class="go">Done</button></div></div>
 <div id="siriSheet" class="sheet" role="dialog" aria-label="Which CD?"><div class="grab"></div><div class="shead"><div><b>Which CD?</b><span id="siriSub"></span></div></div><div class="tracks"><div id="siriPick"></div></div></div>
 <div id="pickSheet" class="sheet" role="dialog" aria-label="Pick 5"><div class="grab"></div><div class="shead"><div><b>Tonight's 5</b><span>tap one when you put it on</span></div></div><div id="p5" class="p5"></div><div id="p5names" class="p5names"></div><div class="p5bar"><button type="button" id="p5again">Shuffle</button><button type="button" id="p5queue" class="go" style="background:var(--accent);color:var(--accent-ink)">Queue these</button></div></div>
@@ -502,7 +543,7 @@
 <div id="tourSheet" class="sheet" role="dialog" aria-label="Quick quiz"><div class="grab"></div><div class="shead"><div><b id="tourT">Which do you prefer?</b><span id="tourS">one tap</span></div></div><div id="tourBox"></div><div class="p5bar"><button type="button" id="tourSkip">Skip</button><button type="button" id="tourDone" hidden>Done</button></div></div>
 <div id="sessSheet" class="sheet" role="dialog" aria-label="Session"><div class="grab"></div><div class="shead"><div><b id="sessT">Session</b><span id="sessS"></span></div></div><div class="tracks"><div id="sessBody" data-anim="1"></div></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg">Logged ✓</span><button type="button" id="undo2">Log again</button><button type="button" id="undo">Undo</button><i class="tbar"></i></div>
-<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar plseek"><div id="plBar"></div><input type="range" id="plSeek" min="0" max="100" step="1" value="0" aria-label="Where the CD is"></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plState"></div><div class="plbar plsong"><div id="plSongBar"></div></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><button type="button" id="plFull" hidden>Make it a full album</button><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
+<div id="plSheet" class="sheet" role="dialog" aria-label="Now playing"><div class="grab"></div><div class="shead"><div><b>Now playing</b><span>on your CD player</span></div></div><div class="plw"><img id="plImg" alt=""><div id="plAlb"></div><div id="plArt"></div><div class="plbar plseek"><div id="plBar"></div><input type="range" id="plSeek" min="0" max="100" step="1" value="0" aria-label="Where the CD is"></div><div class="pltime"><span id="plEl"></span><span id="plLeft"></span></div><div id="plTracks"></div><div id="plInfo"><button type="button" id="plLy" hidden>Lyrics</button><div id="plState"></div><button type="button" id="plMe" hidden>Meaning</button></div><div class="plbar plsong"><div id="plSongBar"></div></div><div id="plMood" style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px"></div><button type="button" id="plFull" hidden>Make it a full album</button><div id="plBtns"><button type="button" id="plPause">Pause</button><button type="button" id="plStop">Stop</button></div></div></div>
 <div id="roSheet" class="sheet" role="dialog" aria-label="Rotation"><div class="grab"></div><div class="shead"><div><b>Rotation</b><span id="roSub"></span></div></div><div class="robar"><button type="button" id="roPrev" aria-label="Previous month">‹</button><b id="roMonth"></b><button type="button" id="roNext" aria-label="Next month">›</button></div><div class="tracks"><div id="roCount" hidden><b></b><span>Rotation opens in a moment…</span></div><div id="roBody" data-anim="1"></div></div></div>
 <div id="asSheet" class="sheet" role="dialog" aria-label="Auto-sync"><div class="grab"></div><div class="shead"><div><b>Auto-sync</b><span>one-time setup</span></div></div><div class="tracks"><div id="asState"></div><div id="asSteps"><ol><li><a id="asLink" target="_blank" rel="noopener">Open GitHub's key page</a> (everything is filled in).</li><li>Under <b>Repository access</b> pick <b>Only select repositories</b> → <b>m4v9t2kq7x</b>.</li><li>Tap <b>Generate token</b> and copy it.</li><li>Paste it here and tap Turn on.</li></ol><input id="asTok" type="password" placeholder="github_pat_…" autocomplete="off"><input id="asQs" type="password" placeholder="QStash token (only needed on this device once)" autocomplete="off" hidden><button type="button" id="asGo">Turn on auto-sync</button></div></div></div>
 <div id="shSheet" class="sheet" role="dialog" aria-label="Share your week"><div class="grab"></div><div class="shead"><div><b>Your week</b><span id="shSub">making your card…</span></div></div><div id="shTabs"><button type="button" data-k="week" class="on">Week</button><button type="button" data-k="month">Month</button><button type="button" data-k="songweek">Song · week</button><button type="button" data-k="songmonth">Song · month</button></div><div id="shLock" class="shlock" hidden></div><img id="shareImg" alt="Your music card"><div class="shbar"><button type="button" id="shGo">Share</button><button type="button" id="shSave" class="alt">Save image</button></div></div>
@@ -814,17 +855,18 @@ function logAlbum(id, tile) {
 }
 
 // ---------- bottom sheets ----------
-let openSheet = null;
-function showSheet(el) { document.body.classList.add("sheeting"); openSheet = el; $("scrim").classList.add("show"); el.style.transform = ""; el.classList.add("show"); }
-function hideSheet() { document.body.classList.remove("sheeting"); if (!openSheet) return; openSheet.classList.remove("show"); openSheet.style.transform = ""; $("scrim").classList.remove("show"); openSheet = null; }
-$("scrim").addEventListener("click", hideSheet);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideSheet(); });
+let openSheet = null, infoUp = false;   // infoUp: the lyrics & meaning sheet is open (on top of openSheet, or as openSheet itself)
+function showSheet(el) { if (infoUp) infoHide(); if (openSheet && openSheet !== el) { openSheet.classList.remove("show"); openSheet.style.transform = ""; } document.body.classList.add("sheeting"); openSheet = el; $("scrim").classList.add("show"); el.style.transform = ""; el.classList.add("show"); }
+function hideSheet() { if (infoUp) infoHide(); document.body.classList.remove("sheeting"); if (!openSheet) return; openSheet.classList.remove("show"); openSheet.style.transform = ""; $("scrim").classList.remove("show"); openSheet = null; }
+function dismiss() { if (infoUp && openSheet !== $("infoSheet")) infoHide(true); else hideSheet(); }   // swipe, scrim or Escape: closes the top sheet only
+$("scrim").addEventListener("click", dismiss);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") dismiss(); });
 document.querySelectorAll(".sheet").forEach((sh) => {     // swipe down to close
   let y0 = null;
   sh.querySelectorAll(".grab, .shead").forEach((h) => {
-    h.addEventListener("pointerdown", (e) => { y0 = e.clientY; sh.style.transition = "none"; h.setPointerCapture(e.pointerId); });
+    h.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; y0 = e.clientY; sh.style.transition = "none"; h.setPointerCapture(e.pointerId); });
     h.addEventListener("pointermove", (e) => { if (y0 == null) return; const dy = Math.max(0, e.clientY - y0); sh.style.transform = "translateY(" + dy + "px)"; });
-    const end = (e) => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; sh.style.transition = ""; if (dy > 70) hideSheet(); else sh.style.transform = ""; };
+    const end = (e) => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; sh.style.transition = ""; if (dy > 70) dismiss(); else sh.style.transform = ""; };
     h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
   });
 });
@@ -987,7 +1029,7 @@ $("undo").addEventListener("click", () => {
 try { store.set("cdlog-bot", ""); } catch (e) {}   // the reader token is not used any more
 
 let tData = { rows: [], note: "", local: true };
-function cleanTitle(x) { return (x || "").replace(/^[^\p{L}\p{N}]+/u, "").trim(); }
+function postTitle(x) { return (x || "").replace(/^[^\p{L}\p{N}]+/u, "").trim(); }
 function localToday() {
   const today = dayStr(new Date());
   return plays.filter((p) => p.day === today).map((p) => {
@@ -995,7 +1037,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v60";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v61";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (!store.get(k)) { store.set(k, "1"); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); } } } catch (e) {}
@@ -1020,7 +1062,7 @@ async function loadToday(off) {
       const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
       const t = new Date(e.timestamp || m.timestamp).getTime(); if (t < start.getTime() || t >= endT) continue;
       const pid = (e.footer && e.footer.text) || ""; seen.add(pid);
-      rows.push({ emb: e, pid, mid: m.id, title: cleanTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
+      rows.push({ emb: e, pid, mid: m.id, title: postTitle(e.title), sub: (e.description || "").replace(/\*/g, ""), thumb: (e.thumbnail && (e.thumbnail.url || e.thumbnail.proxy_url)) || "", t });
     }
     if (off === 0) localToday().forEach((x) => { if (!seen.has(x.pid) && Date.now() - x.t < 30 * 60e3) rows.push(x); });   // just logged here, not synced yet
     return { rows, note: "", local: false };
@@ -1097,7 +1139,7 @@ async function loadStats() {
     const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const pid = (e.footer && e.footer.text) || m.id; if (seen.has(pid)) continue; seen.add(pid);
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
-    rows.push({ mood: f.Mood || "", shuffle: !!f.Shuffle, stopped: !!f.Stopped, t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, title: song ? cleanTitle(e.title) : "", artist: song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album: song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title) });
+    rows.push({ mood: f.Mood || "", shuffle: !!f.Shuffle, stopped: !!f.Stopped, t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, title: song ? postTitle(e.title) : "", artist: song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album: song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title) });
   }
   plays.forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) rows.push({ t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60), song: p.kind === "song", artist: p.artist, album: p.title }); });   // just logged here, not synced yet
   return rows;
@@ -1323,9 +1365,9 @@ async function refreshSyncedLast() {
   } catch (e) {}
   try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
-    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
+    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
-    syncedLast = { shuffle: f.Shuffle ? f.Shuffle.replace(/^🔀\s*/u, "") : "", pause: parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? cleanTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
+    syncedLast = { shuffle: f.Shuffle ? f.Shuffle.replace(/^🔀\s*/u, "") : "", pause: parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? postTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
     drawNP();
   } catch (e) {}
 }
@@ -1722,12 +1764,12 @@ function trackAt(c, p, el) {   // which track is on, from the CD's track lengths
 let plTimer = null, plCur = null;
 function drawPlayer() {
   if (seekDrag) return;
-  const n = nowPlaying(); if (!n) { $("plState").textContent = "Nothing is playing right now."; $("plStop").hidden = true; $("plPause").hidden = true; return; }
+  const n = nowPlaying(); if (!n) { $("plLy").hidden = $("plMe").hidden = true; $("plState").textContent = "Nothing is playing right now."; $("plStop").hidden = true; $("plPause").hidden = true; return; }
   plCur = n; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title) || {};
   const src = coverSrc(c) || (c.c ? big(c.c) : "") || p.thumb || ""; if (src && $("plImg").getAttribute("src") !== src) $("plImg").src = src;
   $("plAlb").textContent = p.title; $("plArt").textContent = p.artist + (c.y ? " · " + c.y : "");
   if (!seekDrag) { $("plBar").style.width = (100 * n.el / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(n.el); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - n.el)); const sk = $("plSeek"); sk.max = n.len; sk.value = n.el; }
-  const t = trackAt(c, p, n.el);
+  const t = trackAt(c, p, n.el); infoBtns();
   const songMode = p.kind === "song" && !!(c.tr && c.tr.length); $("plFull").hidden = !songMode; $("plSheet").classList.toggle("songmode", songMode);
   if (p.kind === "song" && c.tr && c.tr.length) { drawWheel(c, t.i, p, "song"); $("plState").textContent = "Single song · tap any track to log it";
     if (moodFor !== n.p.id + (n.p.mood || "")) { moodFor = n.p.id + (n.p.mood || ""); try { drawMood(); } catch (e) {} }
@@ -1824,8 +1866,8 @@ async function songRun(c) {   // the songs from this CD logged back to back, new
   try { const j = await fetchSynced(SYNC);
     for (const m of j.messages || []) { const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
       const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
-      const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : cleanTitle(e.title);
-      rows.push({ pid: (e.footer && e.footer.text) || m.id, mid: m.id, t: new Date(e.timestamp || m.timestamp).getTime(), song, same: artist === c.a && album === c.t, name: song ? cleanTitle(e.title) : "" }); } } catch (e) {}
+      const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
+      rows.push({ pid: (e.footer && e.footer.text) || m.id, mid: m.id, t: new Date(e.timestamp || m.timestamp).getTime(), song, same: artist === c.a && album === c.t, name: song ? postTitle(e.title) : "" }); } } catch (e) {}
   for (const p of plays) { const r = rows.find((x) => x.pid === p.id); if (r) r.local = true; else rows.push({ pid: p.id, mid: null, local: true, t: p.t, song: p.kind === "song", same: p.cd === c.id, name: p.song || "" }); }
   rows.sort((a, b) => b.t - a.t);
   const run = [];
@@ -1872,7 +1914,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
-  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); if (quiet) return; hideSheet(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
+  if (queued) { queued.fullSecs = queued.fullSecs || full; queued.secs = listened; queued.stopped = stopTxt; saveQ(); if (quiet) return; hidePlayer(); drawNP(); showToast("Stopped at " + at, false, "logged " + dur(listened) + " of " + dur(full)); return; }
   if (!quiet) { $("plStop").disabled = true; $("plStop").textContent = "Saving…"; }
   let ok = false;
   try {
@@ -1889,7 +1931,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
       }
     }
   } catch (e) {}
-  if (!quiet) { $("plStop").disabled = false; $("plStop").textContent = "Stop"; hideSheet(); }
+  if (!quiet) { $("plStop").disabled = false; $("plStop").textContent = "Stop"; hidePlayer(); }
   drawNP();
   if (!quiet) showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
   if (!ok) { const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
@@ -1900,6 +1942,535 @@ $("plStop").addEventListener("click", () => {
   clearTimeout(stopArmed); stopArmed = null; $("plStop").classList.remove("sure"); stopPlay();
 });
 
+
+// ---------- Lyrics & meaning: one sheet, three tabs, on top of the player or the song list ----------
+// ENGINE-BEGIN
+// ---------- lyrics (LRCLIB, fetched by this browser when a song is opened) and album notes ----------
+const lyEngine = (() => {
+  const API = "https://lrclib.net/api", VER = "1", TRY_MS = 12000, MAX_WAIT = 10000, NONE_MS = 3 * 864e5, CAP = 400;
+
+  // ----- facts about the discs that no search can work out -----
+  const PF = "pink-floyd-", ARC = "arcane-league-of-legends-season-2-soundtrack", LLL = "justin-hurwitz-la-la-land-soundtrack", DP = "daft-punk-musique-vol-1-1993-2005";
+  const INST = {   // no words at all: say so without asking anyone
+    [PF + "delicate-sound-of-thunder"]: [3], "black-sabbath-paranoid": [6], "metallica-master-of-puppets": [6], "radiohead-kid-a": [4],
+    "eagles-hotel-california": [4], "sting-brand-new-day": [6], "savatage-dead-winter-dead": [0, 7, 8, 11],
+    "daft-punk-random-access-memories": [9], [DP]: [1, 5], [LLL]: [2, 4, 6, 7, 10, 12, 13, 14],
+  };
+  const BY = {   // who really performs it, when that is not the name on the cover
+    [ARC]: [["Linkin Park"], ["Freya Ridings"], ["Marcus King"], ["Raja Kumari", "Stefflon Don"], ["FEVER 333"], ["Woodkid"], ["Ashnikko"], ["d4vd"], ["d4vd"], ["Eason Chan"], ["ZAND"],
+      ["Mako", "Grey"], ["Djerv"], ["Misha Mansoor"], ["Mick Wingert"], ["Stromae", "Pomme"], ["King Princess"], ["Twenty One Pilots"], ["Sheryl Lee Ralph"], ["Stray Kids", "Young Miko", "Tom Morello"], ["Royal & the Serpent"], ["Imagine Dragons"]],
+    [LLL]: { 0: ["La La Land Cast"], 1: ["Emma Stone", "Callie Hernandez"], 3: ["Ryan Gosling", "Emma Stone"], 5: ["Ryan Gosling"], 8: ["Ryan Gosling", "Emma Stone"], 9: ["John Legend"], 11: ["Emma Stone"], 14: ["Justin Hurwitz", "Emma Stone"] },
+    [DP]: { 12: ["Scott Grooves", "Daft Punk"], 13: ["Ian Pooley", "Daft Punk"], 14: ["Gabrielle", "Daft Punk"] },
+  };
+  const ALT = {   // other names the same recording goes by
+    "louis-armstrong-at-his-very-best": { 5: ["Dream a Little Dream of Me"] },
+    "deep-purple-30-very-best-of": { 16: ["Vavoom: Ted the Mechanic"] },
+    "queen-greatest-hits": { 13: ["Flash's Theme"] },
+  };
+  const STRICT = {   // two different songs whose names differ only by a question mark or a bracket
+    [PF + "the-wall"]: { 0: "q", 20: "q" }, "limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water": { 5: "sub", 13: "sub" },
+  };
+
+  // ----- small helpers -----
+  const abortErr = () => { try { return new DOMException("Aborted", "AbortError"); } catch (e) { const x = new Error("Aborted"); x.name = "AbortError"; return x; } };
+  const isAbort = (e) => !!e && e.name === "AbortError";
+  const chk = (s) => { if (s && s.aborted) throw abortErr(); };
+  const wait = (ms, s) => new Promise((ok, no) => {
+    if (s && s.aborted) return no(abortErr());
+    const off = () => { clearTimeout(t); no(abortErr()); };
+    const t = setTimeout(() => { if (s) s.removeEventListener("abort", off); ok(); }, ms);
+    if (s) s.addEventListener("abort", off, { once: true });
+  });
+  class Offline extends Error {}
+
+  // ----- one polite request: 12 s a try, two more tries, Retry-After respected -----
+  let coolUntil = 0, nextSlot = 0;
+  async function slot(signal) {   // a short gap between requests; stepping quickly through songs never sends the skipped ones
+    const now = Date.now(), at = Math.max(now, nextSlot); nextSlot = at + 150;
+    if (at > now) { try { await wait(at - now, signal); } catch (e) { nextSlot = Math.min(nextSlot, at); throw e; } }
+  }
+  function retryAfter(r) {
+    let h = null; try { h = r.headers.get("retry-after"); } catch (e) {}
+    if (h == null || h === "") return null;
+    if (/^\s*\d+(\.\d+)?\s*$/.test(h)) return parseFloat(h) * 1000;
+    const d = Date.parse(h); return isNaN(d) ? null : Math.max(0, d - Date.now());
+  }
+  // resolves to {status, data} (data undefined when the body is not JSON); throws Offline or AbortError
+  async function ask(url, signal, opt) {
+    opt = opt || {}; const lrc = !!opt.lrc, tries = opt.tries || 3;
+    let last = 0;
+    for (let k = 0; k < tries; k++) {
+      chk(signal);
+      if (lrc) {
+        const left = coolUntil - Date.now(); if (left > MAX_WAIT) throw new Offline("cooling"); if (left > 0) await wait(left, signal);
+        await slot(signal);
+      }
+      const ctl = new AbortController(), onAb = () => ctl.abort();
+      if (signal) signal.addEventListener("abort", onAb, { once: true });
+      let timer, r = null, body = "", pause = 0;
+      try {
+        const dead = new Promise((_, no) => { timer = setTimeout(() => { no(new Offline("timeout")); ctl.abort(); }, TRY_MS); });
+        const cut = new Promise((_, no) => { ctl.signal.addEventListener("abort", () => no(abortErr()), { once: true }); });
+        const go = (async () => { const x = await fetch(url, { signal: ctl.signal }); const t = x.status === 429 || x.status >= 500 ? "" : await x.text(); return [x, t]; })();
+        go.catch(() => {}); cut.catch(() => {}); dead.catch(() => {});
+        [r, body] = await Promise.race([go, dead, cut]);
+      } catch (e) { r = null; if (signal && signal.aborted) throw abortErr(); }
+      finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAb); }
+      if (r && r.status !== 429 && r.status < 500) {
+        let data; try { data = JSON.parse(body); } catch (e) {}
+        return { status: r.status, data, html: data === undefined && /^\s*</.test(body) };
+      }
+      last = r ? r.status : 0;
+      if (r && (last === 429 || last === 503)) {
+        const ra = retryAfter(r), base = ra == null ? (last === 503 ? 1000 : 2000 * (k + 1)) : ra;
+        pause = base * (1 + Math.random() * 0.3) + 50;
+        if (lrc) coolUntil = Math.max(coolUntil, Date.now() + pause);
+        if (pause > MAX_WAIT * 1.31) break;
+      } else pause = 600 * (k + 1) + Math.random() * 300;
+      if (k < tries - 1) await wait(pause, signal);
+    }
+    const e = new Offline("no answer"); e.status = last; throw e;
+  }
+
+  // ----- names -----
+  const straight = (s) => String(s == null ? "" : s).replace(/[\u2018\u2019\u201B\u02BC\u00B4\u0060\u2032]/g, "'").replace(/[\u201C\u201D\u2033]/g, '"').replace(/\u2026/g, "...")
+    .replace(/[\u2010-\u2015]/g, "-").replace(/[\u2044\u2215\uFF0F]/g, "/").replace(/[\u2236\uFF1A]/g, ":").replace(/_/g, " ").normalize("NFC").replace(/\s+/g, " ").trim();
+  const plain = (s) => straight(s).normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
+  const words = (s) => plain(s).toLowerCase().replace(/\s'?n'?\s(?=\S{2})/g, " and ").replace(/[&+]/g, " and ").replace(/'/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean)
+    .map((w) => w.length > 4 ? w.replace(/ing$/, "in") : w);
+  const key = (s) => words(s).join("");
+  const noThe = (s) => plain(s).replace(/^the\s+/i, "");
+  function near(a, b) {   // a slip of the pen, never a different number
+    if (a === b) return true;
+    const n = Math.max(a.length, b.length), max = n >= 16 ? 2 : n >= 8 ? 1 : 0;
+    if (!max || Math.abs(a.length - b.length) > max || a.replace(/\D/g, "") !== b.replace(/\D/g, "")) return false;
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
+    return p[b.length] <= max;
+  }
+  const JUNK = /karaoke|\btribute\b|lullab|originally performed|in the style of|made famous|8.?bit|music box (version|cover|rendition)|string quartet|\bcover(ed)?\b|backing track|drumless|sing.?along|parod|misheard|nightcore|sped up|slowed|reversed|commentary|translat|traduc|traduz|traducao|ceviri|ubersetzung|перевод|翻译|翻譯|번역|romani[sz]ed|\bletras?\b|sub(titulad|t[ií]tul)|\bversion (francaise|espanola)\b|en espanol|\b(spanish|french|german|italian|portuguese|japanese|chinese|korean|russian|arabic|turkish) (version|lyrics)/i;
+  const INSTQ = /\binstrumentals?\b|\bminus one\b|without vocals|no vocals/i;
+  const LIVEQ = /\blive\b|unplugged|in concert|\bbbc\b/i;
+  const NOISE = /^(\d{4}|.*remaster.*|from\b.*|(feat|ft|featuring|with|w)\b.*|(original |main |full |full.length |radio |single |album |lp |explicit |clean |us |uk |stereo |mono |digital |standard )*(version|edit|mix|single|album|explicit|clean|stereo|mono|soundtrack)|.*bonus.*|.*deluxe.*|official.*|lyrics?|lyric video|audio|hd|hq|duet|.*soundtrack.*)$/i;
+  const VERQ = /remix|\bmix\b|version|acoustic|\bdemo\b|\bedit\b|\bclub\b|\bpiano\b|\bvocal\b|session|take \d|alternat|extended|\bdub\b|rehearsal|re-?record/i;
+  const PIECE = /\breprise\b|\bintro\b|\boutro\b|\binterlude\b|\bprelude\b|\bhumming\b|\bscore\b/i;
+  const rom = (x) => { if (/^\d+$/.test(x)) return +x; const v = { i: 1, v: 5, x: 10 }; let n = 0; const s = x.toLowerCase(); for (let i = 0; i < s.length; i++) n += v[s[i]] < (v[s[i + 1]] || 0) ? -v[s[i]] : v[s[i]]; return n; };
+  const PART = /(?:^|[\s,(\[-])(?:part|pt|parts|pts)s?\.?\s*([ivx]+|\d+)\b(?:\s*(?:-|&|and|to|\/)\s*(?:(?:part|pt)\.?\s*)?([ivx]+|\d+)\b)?/i;
+  const GENERIC = /^(intro|introduction|outro|interlude|prelude|overture|untitled|theend|skit|reprise|theme|maintitle)$/;
+  function title(raw) {
+    let s = plain(raw).replace(/^\d{1,2}\s*[.)]\s+(?=\S)/, "").replace(/^[IVX]+\.\s+(?=\S)/, "").replace(/\((\s*)$/, "").trim();
+    const T = { live: false, ver: false, inst: false, part: 0, piece: "", sub: "", ask: /\?\s*(?:[(\[]|$)/.test(s) };
+    const pm = s.match(PART); if (pm) { T.part = rom(pm[1]); s = s.replace(PART, (m) => /[(\[]/.test(m) ? "(" : " "); }
+    const subs = [], quals = [];
+    let base = s.replace(/[(\[]([^()\[\]]*)[)\]]/g, (m, q, at) => { if (at === 0) return " " + q + " "; quals.push(q.trim()); return " "; }).replace(/[()\[\]]/g, " ");
+    const dash = base.split(/\s+-\s+/); base = dash.filter((x, i) => { if (!i) return true; if (NOISE.test(x.trim()) || LIVEQ.test(x) || VERQ.test(x) || INSTQ.test(x)) { quals.push(x.trim()); return false; } return true; }).join(" - ");
+    base = base.replace(/\s(feat|ft|featuring)\.?\s.*$/i, "");
+    for (const q of quals) {
+      if (!q || !key(q)) continue;
+      if (INSTQ.test(q)) T.inst = true; else if (PIECE.test(q)) T.piece = q.match(PIECE)[0].toLowerCase(); else if (NOISE.test(q)) continue;
+      else if (LIVEQ.test(q)) T.live = true; else if (VERQ.test(q)) T.ver = true; else subs.push(q);
+    }
+    if (INSTQ.test(base) && key(base) !== "instrumental") T.inst = true;
+    T.base = key(base); T.sub = key(subs.join(" ")); T.full = T.base + T.sub; T.text = base.replace(/\s+/g, " ").trim();
+    T.segs = base.split(/\s*\/\s*|:\s+|\s+-\s+/).map((x) => x.trim()).filter((x) => key(x)); T.say = (T.text + (subs.length ? " " + subs.join(" ") : "")).trim();
+    return T;
+  }
+  const names = (s) => plain(s).split(/\s*[,;&+|]\s*|\s*\/\s*|\s+(?:feat|ft|featuring|with|and|x|vs|y|et)\.?\s+|\s*[(\[]\s*(?:feat|ft|featuring|with)?\.?\s*/i).map((x) => key(noThe(x.replace(/[)\]]/g, "")))).filter(Boolean);
+  const albumText = (t) => plain(t).replace(/\s*\((?:soundtrack|single|\d{4} compilation|the black album|white album|original soundtrack|original motion picture soundtrack)\)/ig, "").trim();
+
+  // ----- what we are looking for, and how well a record fits it -----
+  function want(c, i) {
+    const [t, sec] = c.tr[i], st = (STRICT[c.id] || {})[i] || "", by = (BY[c.id] || {})[i];
+    const album = albumText(c.t);
+    return { raw: straight(t), names: [t, ...((ALT[c.id] || {})[i] || [])].map(title), who: by || [c.a], mapped: !!by, album, ak: key(album), dur: sec > 0 ? +sec : 0, strict: st, live: LIVEQ.test(t) || /unplugged|delicate sound|\blive\b/i.test(c.t) };
+  }
+  const NO = -1e9;
+  function fitTitle(w, W, C, d) {
+    if (!C.base) return NO;
+    if (W.part && C.part && W.part !== C.part) return NO;
+    if (!W.part && C.part > 1) return NO;
+    let s = 0;
+    if (W.part && !C.part) { if (W.part > 1 && d > 5 || W.part === 1 && d > 3) return NO; s -= 14; }
+    const strip = (k) => k.replace(/^the(?=.{3})/, "");
+    if (C.full === W.full) s += 50;
+    else if (C.base === W.base || C.base === W.full || C.full === W.base) s += 46;
+    else if (strip(C.base) === strip(W.base)) s += 43;
+    else if (C.segs.length > 1 && key(C.segs[0]) === W.base) s += 34;
+    else if (C.segs.length > 1 && C.segs.some((x) => key(x) === W.base)) s += 24;
+    else if (near(C.base, W.base)) s += 32;
+    else return NO;
+    if (W.sub !== C.sub && C.full !== W.full) {
+      if (W.sub && C.sub && !W.sub.includes(C.sub) && !C.sub.includes(W.sub) && !near(W.sub, C.sub)) return NO;
+      if (w.strict === "sub" && (W.sub ? !C.full.includes(W.sub) : !!C.sub)) return NO;
+      s -= 4;
+    }
+    if (W.piece !== C.piece) {
+      if (C.piece || W.piece === "reprise" || W.piece === "humming") return NO;
+      s -= 9;
+    }
+    if (w.strict === "q" && W.ask !== C.ask) return NO;
+    if (C.inst && !W.inst) return NO;
+    if (C.ver && !W.ver) s -= 5; else if (W.ver && !C.ver) s -= 2;
+    return s;
+  }
+  function fitArtist(w, r, albumHit, d) {
+    const a = r.artistName, k = key(noThe(a)), parts = names(a); let best = NO;
+    w.who.forEach((n, j) => {
+      const nk = key(noThe(n)); if (!nk) return;
+      const s = k === nk ? 30 : parts.includes(nk) ? 27 : near(k, nk) ? 22 : NO;
+      if (s > best) best = s - (j && s > 0 ? 1 : 0);
+    });
+    if (best === NO && w.who.length > 1) { const all = w.who.map((n) => key(noThe(n))); if (all.every((x) => k.includes(x))) best = 26; }
+    // unnamed performers only when the disc and the length both agree
+    if (best === NO && albumHit && d <= 3 && /^(various|variousartists|unknown|unknownartist|soundtrack|originalsoundtrack|originalcast|cast|arcane|leagueoflegends|arcaneleagueoflegends|lalalandcast|justinhurwitz)$/.test(k)) best = 14;
+    return best;
+  }
+  function score(w, r) {
+    if (!r || typeof r !== "object" || typeof (r.trackName || r.name) !== "string" || typeof r.artistName !== "string") return NO;
+    const tn = r.trackName || r.name, al = typeof r.albumName === "string" ? r.albumName : "";
+    const has = !!(r.instrumental || r.hasPlainLyrics || r.hasSyncedLyrics || r.plainLyrics || r.syncedLyrics); if (!has) return NO;
+    const bad = (x, own) => { x = plain(x); own = plain(own); return JUNK.test(x) && !JUNK.test(own) || INSTQ.test(x) && !INSTQ.test(own); };   // unless the wanted name itself has such a word in it
+    if (bad(tn, w.raw) || JUNK.test(plain(r.artistName)) || bad(al, w.album + " " + w.raw)) return NO;
+    const rd = +r.duration > 0 ? +r.duration : 0, d = w.dur && rd ? Math.abs(rd - w.dur) : 1e6, ak = key(al);
+    const albumHit = !!ak && !!w.ak && (ak === w.ak || w.ak.length > 4 && ak.includes(w.ak) || ak.length > 6 && w.ak.includes(ak));
+    let t = NO, C = title(tn);
+    if (C.segs.length > 1) { const a0 = key(noThe(C.segs[0])); if (w.who.some((n) => key(noThe(n)) === a0)) C = title(plain(tn).replace(/^.*?(?:\s-\s|\s*\/\s*|:\s)/, "")); }   // "Artist - Song"
+    for (const W of w.names) t = Math.max(t, fitTitle(w, W, C, d));
+    if (t <= NO / 2) return NO;
+    const a = fitArtist(w, r, albumHit, d); if (a <= NO / 2) return NO;
+    let s = t + a + (albumHit ? 6 : 0);
+    if (d < 1e6) { s += d <= 2.5 ? 20 : d <= 5 ? 16 : d <= 10 ? 10 : d <= 20 ? 5 : d <= 45 ? 0 : -4; const q = rd / w.dur; if (q < 0.55 || q > 1.8) s -= 8; else if (q < 0.7) s -= 4;
+      if (q < 0.7 && rd < 100) s -= 8;   // a clip, with only some of the words
+      if (w.names[0].part && !w.live && (q < 0.55 || q > 1.8)) return NO; }   // numbered parts get filed under each other's names
+    const live = C.live || LIVEQ.test(al); if (live && !w.live) s -= 6; else if (!live && w.live) s -= 2;
+    if (GENERIC.test(w.names[0].base) && !(d <= 6 || albumHit && d <= 40)) return NO;
+    if (r.hasSyncedLyrics || r.syncedLyrics) s += 0.5;
+    return s;
+  }
+  const OKAY = 56, SURE = 88;
+  function rank(w, list) {
+    const seen = new Set(), out = [];
+    for (const r of Array.isArray(list) ? list : []) { const s = score(w, r); if (s < OKAY || (r.id != null && seen.has(r.id))) continue; if (r.id != null) seen.add(r.id); out.push({ r, s }); }
+    return out.sort((a, b) => b.s - a.s);
+  }
+
+  // ----- the words themselves -----
+  const STAMP = /[\[<]\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?[\]>]/g;
+  function text(r) {   // "" = nothing usable, null = a note saying there are no words
+    for (const f of [r.plainLyrics, r.syncedLyrics]) {
+      if (typeof f !== "string") continue;
+      const s = f.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "").split("\n").filter((l) => !/^\s*\[(ar|ti|al|by|offset|length|re|ve|au|la|tool|#)\s*:.*\]\s*$/i.test(l))
+        .map((l) => l.replace(STAMP, "").replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (/^[\s\[(*♪♫.-]*(instrumental|no lyrics|this (song|track) is (an )?instrumental)?[\s\])*♪♫.!-]*$/i.test(s)) { if (s) return null; continue; }
+      if (/^\s*<(!doctype|html|\?xml)/i.test(s)) continue;
+      return s;
+    }
+    return "";
+  }
+  const EN = new Set("the you i and to a me my it in of is that on your we be for all so but with no this im dont just its when what not are was like know if can up now".split(" "));
+  const XX = new Set("que de la el los las un una y en mi tu te se por con para lo e o eu nao meu voce um uma le les des et je ne pas dans moi toi du mon il und der die das ich nicht du ist ein mich mir wir auf den bir ve ben sen bu ne icin gibi che non per sono di".split(" "));
+  function foreign(s) {   // a translation filed under the English name
+    const l = (s.match(/\p{L}/gu) || []).length, lat = (s.match(/\p{Script=Latin}/gu) || []).length; if (l < 20) return false;
+    if (lat / l < 0.5) return true;
+    const w = plain(s).toLowerCase().replace(/'/g, "").split(/[^\p{L}]+/u).filter(Boolean); if (w.length < 30) return false;
+    let e = 0, x = 0; for (const t of w) { if (EN.has(t)) e++; if (XX.has(t)) x++; }
+    return e / w.length < 0.08 && x / w.length > 0.12;
+  }
+  const englishName = (w) => plain(w.raw).toLowerCase().split(/[^a-z]+/).some((x) => /^(the|you|your|my|of|is|and|i|we|in|to|it|love|with|dont|for|on|me|this|what|have)$/.test(x));
+
+  // ----- the lookup -----
+  const qs = (o) => Object.entries(o).filter(([, v]) => v !== "" && v != null).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+  const isRec = (x) => !!x && typeof x === "object" && !Array.isArray(x) && (typeof x.trackName === "string" || typeof x.name === "string");
+  async function search(o, signal) {   // the light search first; the full one when that beta endpoint misbehaves
+    let r = null;
+    try { r = await ask(API + "/v2/search?" + qs(o), signal, { lrc: 1 }); } catch (e) { if (isAbort(e) || !(e.status >= 500 && e.status !== 503)) throw e; }
+    if (r && r.status === 200 && Array.isArray(r.data) && r.data.every((x) => isRec(x) && x.id != null)) return r.data;
+    r = await ask(API + "/search?" + qs(o), signal, { lrc: 1, tries: 2 });
+    if (r.status === 200 && Array.isArray(r.data)) return r.data.filter(isRec);
+    if (r.status === 404) return [];
+    throw new Offline("bad answer");
+  }
+  function queries(w) {
+    const W = w.names[0], out = [], add = (t, a, al) => { const o = { track_name: words2(t), artist_name: words2(a), album_name: al ? words2(al) : "" }; if (o.track_name && !out.some((x) => qs(x) === qs(o))) out.push(o); };
+    const wall = W.sub ? W.say : W.text;
+    if (w.raw !== plain(w.raw)) add(w.raw.replace(/\s*[(\[].*$/, ""), w.who[0]);   // accents as written first, folded after
+    if (W.part) { add(W.text + " " + W.part, w.who[0]); add(w.raw, w.who[0]); } else add(wall, w.who[0]);
+    if (/'/.test(words2(wall))) add(wall.replace(/'/g, ""), w.who[0]);
+    if (W.sub && w.strict !== "sub") add(W.text, w.who[0]);
+    for (const A of w.names.slice(1)) add(A.text, w.who[0]);
+    for (const a of w.who.slice(1)) add(wall, a);
+    add(wall, w.mapped ? "" : w.who[0], w.album);
+    return out.length > 4 ? [...out.slice(0, 3), out[out.length - 1]] : out;
+  }
+  // the service ignores punctuation, so send none except apostrophes, which join or split a word depending on who is reading
+  const words2 = (s) => straight(s).replace(/[^\p{L}\p{N}']+/gu, " ").replace(/(^|\s)'+|'+(?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
+  const settle = (t) => t ? { state: "ok", text: t } : null;
+
+  async function find(w, signal, quick) {
+    let pool = [], silent = null;
+    const take = async (list) => {   // open the best few until one really has the words
+      const lyr = list.filter((x) => !x.r.instrumental), ins = list.find((x) => x.r.instrumental);
+      if (ins && (!lyr.length || ins.s > lyr[0].s + 15)) return { state: "instrumental" };
+      let odd = null, oddN = 0, quiet = 0;
+      for (const x of lyr.slice(0, 3)) {
+        let r = x.r;
+        if (typeof r.plainLyrics !== "string" && typeof r.syncedLyrics !== "string") {
+          const g = await ask(API + "/get/" + encodeURIComponent(r.id), signal, { lrc: 1 });
+          if (g.status !== 200 || !isRec(g.data)) { if (g.status === 200 || g.status === 404) continue; throw new Offline("bad answer"); }
+          r = g.data; if (score(w, r) < OKAY) continue;
+        }
+        const t = text(r); if (r.instrumental || t === null) { quiet++; continue; } if (!t) continue;
+        if (!foreign(t)) return settle(t);
+        odd = odd || t; oddN++;
+      }
+      if (odd && (oddN > 1 || !englishName(w))) return settle(odd);
+      return ins || quiet ? { state: "instrumental" } : null;
+    };
+    if (!quick) {
+      const g = await ask(API + "/get?" + qs({ track_name: w.raw, artist_name: w.who[0], album_name: w.album, duration: w.dur >= 1 && w.dur <= 3600 ? Math.round(w.dur) : "" }), signal, { lrc: 1 });
+      if (g.status === 200 && isRec(g.data) && score(w, g.data) >= SURE) {
+        const t = text(g.data);
+        if (!g.data.instrumental && t && !foreign(t)) return settle(t);
+        if (g.data.instrumental) silent = { r: g.data, s: score(w, g.data) };
+      }
+    }
+    if (silent) pool.push(silent);
+    const tried = new Set(); let hush = null;
+    for (const o of queries(w)) {
+      const got = rank(w, await search(o, signal));
+      pool = rank(w, pool.map((x) => x.r).concat(got.map((x) => x.r)));
+      const top = pool.find((x) => !x.r.instrumental && !tried.has(x.r.id));
+      if (top && top.s >= SURE) { const a = await take(pool.filter((x) => !tried.has(x.r.id))); pool.slice(0, 3).forEach((x) => tried.add(x.r.id)); if (a && a.state === "ok") return a; hush = a || hush; }
+    }
+    return (await take(pool.filter((x) => x.r.instrumental || !tried.has(x.r.id)))) || hush;
+  }
+  async function lookup(c, i, signal) {
+    if ((INST[c.id] || []).includes(i)) return { state: "instrumental" };
+    const w = want(c, i); if (!w.names[0].base) return { state: "none" };
+    const a = await find(w, signal); if (a) return a;
+    const segs = w.names[0].segs;   // two songs run together: show each one's words in turn
+    if (segs.length > 1 && /\//.test(w.names[0].text)) {
+      const got = [];
+      for (const s of segs.slice(0, 3)) { const x = await find({ ...w, raw: s, names: [title(s)], dur: 0 }, signal, true); if (x && x.state === "ok") got.push(x.text); }
+      if (got.length) return settle(got.join("\n\n"));
+    }
+    return { state: "none" };
+  }
+
+  // ----- kept copies: a small database of its own, never localStorage; any failure just means nothing is kept -----
+  const mem = new Map(); let dbp = null, dbDead = false;
+  const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error("slow")), ms); })]).finally(() => clearTimeout(t)); };
+  function db() {
+    if (dbDead) return Promise.reject(new Error("no db"));
+    if (!dbp) dbp = within(new Promise((ok, no) => {
+      const q = indexedDB.open("cdlog-lyrics", 1);
+      q.onupgradeneeded = () => { const s = q.result.createObjectStore("l", { keyPath: "k" }); s.createIndex("u", "u"); };
+      q.onsuccess = () => { const d = q.result; d.onversionchange = () => { try { d.close(); } catch (e) {} dbp = null; }; d.onclose = () => { dbp = null; }; ok(d); };
+      q.onerror = () => no(q.error || new Error("db")); q.onblocked = () => no(new Error("blocked"));
+    }), 2000).catch((e) => { dbDead = true; dbp = null; throw e; });
+    return dbp;
+  }
+  const done = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error || new Error("db")); });
+  const fresh = (e) => !!e && !!e.v && (e.v.state === "ok" && typeof e.v.text === "string" && !!e.v.text || e.v.state === "instrumental" || e.v.state === "none" && Date.now() - e.t < NONE_MS && Date.now() >= e.t);
+  function remember(k, e) { mem.delete(k); mem.set(k, e); while (mem.size > CAP) mem.delete(mem.keys().next().value); }
+  async function recall(k) {
+    const m = mem.get(k); if (m) { if (fresh(m)) { remember(k, m); touch(k); return m.v; } mem.delete(k); }
+    try {
+      const d = await db(), e = await within(done(d.transaction("l", "readonly").objectStore("l").get(k)), 2000);
+      if (!fresh(e)) return null;
+      remember(k, { t: e.t, v: e.v }); touch(k); return e.v;
+    } catch (e) { return null; }
+  }
+  async function touch(k) {
+    try { const s = (await db()).transaction("l", "readwrite").objectStore("l"), q = s.get(k); q.onsuccess = () => { try { if (q.result) { q.result.u = stamp(); s.put(q.result); } } catch (e) {} }; } catch (e) {}
+  }
+  let lastU = 0; const stamp = () => (lastU = Math.max(Date.now(), lastU + 0.001));
+  async function keep(k, v) {
+    const t = Date.now(); remember(k, { t, v });
+    try {
+      const tx = (await db()).transaction("l", "readwrite"), s = tx.objectStore("l"); tx.onabort = tx.onerror = (e) => { try { e.preventDefault(); } catch (x) {} };
+      s.put({ k, t, u: stamp(), v });
+      const n = s.count(); n.onsuccess = () => { let over = n.result - CAP; if (over <= 0) return; const cur = s.index("u").openCursor(); cur.onsuccess = () => { const x = cur.result; if (!x || over-- <= 0) return; x.delete(); x.continue(); }; };
+    } catch (e) {}
+  }
+
+  // ----- several callers, one request; it stops only when nobody is waiting any more -----
+  const jobs = new Map();
+  function share(id, signal, run) {
+    if (signal && signal.aborted) return Promise.reject(abortErr());
+    let j = jobs.get(id);
+    if (!j) {
+      const ctl = new AbortController(); j = { ctl, n: 0 }; jobs.set(id, j);
+      j.p = run(ctl.signal).finally(() => { if (jobs.get(id) === j) jobs.delete(id); }); j.p.catch(() => {});
+    }
+    j.n++;
+    return new Promise((ok, no) => {
+      let over = false;
+      const end = (f, x) => { if (over) return; over = true; if (signal) signal.removeEventListener("abort", quit); j.n--; f(x); };
+      const quit = () => { end(no, abortErr()); if (j.n <= 0) { if (jobs.get(id) === j) jobs.delete(id); j.ctl.abort(); } };
+      if (signal) signal.addEventListener("abort", quit, { once: true });
+      j.p.then((v) => end(ok, v), (e) => end(no, e));
+    });
+  }
+  const offNow = () => { try { return navigator.onLine === false; } catch (e) { return false; } };
+
+  function getLyrics(c, i, signal) {
+    if (!c || !Array.isArray(c.tr) || !Array.isArray(c.tr[i]) || !c.tr[i][0]) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
+    const k = [VER, c.id, i, c.tr[i][0], c.tr[i][1]].join("|");
+    return share("l:" + k, signal, async (s) => {
+      try {
+        const had = await recall(k); chk(s); if (had) return { ...had };
+        if (offNow() && !(INST[c.id] || []).includes(i)) return { state: "offline" };
+        const v = await lookup(c, i, s); chk(s); keep(k, v); return v;
+      } catch (e) { if (isAbort(e)) throw e; return { state: "offline" }; }
+    }).then((v) => ({ ...v }));
+  }
+
+  // ----- album and song meanings -----
+  const about = new Map();
+  const tidy = (s) => typeof s === "string" ? s.replace(/\r\n?/g, "\n").trim() : "";
+  function shape(d, c) {
+    if (!d || typeof d !== "object" || Array.isArray(d) || d.id != null && d.id !== c.id) return null;
+    const album = tidy(d.album), n = (c.tr || []).length, songs = Array.isArray(d.songs) && d.songs.length === n ? d.songs.map(tidy) : [];   // a list of another length would sit against the wrong songs
+    return album || songs.some(Boolean) ? { state: "ok", album, songs } : null;
+  }
+  function clip(s, max) {
+    s = tidy(s).replace(/\s*\u2014\s*/g, ", ").replace(/\n{2,}/g, "\n").replace(/\n/g, "\n\n"); if (s.length <= max) return s;
+    const cut = s.slice(0, max), re = /[.!?]["')\]]*(?=\s+["'(\[]?[\p{Lu}\p{N}])/gu; let end = 0, m;
+    while ((m = re.exec(cut))) { const at = m.index + m[0].length; if (!/(?:\b\p{Lu}|\b(?:Mr|Mrs|Ms|Dr|St|No|Vol|Jr|Sr|vs|feat|Inc|Ltd|Pt))\.$/u.test(cut.slice(0, m.index + 1))) end = at; }
+    if (end < max * 0.3) { end = cut.lastIndexOf(" "); return cut.slice(0, end > 0 ? end : max).trim() + "..."; }
+    return cut.slice(0, end).trim();
+  }
+  async function wiki(c, signal) {   // picks the page the same way wikiCover does
+    const W = "https://en.wikipedia.org/w/api.php?format=json&origin=*&", get = async (q) => { const r = await ask(W + q, signal, { tries: 2 }); if (r.status !== 200 || !r.data || r.data.error) throw new Offline("wiki"); return r.data; };
+    const nk = (s) => plain(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const a = plain(c.a), t = albumText(c.t).replace(/^League Of Legends: /i, "Arcane League of Legends ").replace(/^\.\.\.|\.\.\.$/g, "").trim(), st = (c.s || []).some((s) => /soundtrack|score|orchestral|musical/.test(s));
+    const na = nk(a.replace(/^the /i, "")).slice(0, 8), nt = nk(t); if (!nt || !na) return { state: "none" };
+    const d = await get("action=query&list=search&srlimit=6&srsearch=" + encodeURIComponent(t + " " + a + (st ? " soundtrack" : " album")));
+    const hits = (d.query && Array.isArray(d.query.search) ? d.query.search : []).map((h) => h && h.title).filter((h) => typeof h === "string"); if (!hits.length) return { state: "none" };
+    const info = await get("action=query&prop=pageprops&ppprop=wikibase-shortdesc&titles=" + encodeURIComponent(hits.join("|"))), desc = {};
+    for (const p of Object.values(info.query && info.query.pages || {})) desc[p.title] = p.pageprops && p.pageprops["wikibase-shortdesc"] || "";
+    const page = hits.find((h) => {
+      const base = nk(h.replace(/\s*\([^()]*\)$/, "")), sd = nk(desc[h]);
+      const ok = base === nt || nt.length >= 6 && (base.startsWith(nt) || nt.startsWith(base) && base.length >= 6);
+      return ok && (sd.includes(na) || st && /soundtrack|score|album/.test(sd)) && /album|soundtrack|compilation|score|single|song|extendedplay/.test(sd);
+    });
+    if (!page) return { state: "none" };
+    const e = await get("action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" + encodeURIComponent(page)), p = Object.values(e.query && e.query.pages || {})[0], x = clip(p && p.extract, 1200);
+    return x ? { state: "wiki", album: x, songs: [], page, url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(page.replace(/ /g, "_")) } : { state: "none" };
+  }
+  function getAbout(c, signal) {
+    if (!c || !c.id) return signal && signal.aborted ? Promise.reject(abortErr()) : Promise.resolve({ state: "none" });
+    return share("a:" + c.id, signal, async (s) => {
+      if (about.has(c.id)) return about.get(c.id);
+      try {
+        let v = ""; try { v = BUILD; } catch (e) {}
+        const r = await ask("./about/" + encodeURIComponent(c.id) + ".json?v=" + encodeURIComponent(v), s, { tries: 2 }); chk(s);
+        if (r.status === 200) {
+          const d = shape(r.data, c); if (d) { about.set(c.id, d); return d; }
+          if (r.html) return { state: "offline" };   // offline, the service worker answers with the page itself
+        } else if (r.status !== 404 && r.status !== 410) return { state: "offline" };
+        const w = await wiki(c, s); chk(s); if (r.status !== 200) about.set(c.id, w); return w;
+      } catch (e) { if (isAbort(e)) throw e; return { state: "offline" }; }
+    }).then((v) => v.songs ? { ...v, songs: v.songs.slice() } : { ...v });
+  }
+  return { getLyrics, getAbout, t: { title, want, score, rank, queries, text, foreign, clip, shape, key, OKAY, SURE, mem, about, INST, BY, reset() { mem.clear(); about.clear(); jobs.clear(); dbp = null; dbDead = false; coolUntil = 0; nextSlot = 0; } } };
+})();
+async function getLyrics(c, i, signal) { return lyEngine.getLyrics(c, i, signal); }
+async function getAbout(c, signal) { return lyEngine.getAbout(c, signal); }
+// ENGINE-END
+const INFO_TABS = ["lyrics", "song", "album"];
+const inf = { c: null, i: 0, tab: "lyrics", key: "", player: false, follow: false, ctl: null, seq: 0, timer: null, from: null, at: 0 };
+function infoNow() {   // the CD and track that are on right now; i is -1 when the track can't be told
+  const n = nowPlaying(); if (!n) return null; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title); if (!c) return null;
+  const tr = c.tr || []; let i;
+  if (p.kind === "song") { const nm = norm(p.song || ""); i = p.track ? p.track - 1 : tr.findIndex((x) => x[0] === p.song); if (i < 0 && nm) i = tr.findIndex((x) => norm(x[0]) === nm); }
+  else i = trackAt(c, p, n.el).i;
+  return { c, i: tr[i] ? i : -1 };
+}
+function infoBtns() { const n = infoNow(); $("plLy").hidden = !n || n.i < 0; $("plMe").hidden = !n; }
+function openInfo(c, i, tab, player) {
+  const sheet = $("infoSheet"), tr = c.tr || [];
+  Object.assign(inf, { c, i: tr[i] ? i : 0, tab: tr[i] ? tab : "album", key: "", player: !!player, follow: !!player });
+  if (!infoUp) {
+    inf.from = document.activeElement; inf.at = Date.now();
+    if (openSheet) { openSheet.inert = true; $("iscrim").classList.add("show"); sheet.style.transform = ""; sheet.classList.add("show"); }
+    else showSheet(sheet);
+    sheet.inert = false; infoUp = true; clearInterval(inf.timer); inf.timer = setInterval(infoTick, 1000);
+  }
+  infoDraw();
+  if (inf.from && inf.from !== document.body) $("inTabs").querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+}
+function infoHide(back) {   // back: return to the sheet underneath, exactly as it was left
+  infoUp = false; inf.seq++; clearInterval(inf.timer); if (inf.ctl) inf.ctl.abort(); inf.ctl = null;
+  const sheet = $("infoSheet"); sheet.classList.remove("show"); sheet.style.transform = ""; sheet.inert = true; $("iscrim").classList.remove("show");
+  if (openSheet && openSheet !== sheet) openSheet.inert = false;
+  if (back && inf.from && inf.from.isConnected && !inf.from.hidden) inf.from.focus({ preventScroll: true });
+  inf.from = null;
+}
+function hidePlayer() {   // the CD was stopped: the player goes away, but lyrics being read on top of it stay
+  const pl = $("plSheet"); if (openSheet !== pl) return; if (!infoUp) { hideSheet(); return; }
+  pl.classList.remove("show"); pl.style.transform = ""; pl.inert = false; openSheet = $("infoSheet"); $("iscrim").classList.remove("show");
+}
+function infoTick() {   // keeps up with the CD, unless you stepped to another track yourself or are selecting text
+  if (!infoUp || !inf.follow || document.hidden) return;
+  const n = infoNow(); if (!n || n.i < 0 || (n.c === inf.c && n.i === inf.i)) return;
+  const s = getSelection(); if (s && !s.isCollapsed && $("inBody").contains(s.anchorNode)) return;
+  inf.c = n.c; inf.i = n.i; infoDraw();
+}
+function infoStep(d) {
+  const i = inf.i + d; if (!infoUp || !(inf.c.tr || [])[i]) return; inf.i = i;
+  const n = inf.player ? infoNow() : null; inf.follow = !!n && n.c === inf.c && n.i === i;
+  infoDraw();
+}
+function infoTab(tab, focus) { if (!infoUp) return; inf.tab = tab; infoDraw(); if (focus) $("inTabs").querySelector('[data-tab="' + tab + '"]').focus({ preventScroll: true }); }
+function infoDraw() {
+  const { c, i, tab } = inf, tr = c.tr || [], album = tab === "album", img = $("inImg"), src = coverSrc(c) || (c.c ? big(c.c) : "");
+  $("inCv").style.background = tileBg(c); img.hidden = !src; if (src && img.getAttribute("src") !== src) img.src = src;
+  const T = album ? c.t : tr[i][0], A = c.a + (album && c.y ? " · " + c.y : "");
+  if ($("inT").textContent !== T) $("inT").textContent = T; if ($("inA").textContent !== A) $("inA").textContent = A;
+  const pv = $("inPrev"), nx = $("inNext"), act = document.activeElement; pv.hidden = nx.hidden = album; pv.disabled = i <= 0; nx.disabled = i >= tr.length - 1;
+  if (!album && act === pv && pv.disabled) nx.focus(); else if (!album && act === nx && nx.disabled) pv.focus();
+  $("inTabs").querySelectorAll("button").forEach((b) => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; b.hidden = !tr.length && b.dataset.tab !== "album"; if (on) $("inBody").setAttribute("aria-labelledby", b.id); });
+  const key = tab + "|" + c.id + (album ? "" : "|" + i); if (key !== inf.key) { inf.key = key; infoLoad(); }
+}
+async function infoLoad() {
+  if (inf.ctl) inf.ctl.abort(); const ctl = inf.ctl = new AbortController(), tok = ++inf.seq, { c, i, tab } = inf, body = $("inBody");
+  const put = (el) => { body.textContent = ""; body.appendChild(el); body.scrollTop = 0; };
+  const div = (cls) => { const d = document.createElement("div"); d.className = cls; return d; };
+  const sk = div("insk"); sk.setAttribute("aria-hidden", "true"); [72, 58, 80, 64, 76, 50, 68, 60].forEach((w, k) => { const l = document.createElement("i"); l.style.width = (tab === "lyrics" ? w : k % 4 === 3 ? 55 : 100 - k % 3 * 4) + "%"; if (k % 4 === 3) l.className = "gap"; sk.appendChild(l); });
+  put(sk); body.setAttribute("aria-busy", "true");
+  let r; try { r = await (tab === "lyrics" ? getLyrics(c, i, ctl.signal) : getAbout(c, ctl.signal)); } catch (e) { r = null; }
+  if (tok !== inf.seq || !infoUp) return;   // you moved on while this was loading
+  body.removeAttribute("aria-busy"); r = r || { state: "offline" };
+  if (r.state === "offline") { const m = div("inmsg"), t = document.createElement("div"), b = document.createElement("button"); t.textContent = "Couldn't load"; b.type = "button"; b.textContent = "Try again"; b.addEventListener("click", () => { infoLoad(); body.focus({ preventScroll: true }); }); m.append(t, b); put(m); return; }
+  const text = String((tab === "lyrics" ? r.state === "ok" && r.text : tab === "album" ? r.album : (r.songs || [])[i]) || "").replace(/\r\n?/g, "\n").replace(/^\s*\n|\s+$/g, "");
+  if (!text) { const m = div("inmsg"); m.textContent = tab !== "lyrics" ? "Nothing written yet" : r.state === "instrumental" ? "Instrumental" : "No lyrics found"; put(m); return; }
+  const el = div("intxt" + (tab === "lyrics" ? " ly" : "")); el.dir = "auto";
+  if (tab === "lyrics") el.textContent = text;
+  else { text.split(/\n\s*\n/).forEach((x) => { const q = document.createElement("p"); q.textContent = x; el.appendChild(q); }); if (r.state === "wiki" && tab === "album") { const q = document.createElement("p"); q.className = "cr"; q.textContent = "Wikipedia"; el.appendChild(q); } }
+  put(el);
+}
+$("plLy").addEventListener("click", () => { const n = infoNow(); if (n) openInfo(n.c, n.i, "lyrics", true); });
+$("plMe").addEventListener("click", () => { const n = infoNow(); if (n) openInfo(n.c, n.i, "song", true); });
+$("ssInfo").addEventListener("click", () => { if (!ssCD) return; const n = infoNow(); openInfo(ssCD, n && n.c === ssCD && n.i >= 0 ? n.i : 0, "lyrics", false); });
+$("inPrev").addEventListener("click", () => infoStep(-1)); $("inNext").addEventListener("click", () => infoStep(1));
+$("iscrim").addEventListener("click", () => { if (Date.now() - inf.at > 350) dismiss(); });   // not on the second half of a double tap
+$("inTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) infoTab(b.dataset.tab); });
+$("inTabs").addEventListener("keydown", (e) => {
+  const L = (inf.c && (inf.c.tr || []).length) ? INFO_TABS : ["album"], k = L.indexOf(inf.tab), to = { ArrowRight: (k + 1) % L.length, ArrowLeft: (k + L.length - 1) % L.length, Home: 0, End: L.length - 1 }[e.key];
+  if (to === undefined) return; e.preventDefault(); infoTab(L[to], true);
+});
+const infoHash = location.hash;   // read before the launch-link code below clears it
+function infoLink(hash) {   // #info=<cd id>:<track number>:<lyrics|song|album>
+  try {
+    const m = /[#&]info=([^&]+)/.exec(hash); if (!m) return; const x = /^([^:]+):(\d{1,3}):(lyrics|song|album)$/.exec(decodeURIComponent(m[1])); if (!x) return;
+    const c = CDS.find((d) => d.id === x[1]), i = x[2] - 1, tr = (c && c.tr) || []; if (!c || (tr.length ? !tr[i] : x[3] !== "album")) return;
+    const rest = location.hash.slice(1).split("&").filter((q) => !/^info=/.test(q)).join("&"); history.replaceState(null, "", location.pathname + location.search + (rest ? "#" + rest : ""));   // used once, so a reload doesn't open it again
+    openInfo(c, i, x[3], false);
+  } catch (e) {}
+}
+window.addEventListener("hashchange", () => infoLink(location.hash));
 
 // ---------- background posting: QStash (Upstash) holds each future post and sends it to Discord on time, even with this page closed ----------
 const QS = "https://qstash.upstash.io/v2";
@@ -2516,7 +3087,7 @@ $("grid").addEventListener("pointerdown", (e) => {   // a ripple where the cover
   s.className = "rip"; s.style.left = (e.clientX - r.left) + "px"; s.style.top = (e.clientY - r.top) + "px"; t.appendChild(s); setTimeout(() => s.remove(), 650);
 });
 $("find").addEventListener("input", () => $("grid").classList.toggle("filtering", !!$("find").value.trim()));
-drawLoaded(); siriCmd();
+drawLoaded(); siriCmd(); infoLink(infoHash);
 // ---------- home-screen app: works offline, keeps covers on the phone; the app has its own storage on iPhone, so settings are handed over once ----------
 const isApp = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=" + BUILD).catch(() => {}); } catch (e) {}
@@ -2616,7 +3187,7 @@ async function openQuiz(chain) {
   $("tourDone").hidden = !quizChain; $("tourSkip").textContent = quizChain ? "Next" : "Skip";
   const rt = null, opts = [["a", 3], ["s", 3], ["t", 2]].concat(plays.length || quizRows ? [["g", 1]] : []);
   let r = Math.random() * opts.reduce((s, o) => s + o[1], 0), kind = opts[0][0]; for (const o of opts) { r -= o[1]; if (r <= 0) { kind = o[0]; break; } }
-  if (kind === "g" && !(await qGuess())) kind = "a";
+  const had = openSheet, hadInfo = infoUp; if (kind === "g" && !(await qGuess())) kind = "a"; if (openSheet !== had || infoUp !== hadInfo) return;
   if (kind === "a") qAlbums(); else if (kind === "s") qSongs(); else if (kind === "t") qTrack(); else if (kind === "r") qRate(rt);
   store.set("cdlog-tour-last", String(Date.now())); if (openSheet !== $("tourSheet")) showSheet($("tourSheet"));
 }
