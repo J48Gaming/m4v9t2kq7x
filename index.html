@@ -537,6 +537,18 @@
   #ssInfo { display: block; margin-top: 8px; }
   @media (max-width: 350px) { #inCv { width: 48px; height: 48px; } #infoSheet .shead { gap: 10px; } .instep { width: 36px; } #plInfo { gap: 6px; } .plcv button { font-size: 11px; padding: 5px 3px; } #plSheet #plImg { max-width: 48vw; } }
   @media (prefers-reduced-motion: reduce) { #infoSheet *, #iscrim, .plcv button, #ssInfo { animation: none !important; transition: none !important; } }
+  /* carry on from here: one more button in the "Logged" toast */
+  #toast.carry { flex-wrap: wrap; } #toast.carry #toastMsg { flex: 1 0 100%; } #toast.carry button { flex: 1 1 0; padding: 0 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (min-width: 560px) { #toast.carry { flex-wrap: nowrap; } #toast.carry #toastMsg { flex: 1 1 auto; } #toast.carry button { flex: none; padding: 0 16px; } }
+  /* the cover turns over to the CD: #plDisc sits in the same grid cell as #plImg, in millimetres of a real 120 mm disc */
+  #plImg { cursor: pointer; } .plcv button { z-index: 1; }
+  #plSheet .shead { position: relative; z-index: 1; } #plSheet .plw { padding-top: 24px; margin-top: -20px; }   /* room above the cover, so it isn't cut off when it lifts */
+  #plDisc { grid-column: 2; grid-row: 1; position: relative; width: 100%; aspect-ratio: 1 / 1; cursor: pointer; border-radius: 14px; outline: none; }
+  #plImg:focus-visible, #plDisc:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 3px; }
+  #plDisc .pdf { position: absolute; inset: 0; } #plDisc .pdf > * { position: absolute; inset: 0; }
+  #plDisc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity .5s; } #plDisc.rest svg { opacity: .72; }
+  #plDisc .rln { -webkit-mask: conic-gradient(from 122deg, #000, rgba(0,0,0,.62) 24%, rgba(0,0,0,.5) 60%, rgba(0,0,0,.72) 88%, #000); mask: conic-gradient(from 122deg, #000, rgba(0,0,0,.62) 24%, rgba(0,0,0,.5) 60%, rgba(0,0,0,.72) 88%, #000); }
+  #plDisc circle { fill: none; } #plDisc .r0 { stroke: rgba(20,8,0,.5); stroke-width: 2.2; } #plDisc .r1 { stroke: #ffb45e; stroke-width: 3.8; opacity: .36; } #plDisc .r2 { stroke: #ffe0b0; stroke-width: .9; }
 </style>
 <style id="v42look">
   /* ===== v42: look & motion pass (additive) ===== */
@@ -824,6 +836,7 @@ function showToast(msg, withUndo, sub, again, keep) {   // withUndo: 30 seconds 
   $("toast").classList.add("show");
   clearTimeout(toastTimer); clearInterval(toastTick);
   const tick = () => { const left = Math.max(0, end - Date.now()); bar.style.transform = "scaleX(" + left / ms + ")"; if (withUndo) $("undo").textContent = "Undo · " + Math.ceil(left / 1000); };
+  carryHide();
   tick(); toastTick = setInterval(tick, 250);
   toastTimer = setTimeout(() => { clearInterval(toastTick); $("toast").classList.remove("show"); lastPlayId = null; }, ms);
 }
@@ -973,6 +986,48 @@ function logAlbum(id, tile) {
   } catch (err) {}
   addPlay(byId[id]); drawNP();
   showToast("Logged ✓", true, statsLine());
+  try { carryOffer(byId[id]); } catch (err) {}
+}
+
+// ---------- Carry on from here: the last play of this CD was stopped early, so the "Logged" toast also offers its track ----------
+var coMsgs = null, coAt = 0, coFor = null;   // coMsgs: the log from every device, kept by refreshSyncedLast; coFor: the play the button belongs to
+{ const b = document.createElement("button"); b.type = "button"; b.id = "coBtn"; b.hidden = true; $("undo2").before(b); b.addEventListener("click", carryGo); }
+function carryHide() { coFor = null; $("coBtn").hidden = true; $("toast").classList.remove("carry"); }
+function carryFrom(c, skip) {   // the track (from 1) the last play of this CD was stopped in, or 0
+  const now = Date.now(), rows = new Map(), gone = removedMids();
+  for (const m of coMsgs || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
+    const pid = (e.footer && e.footer.text) || m.id; if (pid === skip || undone[pid]) continue;
+    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
+    if ((song ? (k < 0 ? desc : desc.slice(0, k)) : desc) !== c.a || (song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title)) !== c.t) continue;
+    const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    rows.set(pid, { id: pid, t: new Date(e.timestamp || m.timestamp).getTime(), secs: lenS(f.Length), song, shuffle: !!f.Shuffle, stop: f.Stopped || "" });
+  }
+  for (const p of plays) {
+    if (p.cd !== c.id || p.id === skip) continue; const r = rows.get(p.id);
+    if (r) { if (p.stopped && !r.stop) { r.stop = p.stopped; r.secs = p.secs; } r.shuffle = r.shuffle || !!p.shuffle; }
+    else if (!coMsgs || now - p.t < 30 * 60e3 || outbox.some((q) => q.id === p.id)) rows.set(p.id, { id: p.id, t: p.t, secs: p.secs || 0, song: p.kind === "song", shuffle: !!p.shuffle, stop: p.stopped || "" });   // older and not in the log: removed on another device
+  }
+  let last = null; const at = (r) => Math.max(r.t, Math.min(now, tapTime(r.id)));
+  for (const r of rows.values()) if (r.t <= now && (!last || at(r) > at(last))) last = r;
+  if (!last || last.song || last.shuffle || !last.stop || now - (last.t + last.secs * 1000) > 14 * 864e5) return 0;
+  const tr = c.tr || [], m = /during track (\d+), (.*)$/.exec(last.stop); let n = m ? +m[1] : last.secs ? trackAt(c, { kind: "album" }, last.secs).i + 1 : 0;
+  if (m && (!tr[n - 1] || tr[n - 1][0] !== m[2])) { const k = tr.findIndex((x) => x[0] === m[2]); if (k >= 0) n = k + 1; }
+  return n > 1 && tr[n - 1] ? n : 0;
+}
+function carryOffer(c) {
+  const pid = lastPlayId; if (!pid || !(c.tr || []).length) return; coFor = pid;
+  const draw = () => { if (coFor !== pid || lastPlayId !== pid) return; const n = carryFrom(c, pid), b = $("coBtn"); b.hidden = !n; b.dataset.n = n; b.textContent = "From track " + n; $("toast").classList.toggle("carry", !!n); };
+  draw();
+  if (Date.now() - coAt > 50000) fetchSynced(SYNC).then((j) => { coMsgs = j.messages || []; coAt = Date.now(); draw(); }).catch(() => {});   // what this page knows may be old
+}
+async function carryGo() {   // the CD is already playing from that track: the same move as the seek slider makes
+  const id = coFor, n = +$("coBtn").dataset.n, p = plays.find((x) => x.id === id), c = p && byId[p.cd]; carryHide(); if (!c || !c.tr[n - 1]) return;
+  const early = outbox.some((x) => x.id === id), tx = $("toastMsg").firstChild; if (tx) tx.nodeValue = "Now on track " + n + ": " + c.tr[n - 1][0];
+  await seekTo(p, c.tr.slice(0, n - 1).reduce((a, x) => a + x[1], 0));
+  if (!early) return;   // the post may have been on its way with the old time: once it's there, make sure the time is right
+  for (let k = 0; k < 200 && outbox.some((x) => x.id === id); k++) await sleep(k < 8 ? 400 : 2000);
+  const q = plays.find((x) => x.id === id); if (q && !outbox.some((x) => x.id === id)) await patchPlay(id, (_, ed) => { if (ed) ed.timestamp = new Date(q.t).toISOString(); });
 }
 
 // ---------- bottom sheets ----------
@@ -1706,7 +1761,7 @@ async function refreshSyncedLast() {
   try { const j0 = await fetchSynced(SYNC), qq = j0 && j0.queue; qReload();
     if (qq && qq.mid && qq.mid !== Q.annMid && !qq.paused && (qq.items || []).length && qq.items.every((x) => x[2] + x[3] * 1000 < Date.now() - 15 * 60e3)) fetch(HOOK + "/messages/" + qq.mid, { method: "DELETE" }).catch(() => {});
   } catch (e) {}
-  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); ciFeed(j); const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
+  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); ciFeed(j); coMsgs = j.messages || []; coAt = Date.now(); const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
@@ -1725,11 +1780,16 @@ function parsePause(v) {   // reads the "Paused" field of a Discord post
   if (!v) return null; const m = /<t:(\d+)/.exec(v), d = /(\d+(?::\d{2}){1,2}) (?:paused|earlier)/.exec(v);
   return { since: m ? +m[1] * 1000 : 0, off: d ? lenS(d[1]) * 1000 : 0 };
 }
+const tapTime = (id) => { const k = /^[ps]([0-9a-z]{8})/.exec(id || ""); return k ? parseInt(k[1], 36) : 0; };   // a play's id holds the moment it was tapped
+function npOrder(x, now) {   // a play moved forward starts "earlier" than the CD before it, but it's still the newest one in the player
+  const at = tapTime(x.id); if (!(at > x.t && at <= now)) return x.t;
+  const z = pauseOf(x); return now - x.t - z.off - (z.since ? now - z.since : 0) < (x.secs || 0) * 1000 ? at : x.t;
+}
 function nowPlaying() {
   let qn = null; try { qn = Q.now || null; } catch (e) {}
   const useSynced = syncedLast && !plays.some((x) => x.id === syncedLast.id) && !(qn && qn.at > syncedAt && qn.id !== syncedLast.id);
   const useShared = qn && qn.id && !plays.some((x) => x.id === qn.id) && !(useSynced && syncedLast.id === qn.id);
-  const now = Date.now(), cand = plays.concat(useSynced ? [syncedLast] : [], useShared ? [qn] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
+  const now = Date.now(), cand = plays.concat(useSynced ? [syncedLast] : [], useShared ? [qn] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || npOrder(x, now) > npOrder(a, now)) ? x : a), null);
   if (!p) return null; const st = stoppedMap()[p.id], len = st ? st.secs : (p.secs || Math.round((p.mins || 0) * 60) || 0);
   const pz = pauseOf(p), gone = now - p.t - pz.off - (pz.since ? now - pz.since : 0);
   return len && gone < len * 1000 ? { p, len, el: Math.max(0, Math.floor(gone / 1000)), paused: !!pz.since } : null;
@@ -2233,6 +2293,7 @@ function trackAt(c, p, el) {   // which track is on, from the CD's track lengths
 let plTimer = null, plCur = null;
 function drawPlayer() {
   if (seekDrag) return;
+  try { spinDisc.tick(nowPlaying()); } catch (e) {}
   const n = nowPlaying(); if (!n) { $("plLy").hidden = $("plMe").hidden = true; rateBtns(); $("plState").textContent = "Nothing is playing right now."; $("plStop").hidden = true; $("plPause").hidden = true; return; }
   plCur = n; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title) || {};
   const src = coverSrc(c) || (c.c ? big(c.c) : "") || p.thumb || ""; if (src && $("plImg").getAttribute("src") !== src) $("plImg").src = src;
@@ -2296,6 +2357,7 @@ function logTrack(c, n) {
 let seekDrag = false;
 function seekShow(v) {   // while dragging: the album bar and the song time follow your finger
   const n = plCur || nowPlaying(); if (!n) return; const c = byId[n.p.cd] || {}, t = trackAt(c, n.p, v);
+  try { spinDisc.at(n, v); } catch (e) {}
   $("plBar").style.width = (100 * v / n.len).toFixed(2) + "%"; $("plEl").textContent = fmtLen(v); $("plLeft").textContent = "-" + fmtLen(Math.max(0, n.len - v));
   if (n.p.kind !== "song" && t.len) $("plState").textContent = t.list[t.i][0] + " · " + fmtLen(Math.floor(t.into)) + " / " + fmtLen(t.len);
 }
@@ -2414,6 +2476,118 @@ $("plStop").addEventListener("click", () => {
   clearTimeout(stopArmed); stopArmed = null; $("plStop").classList.remove("sure"); stopPlay();
 });
 
+
+// ---------- The CD in the player: tap the cover to turn it over. The print turns, the light stays, and a fine line shows how far the laser has read ----------
+const DISC2 = { "pink-floyd-delicate-sound-of-thunder": 7, "pink-floyd-the-wall": 13, "louis-armstrong-at-his-very-best": 19 };   // 2-CD sets: how many tracks are on the first disc (Discogs)
+function discMm(c, p, el) {   // how far from the centre the laser is, in mm: the data runs from 25 to 58 mm and holds 80 minutes
+  const tr = c.tr || [], sum = (n) => tr.slice(0, n).reduce((a, x) => a + x[1], 0); let t = el, max = 4800;
+  if (p.kind === "song" && tr.length) { const k = trackAt(c, p, el).i; if (k >= 0) t += sum(k); }
+  const cut = DISC2[c.id] ? sum(DISC2[c.id]) : 0; if (cut) { if (t >= cut) t -= cut; } else if ((c.sec || 0) > 4800) max = 9600;
+  return Math.sqrt(625 + (3364 - 625) * Math.min(1, Math.max(0, t / max)));
+}
+const spinDisc = (() => {
+  const img = $("plImg"), sheet = $("plSheet"), calm = matchMedia("(prefers-reduced-motion: reduce)"), KEY = "cdlog-plside", LA = 122 * Math.PI / 180;
+  const box = document.createElement("div"), face = document.createElement("div"); box.id = "plDisc"; box.hidden = true; face.className = "pdf";
+  box.innerHTML = '<svg class="rln" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="r0"/><circle class="r1"/><circle class="r2"/></svg><svg class="rpt" viewBox="-60 -60 120 120" aria-hidden="true"><defs><radialGradient id="lzr"><stop offset="0" stop-color="#fff"/><stop offset=".16" stop-color="#fff3dc"/><stop offset=".34" stop-color="#ffc27a" stop-opacity=".62"/><stop offset="1" stop-color="#ff9d42" stop-opacity="0"/></radialGradient></defs><circle r="6.5" style="fill:url(#lzr)"/></svg>';
+  box.prepend(face); img.parentNode.prepend(box);
+  const rings = box.querySelectorAll(".rln circle"), dot = box.querySelector(".rpt circle");
+  [[img, "Show the CD"], [box, "Show the cover"]].forEach(([e, l]) => { e.setAttribute("role", "button"); e.tabIndex = 0; e.setAttribute("aria-label", l); e.addEventListener("click", flip);
+    e.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); flip(); } }); });
+  let side = store.get(KEY) === "disc" ? 1 : 0, key = "", dl = null, ds = null, playing = false, shown = false;
+  let ang = side * 180, va = 0, hint = 0, w = 0, dw = 0, turn = 0, run = null, r = 25, vr = 0, goal = 25, raf = 0, last = 0;   // ang: 0 the cover, 180 the CD; w: degrees a second
+  const up = () => sheet.classList.contains("show") && !sheet.inert && !document.hidden;
+  const speed = () => (side && playing && ang > 40 && !calm.matches ? 135 * Math.pow(25 / goal, .6) : 0);   // like a real CD it turns slower the further out the laser is
+  function hold() { if (!run) return; turn = (turn + (run.currentTime || 0) / 1000 * w) % 360; if (dl) dl.style.transform = "rotate(" + turn.toFixed(2) + "deg)"; run.cancel(); run = null; }
+  function cruise() { if (run || !dl || !dl.animate) return; run = dl.animate([{ transform: "rotate(" + turn + "deg)" }, { transform: "rotate(" + (turn + 360) + "deg)" }], { duration: 360000 / w, iterations: Infinity }); }   // at full speed the phone's compositor turns it, not this script
+  function ring() { rings.forEach((c) => c.setAttribute("r", r.toFixed(2))); dot.setAttribute("cx", (r * Math.sin(LA)).toFixed(2)); dot.setAttribute("cy", (-r * Math.cos(LA)).toFixed(2)); }
+  function pose() {
+    const rest = ang === 180 || ang === 0, back = ang > 90, k = Math.sin(Math.min(180, Math.max(0, ang)) * Math.PI / 180), tail = " rotateX(" + (7 * k).toFixed(2) + "deg) scale(" + (1 + .07 * k).toFixed(4) + ")";
+    box.hidden = !back; img.style.visibility = back ? "hidden" : "";
+    if (rest) { img.style.transform = box.style.transform = ""; } else { img.style.animation = "none"; img.style.transform = "perspective(900px) rotateY(" + ang.toFixed(2) + "deg)" + tail; box.style.transform = "perspective(900px) rotateY(" + (ang - 180).toFixed(2) + "deg)" + tail; }
+    if (ds) ds.style.transform = back && !rest ? "rotate(" + ((ang - 180) * .8).toFixed(2) + "deg)" : "";   // the light slides over the CD as it tilts
+  }
+  function step(now) {
+    raf = 0; if (!up()) return; let left = Math.min(.1, Math.max(.001, (now - last) / 1000)); last = now; const to = side * 180;
+    while (left > 0) { const h = Math.min(left, 1 / 120); left -= h;
+      if (hint > 0) hint -= h; const aim = hint > 0 ? ang + (side ? -34 : 34) : to; va += ((aim - ang) * 105 - va * 14.5) * h; if (ang !== to || hint > 0) ang += va * h;   // a touch the other way first, then over, one small overshoot
+      const s = speed(); if (!run) { dw += ((s - w) * 8 - dw * 5.4) * h; w = Math.max(0, w + dw * h); turn = (turn + w * h) % 360; }
+      vr += ((goal - r) * 60 - vr * 15.5) * h; r += vr * h; }
+    if (hint <= 0 && Math.abs(to - ang) < .15 && Math.abs(va) < 2) { ang = to; va = 0; }
+    if (Math.abs(goal - r) < .02 && Math.abs(vr) < .05) { r = goal; vr = 0; }
+    if (!side && ang <= 90) { hold(); w = dw = 0; }
+    const s = speed(), steady = Math.abs(s - w) < (s ? 1.5 : .6) && Math.abs(dw) < 3;
+    if (steady && !run) { if (s) { w = s; dw = 0; cruise(); } else w = dw = 0; }
+    if (!run && dl) dl.style.transform = "rotate(" + turn.toFixed(2) + "deg)";
+    pose(); ring(); if (ang !== to || r !== goal || (!run && (w || s))) raf = requestAnimationFrame(step);
+  }
+  function wake() { if (raf || !up() || calm.matches) return; last = performance.now() - 8; raf = requestAnimationFrame(step); }
+  function still() { hold(); w = dw = va = vr = hint = 0; cancelAnimationFrame(raf); raf = 0; ang = side * 180; r = goal; pose(); ring(); }   // nothing moves while the player is closed or hidden
+  function paint(n) {   // the CD that's in the player, built only while its side is showing
+    const c = byId[n.p.cd] || CDS.find((x) => x.a === n.p.artist && x.t === n.p.title) || { id: "", a: n.p.artist, t: n.p.title, c: n.p.thumb || "" }, k = c.id || n.p.id;
+    goal = discMm(c, n.p, n.el); playing = !n.paused; box.classList.toggle("rest", !playing); if (k === key || !side) return; const had = key; hold(); w = dw = 0;
+    const f = discFace(c); f.classList.add("pdn"); const old = [...face.children]; face.appendChild(f); dl = f.querySelector(".dl"); ds = f.querySelector(".ds"); key = k; turn = -14; if (dl) dl.style.transform = "rotate(-14deg)";
+    if (had && up() && !calm.matches && f.animate) {   // the next CD: the old one lifts out, the new one drops onto the hub
+      f.animate([{ transform: "translateY(-9%) scale(1.09)", opacity: 0 }, { transform: "translateY(-2%) scale(1.03)", opacity: 1, offset: .5 }, { transform: "scale(.985)", offset: .78 }, { transform: "none" }], { duration: 520, delay: 170, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" });
+      old.forEach((o) => { o.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-7%) scale(1.07)", opacity: 0 }], { duration: 200, easing: "ease-in", fill: "forwards" }).onfinish = () => o.remove(); }); r = 25; vr = 0;
+    } else { old.forEach((o) => o.remove()); r = 25; vr = 0; }
+  }
+  function flip() {
+    const n = nowPlaying(); if (!n) return; side = side ? 0 : 1; store.set(KEY, side ? "disc" : "cover"); paint(n);
+    if (calm.matches) { still(); const e = side ? box : img; if (e.animate) e.animate([{ opacity: 0 }, { opacity: 1 }], 180); }
+    else { if (side && ang === 0) { r = 25; vr = 0; } hint = va || (ang !== 0 && ang !== 180) ? 0 : .085; wake(); }
+    if (side ? document.activeElement === img : document.activeElement === box) (side ? box : img).focus({ preventScroll: true });
+  }
+  function watch() {   // opened, closed, covered by the lyrics, or the page went away
+    const on = up(), open = sheet.classList.contains("show"); if (on === shown) return; shown = on;
+    if (!on) { still(); if (!open) img.style.animation = ""; return; }
+    const n = nowPlaying(); if (n) paint(n); still(); if (!side) return;
+    if (!calm.matches && box.animate && !infoUp && openSheet === sheet) box.animate([{ transform: "scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.2,.8,.2,1)" }); wake();
+  }
+  new MutationObserver(watch).observe(sheet, { attributes: true, attributeFilter: ["class", "inert"] }); document.addEventListener("visibilitychange", watch);
+  function tick(n) {   // once a second from drawPlayer
+    if (!n) { if (playing) { playing = false; box.classList.add("rest"); if (up()) { hold(); wake(); } } return; }
+    paint(n); if (!up() || !side) return; if (calm.matches) return still();
+    if (run && Math.abs(speed() - w) > (speed() ? 3 : 0)) hold(); if (Math.abs(goal - r) < .12 && !raf) { r = goal; ring(); } if ((!run && (w || speed())) || r !== goal) wake();
+  }
+  pose(); ring();
+  return { tick, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, r, goal, run: !!run, raf: !!raf, turn }; } };
+})();
+// DISCFACE-FALLBACK-BEGIN (a copy of the disc branch's discFace; delete this block once that branch is merged)
+if (!document.getElementById("discfxjs")) document.addEventListener("DOMContentLoaded", () => { if (typeof discFace !== "undefined") return;
+const cs = document.createElement("style"); cs.textContent = `
+  .dface { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.35); }
+  .dface > i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); }
+  .dface .dl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
+  .dface .dl .dph { inset: auto; left: 50%; top: 50%; height: auto; max-width: none; object-fit: fill; opacity: 0; transition: opacity .2s; }
+  .dface.real .dl .dph { opacity: 1; }
+  .dface .dl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle closest-side, rgba(214,222,224,.92) 14%, rgba(168,178,181,.9) 17%, rgba(232,238,240,.92) 19%, rgba(190,200,203,.9) 27%, rgba(120,130,133,.85) 28.4%, transparent 29.4%, transparent 95.4%, rgba(225,232,235,.9) 96.4%, rgba(150,160,164,.95) 100%); }
+  .dface.real .dl::after { opacity: 0; }
+  .dface .ds { background:
+    repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3.5px),
+    conic-gradient(from 8deg, transparent 0deg, rgba(255,86,120,.30) 14deg, rgba(255,196,84,.36) 24deg, rgba(150,255,140,.36) 34deg, rgba(92,214,255,.40) 45deg, rgba(158,120,255,.32) 56deg, transparent 74deg, transparent 96deg, rgba(255,255,255,.34) 112deg, transparent 128deg, transparent 180deg, rgba(158,120,255,.26) 196deg, rgba(92,214,255,.34) 208deg, rgba(150,255,140,.30) 219deg, rgba(255,196,84,.30) 229deg, rgba(255,86,120,.24) 240deg, transparent 256deg, transparent 280deg, rgba(255,255,255,.26) 294deg, transparent 308deg); }
+  .dface.real .ds { opacity: .8; }
+`; document.head.appendChild(cs);
+let discPics = null; const discImgs = {};   // discs.json: photos of the real discs, { "<cd id>": { u, x, y, r } }
+const discLoad = fetch("./discs.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { discPics = j && typeof j === "object" ? j : {}; });
+function discPhoto(id) {   // the photo of this CD, loading it when it's asked for the first time
+  const d = discPics && discPics[id]; if (!d || !d.u || !(d.r > 0)) return null;
+  let im = discImgs[id]; if (!im) { im = discImgs[id] = new Image(); im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; setTimeout(() => { if (discImgs[id] === im) delete discImgs[id]; }, 60000); }; im.src = d.u; }
+  return im;
+}
+window.discFace = function (c) {   // a round CD that fills its parent: .dl turns with the disc, .ds is the light on it. The real photo when there is one, else the cover as its label
+  const el = document.createElement("div"), l = document.createElement("i"), s = document.createElement("i"); el.className = "dface"; el.setAttribute("aria-hidden", "true"); l.className = "dl"; s.className = "ds"; el.append(l, s);
+  if (!c) { l.style.background = "#444"; return el; }
+  l.style.background = tileBg(c);
+  const pic = (src, cls) => { const i = new Image(); i.alt = ""; i.draggable = false; i.className = cls; i.onerror = () => { i.remove(); if (cls === "dph") el.classList.remove("real"); }; i.src = src; l.appendChild(i); return i; };
+  const src = coverSrc(c) || (c.c ? big(c.c) : ""); if (src) pic(src, "dcov");
+  const photo = () => { const im = discPhoto(c.id), d = im && discPics[c.id]; if (!im || im.bad) return;
+    const put = () => { const i = pic(im.src, "dph"), w = 50 / d.r; i.style.width = w + "%"; i.style.transform = "translate(" + -100 * d.x + "%," + -100 * d.y + "%)"; const on = () => el.classList.add("real"); if (i.complete && i.naturalWidth) on(); else i.onload = on; };
+    if (im.ok) put(); else im.addEventListener("load", put, { once: true }); };
+  if (discPics) photo(); else discLoad.then(photo);
+  return el;
+};
+});
+// DISCFACE-FALLBACK-END
 
 // ---------- Lyrics & meaning: one sheet, three tabs, on top of the player or the song list ----------
 // ENGINE-BEGIN
