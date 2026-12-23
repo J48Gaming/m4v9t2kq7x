@@ -1,0 +1,7 @@
+season off 58 False
+season on 11 True
+no sway 12.8 True
+no header blur 13 True
+no blur no sway 11 True
+no fx 60.3 True
+season off again 60.3 False
