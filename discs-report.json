@@ -1,0 +1,1657 @@
+{
+ "made": "2026-12-23T15:36:15.950Z",
+ "of": 48,
+ "exact": 8,
+ "sameNumber": 24,
+ "otherPressing": 9,
+ "none": [
+  "louis-armstrong-at-his-very-best",
+  "britney-spears-baby-one-more-time-single",
+  "rihanna-good-girl-gone-bad-reloaded",
+  "gorillaz-demon-days",
+  "black-sabbath-paranoid",
+  "arcane-league-of-legends-season-2-soundtrack",
+  "the-weeknd-the-highlights"
+ ],
+ "check": [
+  "queen-greatest-hits",
+  "pearl-jam-ten"
+ ],
+ "cds": [
+  {
+   "id": "pink-floyd-delicate-sound-of-thunder",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/05fa30fb-6504-43c9-b1c3-336a19260832",
+   "tried": [
+    {
+     "release": "05fa30fb-6504-43c9-b1c3-336a19260832",
+     "how": "other pressing",
+     "country": "US",
+     "date": "1988-11-22",
+     "no": "C2K 44484, C2K 44484 CK 44485, C2K 44484 CK 44486",
+     "images": [
+      {
+       "id": "8080087677",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "album by name: Delicate Sound of Thunder",
+    "15 CD releases, 9 may have a disc picture"
+   ],
+   "note": "his exact pressing isn't known",
+   "picked": {
+    "image": "8080087677",
+    "country": "US",
+    "date": "1988-11-22",
+    "no": "C2K 44484, C2K 44484 CK 44485, C2K 44484 CK 44486",
+    "format": "CD + CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "black-sabbath-13",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/ab70ac0c-08c8-4afb-8f18-75039a280518",
+   "tried": [
+    {
+     "release": "ab70ac0c-08c8-4afb-8f18-75039a280518",
+     "how": "same number",
+     "country": "XE",
+     "date": "2013-07-06",
+     "no": "3734957",
+     "images": [
+      {
+       "id": "9492671592",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 5",
+    "18 CD releases, 8 may have a disc picture"
+   ],
+   "picked": {
+    "image": "9492671592",
+    "country": "XE",
+    "date": "2013-07-06",
+    "no": "3734957",
+    "format": "CD",
+    "sure": 0.91,
+    "rim": 1,
+    "hole": 0.8,
+    "holeAt": 0.14,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "scorpions-scorpions-1998-compilation",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/cc6b6b56-51e3-443c-a9fd-8a524808347d",
+   "tried": [
+    {
+     "release": "cc6b6b56-51e3-443c-a9fd-8a524808347d",
+     "how": "same number",
+     "country": "XE",
+     "date": "1998-12-18",
+     "no": "558 020-2",
+     "images": [
+      {
+       "id": "35662622923",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 1",
+    "1 CD releases, 1 may have a disc picture"
+   ],
+   "picked": {
+    "image": "35662622923",
+    "country": "XE",
+    "date": "1998-12-18",
+    "no": "558 020-2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "sting-brand-new-day",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/5f15ea1e-9828-4c1c-a317-f033520ded8c",
+   "tried": [
+    {
+     "release": "5f15ea1e-9828-4c1c-a317-f033520ded8c",
+     "how": "same number",
+     "country": "XE",
+     "date": "1999-09-27",
+     "no": "490 425 2",
+     "images": [
+      {
+       "id": "38908297977",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 5",
+    "20 CD releases, 13 may have a disc picture"
+   ],
+   "picked": {
+    "image": "38908297977",
+    "country": "XE",
+    "date": "1999-09-27",
+    "no": "490 425 2",
+    "format": "Enhanced CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "ac-dc-iron-man-2",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/9b01aba1-f4f0-4438-a912-bd8b30fda140",
+   "tried": [
+    {
+     "release": "9b01aba1-f4f0-4438-a912-bd8b30fda140",
+     "how": "same number",
+     "country": "GB",
+     "date": "2010-04-19",
+     "no": "88697 66214 2, 88697 66214 2",
+     "images": [
+      {
+       "id": "43335073788",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "9 CD releases, 3 may have a disc picture"
+   ],
+   "picked": {
+    "image": "43335073788",
+    "country": "GB",
+    "date": "2010-04-19",
+    "no": "88697 66214 2, 88697 66214 2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.116,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "eagles-hotel-california",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/548df779-4817-46e8-84ba-f2cf31855a21",
+   "tried": [
+    {
+     "release": "548df779-4817-46e8-84ba-f2cf31855a21",
+     "how": "same number",
+     "country": "US",
+     "date": "1984",
+     "no": "103-2, 253 051",
+     "images": [
+      {
+       "id": "4026426778",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 8",
+    "40 CD releases, 23 may have a disc picture"
+   ],
+   "picked": {
+    "image": "4026426778",
+    "country": "US",
+    "date": "1984",
+    "no": "103-2, 253 051",
+    "format": "CD",
+    "sure": 0.95,
+    "rim": 1,
+    "hole": 0.89,
+    "holeAt": 0.136,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "gary-moore-still-got-the-blues",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/b96e7620-18b1-494b-a7c7-19faae798099",
+   "tried": [
+    {
+     "release": "b96e7620-18b1-494b-a7c7-19faae798099",
+     "how": "same number",
+     "country": "DE",
+     "date": "1990",
+     "no": "0777 7 86167 2 6, CDV 2612",
+     "images": [
+      {
+       "id": "9007444000",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 4",
+    "14 CD releases, 8 may have a disc picture"
+   ],
+   "picked": {
+    "image": "9007444000",
+    "country": "DE",
+    "date": "1990",
+    "no": "0777 7 86167 2 6, CDV 2612",
+    "format": "CD",
+    "sure": 0.98,
+    "rim": 1,
+    "hole": 0.95,
+    "holeAt": 0.132,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "evanescence-fallen",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/9cb25ce1-bc4f-40b4-bf8c-9f06e2162e8b",
+   "tried": [
+    {
+     "release": "9cb25ce1-bc4f-40b4-bf8c-9f06e2162e8b",
+     "how": "same number",
+     "country": "US",
+     "date": "2003-03-04",
+     "no": "60150-13063-2",
+     "images": [
+      {
+       "id": "44211088582",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 4",
+    "31 CD releases, 18 may have a disc picture"
+   ],
+   "picked": {
+    "image": "44211088582",
+    "country": "US",
+    "date": "2003-03-04",
+    "no": "60150-13063-2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "muse-origin-of-symmetry",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/f375bea6-f5c5-4b05-b1c4-68d007c2a220",
+   "tried": [
+    {
+     "release": "f375bea6-f5c5-4b05-b1c4-68d007c2a220",
+     "how": "other pressing",
+     "country": "BE",
+     "date": "2001",
+     "no": "481.2010.070, PIAS2010CD",
+     "images": [
+      {
+       "id": "13292688586",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "16 CD releases, 6 may have a disc picture"
+   ],
+   "picked": {
+    "image": "13292688586",
+    "country": "BE",
+    "date": "2001",
+    "no": "481.2010.070, PIAS2010CD",
+    "format": "Enhanced CD",
+    "sure": 0.99,
+    "rim": 1,
+    "hole": 0.99,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "bruno-mars-doo-wops-hooligans",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/83c833bb-b252-4818-910e-b2914d772d51",
+   "tried": [
+    {
+     "release": "83c833bb-b252-4818-910e-b2914d772d51",
+     "how": "same number",
+     "country": "DE",
+     "date": "2011-01-14",
+     "no": "7567883325",
+     "images": [
+      {
+       "id": "35812894133",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 1",
+    "6 CD releases, 4 may have a disc picture"
+   ],
+   "picked": {
+    "image": "35812894133",
+    "country": "DE",
+    "date": "2011-01-14",
+    "no": "7567883325",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 1,
+    "hole": 0.99,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "daft-punk-musique-vol-1-1993-2005",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/6f084ec6-91aa-339c-87ba-a4507fc2eca2",
+   "tried": [
+    {
+     "release": "6f084ec6-91aa-339c-87ba-a4507fc2eca2",
+     "how": "other pressing",
+     "country": "FR",
+     "date": "2006-04-03",
+     "no": "0094635840520",
+     "images": [
+      {
+       "id": "1149051000",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 1",
+    "7 CD releases, 1 may have a disc picture"
+   ],
+   "picked": {
+    "image": "1149051000",
+    "country": "FR",
+    "date": "2006-04-03",
+    "no": "0094635840520",
+    "format": "CD",
+    "sure": 0.97,
+    "rim": 1,
+    "hole": 0.94,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "michael-jackson-invincible",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/17fb437a-437f-3153-8bc6-3e6135032d03",
+   "tried": [
+    {
+     "release": "17fb437a-437f-3153-8bc6-3e6135032d03",
+     "how": "same number",
+     "country": "XE",
+     "date": "2001-10-29",
+     "no": "495174 2",
+     "images": [
+      {
+       "id": "6495360640",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "7 CD releases, 4 may have a disc picture"
+   ],
+   "picked": {
+    "image": "6495360640",
+    "country": "XE",
+    "date": "2001-10-29",
+    "no": "495174 2",
+    "format": "CD",
+    "sure": 0.98,
+    "rim": 1,
+    "hole": 0.96,
+    "holeAt": 0.12,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "creed-human-clay",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/890125c4-e5b9-3fa5-84fb-f303b27a603d",
+   "tried": [
+    {
+     "release": "890125c4-e5b9-3fa5-84fb-f303b27a603d",
+     "how": "same number",
+     "country": "GB",
+     "date": "1999",
+     "no": "495027 2",
+     "images": [
+      {
+       "id": "21165097385",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 1",
+    "15 CD releases, 6 may have a disc picture"
+   ],
+   "picked": {
+    "image": "21165097385",
+    "country": "GB",
+    "date": "1999",
+    "no": "495027 2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.116,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/b8d852cc-7393-38a1-bf3e-23e591e93c3e",
+   "tried": [
+    {
+     "release": "b8d852cc-7393-38a1-bf3e-23e591e93c3e",
+     "how": "same number",
+     "country": "XE",
+     "date": "2000-10-16",
+     "no": "490 759-2, 490 759-2",
+     "images": [
+      {
+       "id": "3111114552",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "12 CD releases, 6 may have a disc picture"
+   ],
+   "picked": {
+    "image": "3111114552",
+    "country": "XE",
+    "date": "2000-10-16",
+    "no": "490 759-2, 490 759-2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "green-day-american-idiot",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/bdaab945-c9e8-4b03-8739-852249799fb3",
+   "tried": [
+    {
+     "release": "bdaab945-c9e8-4b03-8739-852249799fb3",
+     "how": "same number",
+     "country": "US",
+     "date": "2004-09-21",
+     "no": "48777-2, 48925-2",
+     "images": [
+      {
+       "id": "39216210271",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "16 CD releases, 8 may have a disc picture"
+   ],
+   "picked": {
+    "image": "39216210271",
+    "country": "US",
+    "date": "2004-09-21",
+    "no": "48777-2, 48925-2",
+    "format": "Enhanced CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "deep-purple-30-very-best-of",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/2152e76a-d5ad-31a9-b326-5c385d3bab3b",
+   "tried": [
+    {
+     "release": "2152e76a-d5ad-31a9-b326-5c385d3bab3b",
+     "how": "same number",
+     "country": "GB",
+     "date": "1998",
+     "no": "7243 4 96807 2 2",
+     "images": [
+      {
+       "id": "9276005485",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "5 CD releases, 3 may have a disc picture"
+   ],
+   "picked": {
+    "image": "9276005485",
+    "country": "GB",
+    "date": "1998",
+    "no": "7243 4 96807 2 2",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 0.99,
+    "hole": 1,
+    "holeAt": 0.144,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "pink-floyd-atom-heart-mother",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/4ceb8cb4-98f4-34b5-bec6-992786e1a413",
+   "tried": [
+    {
+     "release": "4ceb8cb4-98f4-34b5-bec6-992786e1a413",
+     "how": "same number",
+     "country": "US",
+     "date": "1994",
+     "no": "CDP 0777 7 46381 2 8",
+     "images": [
+      {
+       "id": "12783864991",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 6",
+    "23 CD releases, 12 may have a disc picture"
+   ],
+   "picked": {
+    "image": "12783864991",
+    "country": "US",
+    "date": "1994",
+    "no": "CDP 0777 7 46381 2 8",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "queen-greatest-hits",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/4d3b6105-4ecd-3a50-87f0-d9c9e4f777c3",
+   "tried": [
+    {
+     "release": "4d3b6105-4ecd-3a50-87f0-d9c9e4f777c3",
+     "how": "exact",
+     "country": "XE",
+     "date": "1985",
+     "no": "CDP 7 46033 2",
+     "images": [
+      {
+       "id": "10028738554",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "41 CD releases, 26 may have a disc picture"
+   ],
+   "picked": {
+    "image": "10028738554",
+    "country": "XE",
+    "date": "1985",
+    "no": "CDP 7 46033 2",
+    "format": "CD",
+    "sure": 0.75,
+    "rim": 1,
+    "hole": 0.43,
+    "holeAt": 0.128,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "louis-armstrong-at-his-very-best",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "note": "failed: HTTP 503 https://musicbrainz.org/ws/2/release/88aa4f8d-b8dd-48ae-b080-f96dce0da18c?inc=release-groups+labels+media+artist-credits&fmt=json"
+  },
+  {
+   "id": "britney-spears-baby-one-more-time-single",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "note": "failed: HTTP 504 https://musicbrainz.org/ws/2/release?query=(catno%3A%220521692%22)%20AND%20artist%3A%22Britney%20Spears%22&limit=50&fmt=json"
+  },
+  {
+   "id": "sade-the-best-of-sade",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/74beb727-142f-4f3b-9777-28bd13257bdd",
+   "tried": [
+    {
+     "release": "74beb727-142f-4f3b-9777-28bd13257bdd",
+     "how": "exact",
+     "country": "CA",
+     "date": "1994",
+     "no": "EK 85287, EK85287",
+     "images": [
+      {
+       "id": "28523015365",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "12 CD releases, 7 may have a disc picture"
+   ],
+   "picked": {
+    "image": "28523015365",
+    "country": "CA",
+    "date": "1994",
+    "no": "EK 85287, EK85287",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 1,
+    "hole": 0.98,
+    "holeAt": 0.12,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "red-hot-chili-peppers-by-the-way",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/7bf61d18-8c80-3402-b0f6-dc1ecc4506eb",
+   "tried": [
+    {
+     "release": "7bf61d18-8c80-3402-b0f6-dc1ecc4506eb",
+     "how": "exact",
+     "country": "XE",
+     "date": "2002-07-09",
+     "no": "9362-48140-2",
+     "images": [
+      {
+       "id": "4739722786",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "9 CD releases, 4 may have a disc picture"
+   ],
+   "picked": {
+    "image": "4739722786",
+    "country": "XE",
+    "date": "2002-07-09",
+    "no": "9362-48140-2",
+    "format": "CD",
+    "sure": 0.96,
+    "rim": 1,
+    "hole": 0.91,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "dire-straits-brothers-in-arms",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/42147fee-c976-45ab-bff6-70f603221eb2",
+   "tried": [
+    {
+     "release": "42147fee-c976-45ab-bff6-70f603221eb2",
+     "how": "same number",
+     "country": "DE",
+     "date": "1985",
+     "no": "824 499-2",
+     "images": [
+      {
+       "id": "32694152895",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 20",
+    "53 CD releases, 34 may have a disc picture"
+   ],
+   "picked": {
+    "image": "32694152895",
+    "country": "DE",
+    "date": "1985",
+    "no": "824 499-2",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 0.98,
+    "hole": 1,
+    "holeAt": 0.128,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "britney-spears-oops-i-did-it-again",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/09f0b80e-7f4d-4d0a-92d0-bce774bc54d4",
+   "tried": [
+    {
+     "release": "09f0b80e-7f4d-4d0a-92d0-bce774bc54d4",
+     "how": "other pressing",
+     "country": "CH",
+     "date": "2000-05-15",
+     "no": "9220392CH",
+     "images": [
+      {
+       "id": "17053676608",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 1",
+    "22 CD releases, 16 may have a disc picture"
+   ],
+   "picked": {
+    "image": "17053676608",
+    "country": "CH",
+    "date": "2000-05-15",
+    "no": "9220392CH",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.132,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "aerosmith-devil-s-got-a-new-disguise",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/1c9ad0a8-29bc-4c49-a61d-b7a0bb12b9fa",
+   "tried": [
+    {
+     "release": "1c9ad0a8-29bc-4c49-a61d-b7a0bb12b9fa",
+     "how": "exact",
+     "country": "XE",
+     "date": "2006",
+     "no": "88697 00868 2, 88697 00869 2, 88697 00869 2, 88697 00869 2",
+     "images": [
+      {
+       "id": "27482622070",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 2",
+    "7 CD releases, 3 may have a disc picture"
+   ],
+   "picked": {
+    "image": "27482622070",
+    "country": "XE",
+    "date": "2006",
+    "no": "88697 00868 2, 88697 00869 2, 88697 00869 2, 88697 00869 2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "rihanna-good-girl-gone-bad-reloaded",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "log": [
+    "album by name: Good Girl Gone Bad Live",
+    "0 CD releases, 0 may have a disc picture"
+   ],
+   "note": "his exact pressing isn't known"
+  },
+  {
+   "id": "gorillaz-demon-days",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "note": "failed: HTTP 503 https://musicbrainz.org/ws/2/release-group?query=releasegroup%3A%22Demon%20Days%22%20AND%20artist%3A%22Gorillaz%22&limit=25&fmt=json"
+  },
+  {
+   "id": "nirvana-nevermind",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/237b8564-c726-4cb0-b804-348c30697325",
+   "tried": [
+    {
+     "release": "237b8564-c726-4cb0-b804-348c30697325",
+     "how": "same number",
+     "country": "AU",
+     "date": "2011-09-23",
+     "no": "2777908, 2777908, 2777908",
+     "images": [
+      {
+       "id": "32910480739",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 0",
+    "album by name: Nevermind",
+    "51 CD releases, 36 may have a disc picture"
+   ],
+   "picked": {
+    "image": "32910480739",
+    "country": "AU",
+    "date": "2011-09-23",
+    "no": "2777908, 2777908, 2777908",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 1,
+    "hole": 0.99,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "savatage-dead-winter-dead",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/ad103b22-11b7-4133-9498-20b16ffc72fb",
+   "tried": [
+    {
+     "release": "ad103b22-11b7-4133-9498-20b16ffc72fb",
+     "how": "other pressing",
+     "country": "DE",
+     "date": "2011-07-22",
+     "no": "0206907ERE",
+     "images": [
+      {
+       "id": "33287028508",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 0",
+    "album by name: Dead Winter Dead",
+    "6 CD releases, 5 may have a disc picture"
+   ],
+   "picked": {
+    "image": "33287028508",
+    "country": "DE",
+    "date": "2011-07-22",
+    "no": "0206907ERE",
+    "format": "CD",
+    "sure": 0.97,
+    "rim": 0.94,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "red-hot-chili-peppers-unlimited-love",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/5750c43a-aa20-4948-ae64-b3baa3d3eb7b",
+   "tried": [
+    {
+     "release": "5750c43a-aa20-4948-ae64-b3baa3d3eb7b",
+     "how": "same number",
+     "country": "XE",
+     "date": "2022-04-01",
+     "no": "093624880646",
+     "images": [
+      {
+       "id": "32138669503",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "3 CD releases, 2 may have a disc picture"
+   ],
+   "picked": {
+    "image": "32138669503",
+    "country": "XE",
+    "date": "2022-04-01",
+    "no": "093624880646",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "pink-floyd-the-wall",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/d6d1d745-afa6-4464-ae89-aa6f8f4e8069",
+   "tried": [
+    {
+     "release": "4bd2dbd5-a961-335a-a618-39c26b2ee791",
+     "how": "other pressing",
+     "country": "US",
+     "date": "1986",
+     "no": "C2K 36183",
+     "images": []
+    },
+    {
+     "release": "569d7a83-5904-4885-9a21-85b86f17c539",
+     "how": "other pressing",
+     "country": "XE",
+     "date": "2016",
+     "no": "88875170942, 88875170942",
+     "images": []
+    },
+    {
+     "release": "d6d1d745-afa6-4464-ae89-aa6f8f4e8069",
+     "how": "other pressing",
+     "country": "US",
+     "date": "1990",
+     "no": "C2K 36183",
+     "images": [
+      {
+       "id": "34513606567",
+       "comment": "CD1",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "56 CD releases, 34 may have a disc picture"
+   ],
+   "picked": {
+    "image": "34513606567",
+    "country": "US",
+    "date": "1990",
+    "no": "C2K 36183",
+    "format": "CD + CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "black-sabbath-paranoid",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "note": "failed: HTTP 503 https://musicbrainz.org/ws/2/release-group?query=releasegroup%3A%22Paranoid%22%20AND%20artist%3A%22Black%20Sabbath%22&limit=25&fmt=json"
+  },
+  {
+   "id": "nirvana-mtv-unplugged-in-new-york",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/0b7bf5f8-d317-4b2e-b551-44f6159ec639",
+   "tried": [
+    {
+     "release": "0b7bf5f8-d317-4b2e-b551-44f6159ec639",
+     "how": "same number",
+     "country": "XE",
+     "date": "2010",
+     "no": "424 727-2, GED 24727",
+     "images": [
+      {
+       "id": "35171996371",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 8",
+    "25 CD releases, 19 may have a disc picture"
+   ],
+   "picked": {
+    "image": "35171996371",
+    "country": "XE",
+    "date": "2010",
+    "no": "424 727-2, GED 24727",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 0.98,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "coldplay-parachutes",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/435fc965-9121-461e-b8da-d9b505c9dc9b",
+   "tried": [
+    {
+     "release": "435fc965-9121-461e-b8da-d9b505c9dc9b",
+     "how": "same number",
+     "country": "GB",
+     "date": "2000-07-10",
+     "no": "527 7832, 7243 5 27783 2 4",
+     "images": [
+      {
+       "id": "16752497427",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 10",
+    "25 CD releases, 13 may have a disc picture"
+   ],
+   "picked": {
+    "image": "16752497427",
+    "country": "GB",
+    "date": "2000-07-10",
+    "no": "527 7832, 7243 5 27783 2 4",
+    "format": "CD",
+    "sure": 1,
+    "rim": 0.99,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "nirvana-in-utero",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/dbd34475-e53f-42e1-9a88-54183d065f57",
+   "tried": [
+    {
+     "release": "dbd34475-e53f-42e1-9a88-54183d065f57",
+     "how": "same number",
+     "country": "AU",
+     "date": "1993",
+     "no": "GEFD-24536",
+     "images": [
+      {
+       "id": "29805417688",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 2",
+    "36 CD releases, 16 may have a disc picture"
+   ],
+   "picked": {
+    "image": "29805417688",
+    "country": "AU",
+    "date": "1993",
+    "no": "GEFD-24536",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.116,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "metallica-master-of-puppets",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/e66f7051-4aac-4894-818d-a24e303e0e35",
+   "tried": [
+    {
+     "release": "e66f7051-4aac-4894-818d-a24e303e0e35",
+     "how": "same number",
+     "country": "XE",
+     "date": "1989",
+     "no": "838 141-2, 838 141-2",
+     "images": [
+      {
+       "id": "23455114387",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 12",
+    "51 CD releases, 23 may have a disc picture"
+   ],
+   "picked": {
+    "image": "23455114387",
+    "country": "XE",
+    "date": "1989",
+    "no": "838 141-2, 838 141-2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.136,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "daft-punk-random-access-memories",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/f6758afb-ecff-410e-8979-b131cfa3c6d3",
+   "tried": [
+    {
+     "release": "a8308466-dd18-4912-9192-ccd0eb1878e0",
+     "how": "same number",
+     "country": "US",
+     "date": "2013-05-21",
+     "no": "88883716862",
+     "images": []
+    },
+    {
+     "release": "f6758afb-ecff-410e-8979-b131cfa3c6d3",
+     "how": "same number",
+     "country": "DE",
+     "date": "2013-05-17",
+     "no": "88883716862",
+     "images": [
+      {
+       "id": "5748589037",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 5",
+    "9 CD releases, 6 may have a disc picture"
+   ],
+   "picked": {
+    "image": "5748589037",
+    "country": "DE",
+    "date": "2013-05-17",
+    "no": "88883716862",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.14,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "radiohead-kid-a",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/18e2b05b-937a-3c25-ac78-07267e6411a0",
+   "tried": [
+    {
+     "release": "18e2b05b-937a-3c25-ac78-07267e6411a0",
+     "how": "other pressing",
+     "country": "US",
+     "date": "2000-10-03",
+     "no": "CDP 7243 5 27753 2 3",
+     "images": [
+      {
+       "id": "38657160880",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 0",
+    "album by name: Kid A",
+    "21 CD releases, 7 may have a disc picture"
+   ],
+   "picked": {
+    "image": "38657160880",
+    "country": "US",
+    "date": "2000-10-03",
+    "no": "CDP 7243 5 27753 2 3",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "radiohead-in-rainbows",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/e9b0f69e-ee3d-36ed-8c12-f8ee65f87e45",
+   "tried": [
+    {
+     "release": "e9b0f69e-ee3d-36ed-8c12-f8ee65f87e45",
+     "how": "other pressing",
+     "country": "XE",
+     "date": "2007-12-31",
+     "no": "XLCD 324, XLCD324",
+     "images": [
+      {
+       "id": "2090969164",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "album by name: In Rainbows",
+    "9 CD releases, 8 may have a disc picture"
+   ],
+   "note": "his copy is an unofficial one; an official disc is used",
+   "picked": {
+    "image": "2090969164",
+    "country": "XE",
+    "date": "2007-12-31",
+    "no": "XLCD 324, XLCD324",
+    "format": "CD",
+    "sure": 0.9,
+    "rim": 1,
+    "hole": 0.79,
+    "holeAt": 0.128,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "shania-twain-come-on-over",
+   "match": "other pressing",
+   "release": "https://musicbrainz.org/release/e50864fd-3404-44f4-8593-e7d01b6f4a1f",
+   "tried": [
+    {
+     "release": "e50864fd-3404-44f4-8593-e7d01b6f4a1f",
+     "how": "other pressing",
+     "country": "XE",
+     "date": "1998-04-06",
+     "no": "558 000-2",
+     "images": [
+      {
+       "id": "12612625832",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "album by name: Come On Over",
+    "25 CD releases, 16 may have a disc picture"
+   ],
+   "note": "his exact pressing isn't known",
+   "picked": {
+    "image": "12612625832",
+    "country": "XE",
+    "date": "1998-04-06",
+    "no": "558 000-2",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "tame-impala-currents",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/26cb60e1-95a0-4ab9-a686-5a6d63bb3c0f",
+   "tried": [
+    {
+     "release": "26cb60e1-95a0-4ab9-a686-5a6d63bb3c0f",
+     "how": "same number",
+     "country": "NL",
+     "date": "",
+     "no": "4778247, 4778247",
+     "images": [
+      {
+       "id": "28239983680",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 3",
+    "7 CD releases, 2 may have a disc picture"
+   ],
+   "picked": {
+    "image": "28239983680",
+    "country": "NL",
+    "date": "",
+    "no": "4778247, 4778247",
+    "format": "CD",
+    "sure": 0.92,
+    "rim": 1,
+    "hole": 0.82,
+    "holeAt": 0.124,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "tame-impala-the-slow-rush",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/5db93cc1-9f8b-4a82-a09a-d47a7bf5e499",
+   "tried": [
+    {
+     "release": "5db93cc1-9f8b-4a82-a09a-d47a7bf5e499",
+     "how": "exact",
+     "country": "XE",
+     "date": "2020-02-14",
+     "no": "00602577579608, 7757960, 7757960",
+     "images": [
+      {
+       "id": "32286521631",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "5 CD releases, 3 may have a disc picture"
+   ],
+   "picked": {
+    "image": "32286521631",
+    "country": "XE",
+    "date": "2020-02-14",
+    "no": "00602577579608, 7757960, 7757960",
+    "format": "CD",
+    "sure": 0.99,
+    "rim": 1,
+    "hole": 0.99,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "tame-impala-deadbeat",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/c73ed39b-6602-496a-a0b3-dff95d9eb5c6",
+   "tried": [
+    {
+     "release": "c73ed39b-6602-496a-a0b3-dff95d9eb5c6",
+     "how": "exact",
+     "country": "XE",
+     "date": "2025-10-17",
+     "no": "19802980042",
+     "images": [
+      {
+       "id": "43321298906",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "2 CD releases, 1 may have a disc picture"
+   ],
+   "picked": {
+    "image": "43321298906",
+    "country": "XE",
+    "date": "2025-10-17",
+    "no": "19802980042",
+    "format": "CD",
+    "sure": 0.94,
+    "rim": 0.97,
+    "hole": 0.89,
+    "holeAt": 0.144,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "arcane-league-of-legends-season-2-soundtrack",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "log": [
+    "discogs link: 1",
+    "1 CD releases, 0 may have a disc picture"
+   ]
+  },
+  {
+   "id": "justin-hurwitz-la-la-land-soundtrack",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/3146604d-fc9c-40a9-8f39-1bd8b5b3c8d8",
+   "tried": [
+    {
+     "release": "3146604d-fc9c-40a9-8f39-1bd8b5b3c8d8",
+     "how": "exact",
+     "country": "XE",
+     "date": "2017-01",
+     "no": "00602557117776",
+     "images": [
+      {
+       "id": "23020221174",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "4 CD releases, 2 may have a disc picture"
+   ],
+   "picked": {
+    "image": "23020221174",
+    "country": "XE",
+    "date": "2017-01",
+    "no": "00602557117776",
+    "format": "CD",
+    "sure": 1,
+    "rim": 1,
+    "hole": 1,
+    "holeAt": 0.112,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "the-weeknd-the-highlights",
+   "match": "none",
+   "release": null,
+   "tried": [],
+   "log": [
+    "discogs link: none",
+    "same number: 3",
+    "4 CD releases, 0 may have a disc picture"
+   ]
+  },
+  {
+   "id": "pearl-jam-ten",
+   "match": "exact",
+   "release": "https://musicbrainz.org/release/ead8be7c-5252-4f86-9cad-b7c98aef226d",
+   "tried": [
+    {
+     "release": "ead8be7c-5252-4f86-9cad-b7c98aef226d",
+     "how": "exact",
+     "country": "XE",
+     "date": "",
+     "no": "468884 9, 4688849010, EPC 468884 9",
+     "images": [
+      {
+       "id": "31844906506",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: 1",
+    "22 CD releases, 13 may have a disc picture"
+   ],
+   "picked": {
+    "image": "31844906506",
+    "country": "XE",
+    "date": "",
+    "no": "468884 9, 4688849010, EPC 468884 9",
+    "format": "CD",
+    "sure": 0.84,
+    "rim": 1,
+    "hole": 0.64,
+    "holeAt": 0.124,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  },
+  {
+   "id": "muse-black-holes-revelations",
+   "match": "same number",
+   "release": "https://musicbrainz.org/release/fe0bf96c-a56d-45e8-9c0f-6785022ef998",
+   "tried": [
+    {
+     "release": "fe0bf96c-a56d-45e8-9c0f-6785022ef998",
+     "how": "same number",
+     "country": "XE",
+     "date": "2006-06-30",
+     "no": "25646 3509-5, HEL3002CD",
+     "images": [
+      {
+       "id": "25004880440",
+       "why": "used"
+      }
+     ]
+    }
+   ],
+   "log": [
+    "discogs link: none",
+    "same number: 4",
+    "15 CD releases, 9 may have a disc picture"
+   ],
+   "picked": {
+    "image": "25004880440",
+    "country": "XE",
+    "date": "2006-06-30",
+    "no": "25646 3509-5, HEL3002CD",
+    "format": "CD",
+    "sure": 0.98,
+    "rim": 1,
+    "hole": 0.96,
+    "holeAt": 0.108,
+    "discsInPicture": 1,
+    "cors": "*"
+   }
+  }
+ ]
+}
