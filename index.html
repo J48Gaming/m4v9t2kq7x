@@ -727,7 +727,6 @@ setInterval(flush, 60000);
 
 let toastTick = null, toastAgain = null;
 function showToast(msg, withUndo, sub, again) {   // withUndo: 30 seconds to take it back (albums and songs); again: a "Log again" action for the duplicate guard
-  carryHide();
   $("toastMsg").textContent = msg;
   if (sub) { const sm = document.createElement("small"); sm.textContent = sub; $("toastMsg").appendChild(sm); }
   $("undo").hidden = !withUndo; toastAgain = again || null; $("toast").classList.toggle("dup", !!again);
@@ -735,6 +734,7 @@ function showToast(msg, withUndo, sub, again) {   // withUndo: 30 seconds to tak
   $("toast").classList.add("show");
   clearTimeout(toastTimer); clearInterval(toastTick);
   const tick = () => { const left = Math.max(0, end - Date.now()); bar.style.transform = "scaleX(" + left / ms + ")"; if (withUndo) $("undo").textContent = "Undo · " + Math.ceil(left / 1000); };
+  carryHide();
   tick(); toastTick = setInterval(tick, 250);
   toastTimer = setTimeout(() => { clearInterval(toastTick); $("toast").classList.remove("show"); lastPlayId = null; }, ms);
 }
