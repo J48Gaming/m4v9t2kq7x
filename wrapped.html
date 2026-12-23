@@ -132,6 +132,36 @@
   /* fun units */
   .shuf { margin-top: 14px; background: none; color: var(--lime); border: 1px solid rgba(155,201,92,.45); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }
   .units .fact { transition: opacity .25s, transform .25s; } .units.swap .fact { opacity: 0; transform: translateY(8px); }
+  /* ==== THE RACE + YOUR BIGGEST DAY (wrapA) ==== */
+  .rc { --rh: clamp(34px, calc((100svh - 292px) / 8), 58px); --cs: calc(var(--rh) - 7px); position: relative; width: 100%; margin: 6px 0 20px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+  .rc-bg { position: absolute; inset: -22% -30%; pointer-events: none; } .rc-bg i { position: absolute; inset: 0; opacity: 0; background: radial-gradient(closest-side, var(--c, #175236), transparent); will-change: opacity; }
+  .rc-rows { position: relative; height: calc(var(--rh) * 8); }
+  .rc-row { position: absolute; left: 0; right: 0; top: 0; height: var(--cs); will-change: transform, opacity; }
+  .rc-row .cov { background-color: var(--c, #16222c); position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); border-radius: 9px 0 0 9px; box-shadow: none; z-index: 2; }
+  .rc-trk { position: absolute; left: var(--cs); right: 58px; top: 0; bottom: 0; overflow: hidden; border-radius: 0 9px 9px 0; }
+  .rc-trk > i { position: absolute; inset: 0; border-radius: 0 9px 9px 0; overflow: hidden; background: linear-gradient(90deg, var(--c, #175236), var(--c2, #4f7794)); will-change: transform; }
+  .rc-trk > i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset -1px 0 0 rgba(255,255,255,.18); }
+  .rc-sh { position: absolute; left: calc(var(--cs) * -.2); top: 0; bottom: 0; width: 70px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.08) 25%, rgba(255,255,255,.42) 55%, rgba(255,255,255,.08) 80%, transparent); will-change: transform, opacity; }
+  .rc-row { transform-origin: 0 50%; } .rc-gl { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); border-radius: 9px; opacity: 0; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9), 0 0 18px 2px var(--c2, #4f7794); z-index: 3; will-change: opacity; }
+  .rc-t, .rc-h { position: absolute; top: 0; line-height: var(--cs); white-space: nowrap; z-index: 3; }
+  .rc-t { left: calc(var(--cs) + 10px); max-width: calc(76% - var(--cs)); overflow: hidden; text-overflow: ellipsis; font-weight: 700; font-size: clamp(12.5px, 3.7vw, 15px); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .rc-h { left: calc(var(--cs) + 8px); font-weight: 800; font-size: clamp(13px, 3.8vw, 15.5px); font-variant-numeric: tabular-nums; will-change: transform; }
+  .rc-ft { display: flex; align-items: flex-end; justify-content: space-between; height: 84px; }
+  .rc-d { margin-left: auto; text-align: right; line-height: 1.12; } .rc-d b { display: block; font-size: clamp(46px, 14.5vw, 66px); font-weight: 900; letter-spacing: -2.5px; font-variant-numeric: tabular-nums; white-space: nowrap; } .rc-d span { display: block; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: 1px; margin-top: -2px; }
+  .rd-re { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(155,201,92,.4); display: grid; place-items: center; color: var(--lime); opacity: 0; transition: opacity .5s; } .rd-re svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .done .rd-re { opacity: 1; } #shot .rd-re { display: none; }
+  .tag:empty { display: none; }
+  .bd { position: relative; width: min(calc(100% + 28px), calc(100svh - 250px), 480px); min-width: 270px; aspect-ratio: 1/1; left: 50%; transform: translateX(-50%); margin: 10px 0 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+  .bd > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .bd line { stroke: var(--c, #9bc95c); stroke-width: 1.05; stroke-linecap: round; opacity: 0; transition: opacity .35s; } .bd line.z { stroke: #fff; opacity: .13; } .bd line.y { opacity: 1; } .bd text { fill: var(--muted); font-size: 3.3px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .bd-tr { position: absolute; inset: 6%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 78%, rgba(50,235,35,.03) 80%, rgba(155,201,92,.2) 100%); -webkit-mask: radial-gradient(closest-side, transparent 42%, #000 43%); mask: radial-gradient(closest-side, transparent 42%, #000 43%); will-change: transform, opacity; }
+  .bd-hd { position: absolute; left: 50%; top: 5%; width: 2.5px; height: 45%; margin-left: -1.25px; transform-origin: 50% 100%; will-change: transform, opacity; } .bd-hd::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 58%; border-radius: 2px; background: linear-gradient(#32eb23, rgba(155,201,92,.25)); box-shadow: 0 0 10px rgba(50,235,35,.6); }
+  .bd-c { position: absolute; opacity: 0; will-change: transform, opacity; } .bd-c .cov { width: 100%; height: 100%; border-radius: 16%; position: relative; background-color: var(--c, #16222c); box-shadow: 0 0 0 .5px rgba(0,0,0,.7), inset 0 0 0 .75px rgba(255,255,255,.22); will-change: transform; }
+  .bd-s { position: absolute; inset: -4%; border-radius: 22%; background: radial-gradient(closest-side, rgba(0,0,0,.95) 55%, transparent); will-change: transform, opacity; } .bd-c.s .bd-s { border-radius: 50%; }
+  .bd-c.s .cov::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 25deg, transparent 0 6%, rgba(255,255,255,.4) 12%, transparent 19% 56%, rgba(255,255,255,.28) 63%, transparent 70%); } .bd-c.s .cov { border-radius: 50%; } .bd-c.s .cov::after { content: ""; position: absolute; left: 39%; top: 39%; width: 22%; height: 22%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+  .bd-m { position: absolute; inset: 32%; display: flex; flex-direction: column; align-items: center; justify-content: center; } .bd-m b { font-size: clamp(25px, 8vw, 38px); font-weight: 900; letter-spacing: -1.2px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; } .bd-m span { color: var(--lime); font-weight: 700; font-size: 14.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .bd-w { transition: opacity .45s, transform .6s cubic-bezier(.2,.9,.3,1.15); } .bd-w.hid { opacity: 0; transform: translateY(10px); } .bd-ft { display: flex; justify-content: center; height: 38px; }
+  @media (prefers-reduced-motion: reduce) { .rc, .bd { cursor: default; } .rd-re { display: none; } .bd line, .bd-w { transition: none; } }
+  /* ==== end wrapA ==== */
   /* save */
   #snd { position: fixed; top: 10px; left: 10px; z-index: 50; border: 1px solid rgba(155,201,92,.4); background: rgba(0,0,0,.6); color: var(--lime); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; display: none; }
   #snd.show { display: block; } #snd.pulse { animation: pulse 1.6s ease-in-out infinite; }
@@ -395,6 +425,7 @@ function build() {
   // 5. top albums countdown
   H.push(scene(320, R(.03, '<div class="kicker">Top 5 albums</div><div class="say">Your heavy rotation</div>') + '<ul class="rank">' +
     S.topAlbums.map((x, i) => [x, i]).map(([x, i]) => R(.18 + (4 - i) * .13, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + hrs(x[2]) + "<span>" + x[1] + " full listens · " + x[3] + " songs</span></span></li>")).join("") + "</ul>"));
+  H.push(raceScene());   // 5b. the race (wrapA)
   // 6. top songs: spinning discs
   const t1 = S.topSongs[0];
   H.push(scene(300, R(.03, '<div class="kicker">Top 5 songs</div><div class="say">On repeat</div>') +
@@ -426,6 +457,7 @@ function build() {
   const mc = S.monthChart, mh = mc.findIndex((d) => d[0] === Math.max(...mc.map((x) => x[0]))), wm = S.winMonths || [...Array(12).keys()], mmin = Math.min(...mc.filter((x, i) => wm.includes(i)).map((x) => x[0])), mlo = mc.findIndex((d, i) => wm.includes(i) && d[0] === mmin);
   H.push(scene(200, R(.03, '<div class="kicker">Months</div><div class="say">' + ML[mh] + " was your biggest month</div>") +
     R(.15, chart("m", mc, ML.map((m) => m[0]), 1, (i) => ML[i])) + R(.5, '<div class="sub">Quietest: ' + ML[mlo] + " (" + hrs(mc[mlo][0]) + ")</div>"), true));
+  H.push(dayScene());   // 14b. your biggest day, replayed (wrapA)
   // 15. seasons
   H.push(scene(260, R(.03, '<div class="kicker">Season split</div><div class="say">Your soundtrack, season by season</div>') + '<div class="seasons">' +
     S.seasons.map((s, i) => R(.15 + i * .12, '<div class="season"><b>' + s[0] + "</b>" + cv(s[1]) + "<b>" + esc(al(s[1])[1]) + "</b><span>" + esc(s[3]) + " · " + hrs(s[2]) + " that season</span></div>")).join("") + "</div>"));
@@ -469,7 +501,7 @@ function build() {
   // 20. little things
   const f = [
     ["<b>" + S.streak[0] + " days</b><span>longest streak · " + S.streak[1] + " → " + S.streak[2] + "</span>"],
-    ["<b>" + hrs(S.bestDay[1]) + "</b><span>biggest day · " + esc(S.bestDay[0]) + "</span>"],
+    S.rd && S.rd.day ? ["<b>" + fmt(Math.round(S.minutes / S.daysListened)) + " min</b><span>on an average listening day</span>"] : ["<b>" + hrs(S.bestDay[1]) + "</b><span>biggest day · " + esc(S.bestDay[0]) + "</span>"],   // the biggest day has its own scene (wrapA)
     ["<b>" + hrs(S.bestWeek[1]) + "</b><span>biggest week · from " + S.bestWeek[0] + "</span>"],
     ["<b>" + S.longestBreak[0] + " days</b><span>longest break · " + S.longestBreak[1] + " → " + S.longestBreak[2] + "</span>"],
     [cv(S.onRepeat[0], "sm") + "<div><b class=w>" + esc(song(S.onRepeat[0], S.onRepeat[1])) + "</b><span>played " + S.onRepeat[2] + "× on " + S.onRepeat[3] + "</span></div>", 1],
@@ -547,10 +579,154 @@ function build() {
     '</div></div></section><div class="end" id="endbar"></div>');
   document.getElementById("app").innerHTML = H.join("");
   setupCharts(); setupTips(); onScroll(); findPreview();
+  setupRd();   // wrapA
   const sh = document.getElementById("shuf"), uw = document.querySelector(".units");
   if (sh) sh.onclick = () => { uw.classList.add("swap"); setTimeout(() => { uw.querySelectorAll(".fact").forEach((f) => { const x = UNITS[uAt++ % UNITS.length]; f.innerHTML = "<div><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }); uw.classList.remove("swap"); }, 250); };
 }
 
+// ==== THE RACE + YOUR BIGGEST DAY (wrapA): two scenes that play by themselves while they are on screen ====
+const RD_ICON = '<div class="rd-re"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4.6h-4.6"/></svg></div>', RD_ROWS = 8, RD_FPS = 20;   // RD_FPS: how finely the race is worked out ahead; it is drawn at the screen's own rate
+const rdClamp = (v, a, b) => Math.max(a, Math.min(b, v)), rdStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rdSmooth(a, sg) {   // gaussian blur over time, so nothing jumps
+  const r = Math.ceil(sg * 3), k = []; let w = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sg * sg)); k.push(v); w += v; }
+  return a.map((_, i) => { let s = 0; for (let j = -r; j <= r; j++) s += a[rdClamp(i + j, 0, a.length - 1)] * k[j + r]; return s / w; });
+}
+function rdData(plays, win) {   // everything both scenes need, from the same plays (and the same seconds heard) as the rest of the Wrapped
+  try { const P = plays.filter((p) => S.cd[p.cd] && p.secs > 0).sort((a, b) => a.t - b.t); return { race: rdRace(P, win), day: rdDay(P) }; } catch (e) { console.error(e); return {}; }
+}
+function rdRace(P, win) {
+  const dn = (t) => Math.floor((t + TZ) / DAYMS), ids = [...new Set(P.map((p) => p.cd))]; if (ids.length < 3) return null;
+  const d0 = dn(P[0].t), d1 = INFO.final ? win.endDn : Math.min(win.endDn, dn(P[P.length - 1].t)); if (d1 - d0 < 2) return null;
+  const t0 = d0 * DAYMS - TZ, span = (d1 + 1) * DAYMS - TZ - t0, dur = Math.round(16 + 14 * Math.min(1, (d1 - d0) / 90)), N = dur * RD_FPS, M = N + 56;   // 30 s for a long year, a little shorter for a few weeks; the last steps make the final move and hold the result
+  const raw = ids.map(() => new Float64Array(M + 1)), at = new Map(ids.map((id, i) => [id, i]));
+  P.forEach((p) => { const a = raw[at.get(p.cd)], s = (p.t - t0) / span * N, e = (Math.min(p.t + p.secs * 1000, t0 + span) - t0) / span * N; for (let k = Math.max(0, Math.floor(s)); k <= M; k++) a[k] += p.secs * (k >= N ? 1 : rdClamp((k - s) / Math.max(1e-6, e - s), 0, 1)); });
+  const val = raw.map((a) => rdSmooth(Array.from(a), 5)), OUT = RD_ROWS + .6, rest = ids.map(() => OUT), mv = ids.map(() => []), ev = ids.map(() => []), led = new Set(), MOVE = 10, REST = 4, AHEAD = 6; let ord = ids.map((_, i) => i), free = 6, first = -1;
+  for (let k = 0; k <= N; k++) {   // the board stands still, then every change so far happens in one short move, then it stands still again
+    const fin = k === N; if (k < free && !fin) continue; const nx = ord.slice(), z = Math.min(N, k + AHEAD);   // looks a moment ahead, so a row passes just as its bar does
+    if (fin) nx.sort((a, b) => raw[b][M] - raw[a][M] || a - b);
+    else { const gap = Math.max(...ids.map((_, i) => val[i][z])) * .004; for (let j = 1; j < nx.length; j++) for (let q = j; q > 0 && val[nx[q]][z] > val[nx[q - 1]][z] + gap; q--) [nx[q], nx[q - 1]] = [nx[q - 1], nx[q]]; }   // a hair's breadth is not an overtake yet
+    const to = ids.map(() => OUT); nx.forEach((i, r) => { if (r < RD_ROWS && (fin || val[i][z] > 180)) to[i] = r; });
+    const ch = ids.map((_, i) => i).filter((i) => to[i] !== rest[i]); ord = nx; if (!ch.length) continue;
+    const at = fin ? Math.max(k, free - REST) : k;
+    ch.forEach((i) => { mv[i].push([at + Math.min(to[i], rest[i], 7) * .4, rest[i], to[i]]); if (rest[i] === OUT && k > 30) ev[i].push([at + 5, 0]); rest[i] = to[i]; });
+    const l = nx[0]; led.add(l); if (l !== first) { if (first >= 0 && k > RD_FPS * 1.5 && !fin) ev[l].push([at + 7, 1]); first = l; } free = at + MOVE + 3 + REST;
+  }
+  const keep = ids.map((_, i) => i).filter((i) => mv[i].length);
+  const top = Array.from({ length: M + 1 }, (_, k) => Math.max(...keep.map((i) => val[i][k])));
+  return { t0, span, N, M, MOVE, dur: M / RD_FPS, top, rows: keep.map((i) => ({ id: ids[i], v: val[i], mv: mv[i], fin: rest[i], ev: ev[i], led: led.has(i) })) };
+}
+function rdDay(P) {   // same rule as the rest of the Wrapped: a play belongs to the day it started, and counts the time heard
+  const by = new Map(); P.forEach((p) => { const d = Math.floor((p.t + TZ) / DAYMS); by.set(d, (by.get(d) || 0) + p.secs); }); if (!by.size) return null;
+  const [dn, total] = [...by].sort((a, b) => b[1] - a[1])[0], m0 = dn * DAYMS - TZ, D = P.filter((p) => p.t >= m0 && p.t < m0 + DAYMS).map((p) => ({ cd: p.cd, song: p.track >= 0, a: (p.t - m0) / 60e3, secs: p.secs }));
+  D.forEach((p) => (p.b = Math.min(1440, p.a + p.secs / 60)));
+  // chips: one cover per play; a song from a CD that is already lying there (within 45 min) taps that cover instead of adding a copy
+  const chips = [], bins = Array.from({ length: 144 }, () => new Map());
+  D.forEach((p) => { const c = p.song && chips.filter((x) => x.cd === p.cd && p.a - x.last <= 45).pop(); if (c) { c.hits.push(p.a); c.last = Math.max(c.last, p.b); } else chips.push({ cd: p.cd, song: p.song, a: p.a, last: p.b, hits: [] }); });
+  D.forEach((p) => { for (let k = Math.floor(p.a / 10); k < 144 && k * 10 < p.b; k++) { const m = Math.min(p.b, k * 10 + 10) - Math.max(p.a, k * 10); if (m > 0) bins[k].set(p.cd, (bins[k].get(p.cd) || 0) + m); } });
+  const nA = chips.filter((c) => !c.song).length, sz = Math.min(15, Math.sqrt(2050 / (nA + (chips.length - nA) * .32))), R0 = 19, R1 = 39.5;
+  chips.forEach((c) => { c.z = c.song ? Math.min(8.6, sz * .57) : sz; c.g = c.a / 1440 * 2 * Math.PI; c.rt = c.song ? R0 + c.z * .5 + 4 : R1 - c.z / 2; c.x = Math.sin(c.g) * c.rt; c.y = -Math.cos(c.g) * c.rt; });
+  for (let it = 0; it < 500; it++) {   // let neighbours push each other aside until they lie side by side, still close to their own hour
+    const pull = it < 380 ? .05 : .012;
+    chips.forEach((c) => { c.x += (Math.sin(c.g) * c.rt - c.x) * pull; c.y += (-Math.cos(c.g) * c.rt - c.y) * pull; });
+    for (let i = 0; i < chips.length; i++) for (let j = i + 1; j < chips.length; j++) { const p = chips[i], q = chips[j]; let dx = q.x - p.x, dy = q.y - p.y; const d = Math.hypot(dx, dy) || .01, need = (p.z + q.z) * .53; if (d < need) { if (d < .02) { dx = Math.cos(i); dy = Math.sin(i); } const m = (need - d) / d * .3, w = q.z / (p.z + q.z); p.x -= dx * m * w; p.y -= dy * m * w; q.x += dx * m * (1 - w); q.y += dy * m * (1 - w); } }
+    chips.forEach((c) => { const r = Math.hypot(c.x, c.y) || .01, t = rdClamp(r, R0 + c.z * .5, R1 - c.z * .5); c.x *= t / r; c.y *= t / r; });
+  }
+  // the hand hurries through silent hours and slows down where a lot happened
+  const w = rdSmooth(Array.from({ length: 288 }, (_, k) => { const x = k * 5; return .16 + (D.some((p) => p.a < x + 5 && p.b > x) ? .8 : 0) + chips.filter((c) => c.a >= x && c.a < x + 5).length * 1.5; }), 3), cum = [0]; w.forEach((v) => cum.push(cum[cum.length - 1] + v));
+  const run = rdClamp(9 + chips.length * .24, 10, 18), all = cum[288], uOf = (min) => { const k = Math.min(287, Math.floor(min / 5)); return (cum[k] + (cum[k + 1] - cum[k]) * (min / 5 - k)) / all * run; };
+  const minAt = (s) => { const v = rdClamp(s / run, 0, 1) * all; let a = 0, b = 288; while (b - a > 1) { const m = (a + b) >> 1; if (cum[m] <= v) a = m; else b = m; } return (a + (v - cum[a]) / w[a]) * 5; };
+  chips.forEach((c) => { c.u = uOf(c.a); c.hu = c.hits.map(uOf); });
+  chips.forEach((c, i) => { let h = 7; for (const x of c.cd + i) h = (h * 31 + x.charCodeAt(0)) >>> 0; c.tilt = (h % 100 / 50 - 1) * (c.song ? 24 : 5); c.spin = (h >> 7) % 2 ? 1 : -1; c.fall = c.song ? .26 : .34; c.land = Math.max(c.fall, c.u);
+    c.near = chips.slice(0, i).filter((o) => Math.hypot(o.x - c.x, o.y - c.y) < (o.z + c.z) * .62).slice(-4); });
+  chips.forEach((c) => (c.push = [])); chips.forEach((c) => c.near.forEach((o) => { const d = Math.hypot(o.x - c.x, o.y - c.y) || 1, k = c.z / o.z * 7; o.push.push([c.land, (o.x - c.x) / d * k, (o.y - c.y) / d * k]); }));
+  return { dn, total, D, chips, minAt, run, dur: run + 2.4, cds: new Set(D.map((p) => p.cd)).size, bins: bins.map((m) => { const e = [...m].sort((a, b) => b[1] - a[1])[0]; return e ? [e[0], Math.min(10, [...m.values()].reduce((a, b) => a + b, 0))] : null; }) };
+}
+const rdName = (t) => { const s = String(t).replace(/\s*\([^)]*\)/g, "").trim() || String(t); return s.length > 24 && s.indexOf(": ") > 3 ? s.slice(0, s.indexOf(": ")) : s; };
+function raceScene() {
+  const D = S.rd && S.rd.race; if (!D) return "";
+  return scene(230, R(.03, '<div class="kicker">The race</div>') + R(.05, '<div class="rc" role="button" tabindex="0" aria-label="The race"><div class="rc-bg">' + D.rows.map((r, i) => (r.led ? '<i data-k="' + i + '" data-c="' + r.id + '"></i>' : "")).join("") + '</div><div class="rc-rows">' +
+    D.rows.map((r) => '<div class="rc-row" data-c="' + r.id + '"><div class="rc-gl"></div>' + cv(r.id) + '<div class="rc-trk"><i><u class="rc-sh"></u></i></div><span class="rc-t">' + esc(rdName(al(r.id)[1])) + '</span><span class="rc-h"></span></div>').join("") + '</div><div class="rc-ft">' + RD_ICON + '<div class="rc-d"><b></b><span></span></div></div></div>'));
+}
+function dayScene() {
+  const D = S.rd && S.rd.day; if (!D) return "";
+  const pt = (k, r) => { const g = (k + .5) / 144 * 2 * Math.PI; return (50 + Math.sin(g) * r).toFixed(2) + '" y#="' + (50 - Math.cos(g) * r).toFixed(2); }, ln = (k, len, x) => '<line x1="' + pt(k, 41.2).replace("#", "1") + '" x2="' + pt(k, 41.2 + len).replace("#", "2") + '" ' + x + "/>", d = new Date(D.dn * DAYMS);
+  return scene(230, R(.03, '<div class="kicker">Your biggest day</div><div class="say bd-w">' + WD[(D.dn + 3) % 7] + " " + d.getUTCDate() + " " + ML[d.getUTCMonth()] + "</div>") +
+    R(.05, '<div class="bd" role="button" tabindex="0" aria-label="Your biggest day"><svg viewBox="0 0 100 100" aria-hidden="true">' + D.bins.map((b, k) => ln(k, .01, 'class="z"') + (b ? ln(k, .4 + b[1] / 10 * 2.8, 'data-t="' + k + '" data-c="' + b[0] + '"') : "")).join("") +
+      '<text x="50" y="2.2">00</text><text x="97.6" y="50">06</text><text x="50" y="97.8">12</text><text x="2.4" y="50">18</text></svg><div class="bd-tr"></div><div class="bd-hd"></div>' +
+      D.chips.map((c) => '<div class="bd-c' + (c.song ? " s" : "") + '" style="width:' + c.z.toFixed(2) + "%;height:" + c.z.toFixed(2) + "%;left:" + (50 + c.x - c.z / 2).toFixed(2) + "%;top:" + (50 + c.y - c.z / 2).toFixed(2) + '%"><u class="bd-s"></u>' + cv(c.cd).replace('<div class="cov', '<div data-c="' + c.cd + '" class="cov') + "</div>").join("") + '<div class="bd-m"><b></b><span></span></div></div>') +
+    '<div class="bd-ft">' + RD_ICON + "</div>");
+}
+const rdGlide = (x) => { const a = rdClamp(x, 0, 1), b = rdClamp((a - .5) / .5, 0, 1); return a * a * a * (a * (6 * a - 15) + 10) + .045 * Math.sin(b * Math.PI) * (1 - b * .4); };   // starts heavy, one small overshoot, settles
+const rdSet = (el, k, v) => { const c = el._rd || (el._rd = {}); if (c[k] !== v) { c[k] = v; if (k === "text") el.textContent = v; else el.style[k] = v; } };   // touch the page only when something changed
+function raceDraw(el, sec) {   // the race at one moment; the same call draws the live scene and the finished picture for Save
+  const D = S.rd.race, m = el._m && el._m.w === el.clientWidth ? el._m : (el._m = { w: el.clientWidth, rows: [...el.querySelectorAll(".rc-row")].map((r) => ({ r, bar: r.querySelector(".rc-trk > i"), sh: r.querySelector(".rc-sh"), gl: r.querySelector(".rc-gl"), cv: r.querySelector(".cov"), h: r.querySelector(".rc-h"), t: r.querySelector(".rc-t"), tw: r.querySelector(".rc-t").offsetWidth })), bg: [...el.querySelectorAll(".rc-bg i")], W: el.querySelector(".rc-trk").offsetWidth, rh: el.querySelector(".rc-rows").offsetHeight / RD_ROWS, b: el.querySelector(".rc-d b"), y: el.querySelector(".rc-d span") });
+  const u = rdClamp(sec * RD_FPS, 0, D.M), k = Math.min(D.M - 1, Math.floor(u)), f = u - k, L = (a) => a[k] + (a[k + 1] - a[k]) * f, top = Math.max(1, L(D.top)), g0 = Math.min(1, u / 16), grow = (.46 + .54 * Math.pow(Math.min(1, u / D.N), .85)) * g0 * (2 - g0), end = rdClamp((u - D.N - 18) / 18, 0, 1);
+  D.rows.forEach((d, i) => {
+    const e = m.rows[i]; let q = null; for (const x of d.mv) { if (x[0] <= u) q = x; else break; }
+    const x = q ? (u - q[0]) / D.MOVE : 0, r = q ? q[1] + (q[2] - q[1]) * rdGlide(x) : RD_ROWS + .6, up = q && q[2] < q[1], go = q && x < 1 ? Math.sin(x * Math.PI) : 0, op = rdClamp((RD_ROWS - .1 - r) / .7, 0, 1); d.now = r;
+    rdSet(e.r, "visibility", op > .01 ? "visible" : "hidden"); if (op <= .01) return;
+    const v = L(d.v), w = Math.max(5, v / top * grow * m.W), dim = 1 - (r > .5 ? .24 * end : 0);
+    // the one climbing is lifted a little and swings out; the ones giving way sink back
+    rdSet(e.r, "opacity", (op * dim * (go && !up ? 1 - .45 * go : 1)).toFixed(3)); rdSet(e.r, "zIndex", go ? (up ? "3" : "1") : "2"); rdSet(e.r, "transform", "translate3d(" + (up ? go * 7 : 0).toFixed(2) + "px," + (r * m.rh).toFixed(2) + "px,0) scale(" + (1 + (up ? .035 : -.03) * go).toFixed(4) + ")");
+    const tx = go && !up ? Math.max(0, 1 - go * 1.5).toFixed(3) : "1"; rdSet(e.t, "opacity", tx); rdSet(e.h, "opacity", tx);
+    rdSet(e.bar, "transform", "translate3d(" + (w - m.W).toFixed(2) + "px,0,0)"); rdSet(e.h, "transform", "translate3d(" + Math.max(w, e.tw + 8).toFixed(2) + "px,0,0)");
+    const hv = v / 3600; rdSet(e.h, "text", (hv >= 99.95 ? Math.round(hv) : hv.toFixed(1)) + "h");
+    let g = 0, s = -1, pop = 0; d.ev.forEach(([at, big]) => { const a = (u - at) / RD_FPS; if (a < 0 || a > 1.4) return; if (big) { g = Math.max(g, Math.min(1, a / .15) * Math.pow(1 - a / 1.4, 1.6)); s = a / .8; } else if (a < .5) pop = Math.sin(a / .5 * Math.PI) * (1 - a); });
+    if (r < .5 && end > 0) { g = Math.max(g, end); s = end < 1 ? end : -1; }
+    rdSet(e.gl, "opacity", g.toFixed(3)); rdSet(e.cv, "transform", pop ? "scale(" + (1 + .14 * pop).toFixed(3) + ")" : "none"); const lit = s >= 0 && s <= 1; rdSet(e.sh, "opacity", lit ? Math.sin(s * Math.PI).toFixed(3) : "0"); if (lit) rdSet(e.sh, "transform", "translate3d(" + (m.W - w - 60 + (s * s * (3 - 2 * s)) * (w + 20)).toFixed(1) + "px,0,0) skewX(-16deg)");
+  });
+  m.bg.forEach((b) => rdSet(b, "opacity", (rdClamp(1 - D.rows[+b.dataset.k].now * 1.5, 0, 1) * .3).toFixed(3)));
+  const day = new Date(D.t0 + TZ + Math.min(D.span - 1, u / D.N * D.span)); rdSet(m.b, "text", day.getUTCDate() + " " + ML[day.getUTCMonth()].slice(0, 3)); rdSet(m.y, "text", String(day.getUTCFullYear()));
+}
+function dayDraw(el, sec) {
+  const D = S.rd.day, m = el._m || (el._m = { hd: el.querySelector(".bd-hd"), tr: el.querySelector(".bd-tr"), c: [...el.querySelectorAll(".bd-c")], cv: [...el.querySelectorAll(".bd-c .cov")], sh: [...el.querySelectorAll(".bd-s")], t: [...el.querySelectorAll("line[data-t]")], b: el.querySelector(".bd-m b"), s: el.querySelector(".bd-m span"), w: el.closest(".inner").querySelector(".bd-w") });
+  const min = D.minAt(sec), end = sec >= D.run, rot = "rotate(" + (min / 4).toFixed(2) + "deg)", fade = rdClamp(1 - (sec - D.run) / .45, 0, 1).toFixed(3);
+  rdSet(m.hd, "transform", rot); rdSet(m.tr, "transform", rot); rdSet(m.hd, "opacity", fade); rdSet(m.tr, "opacity", (fade * rdClamp(sec / .8, 0, 1)).toFixed(3));
+  m.t.forEach((l) => l.classList.toggle("y", min >= +l.dataset.t * 10 + 5 || end));
+  D.chips.forEach((c, i) => {
+    const e = m.c[i], a = sec - c.land; if (a <= -c.fall) return rdSet(e, "opacity", "0"); rdSet(e, "opacity", rdClamp((a + c.fall) / .09, 0, 1).toFixed(3));
+    let h = 0, rock = 0, px = 0, py = 0;   // h: height above the dial, 1 to 0
+    if (a < 0) h = 1 - Math.pow(1 + a / c.fall, 2); else { const B = c.song ? .2 : .26; if (a < B) { const b = a / B; h = (c.song ? .16 : .1) * 4 * b * (1 - b); } if (a < .75) rock = Math.sin(a * 17) * Math.exp(-a * 6.5) * (c.song ? 7 : 3.2) * c.spin; }
+    c.hu.forEach((t) => { const x = (sec - t) / .42; if (x > 0 && x < 1) h = Math.max(h, .3 * Math.sin(x * Math.PI)); });
+    c.push.forEach(([t, x, y]) => { const n = sec - t; if (n > 0 && n < .5) { const v = Math.sin(n / .5 * Math.PI) * Math.exp(-n * 5) * 1.6; px += x * v; py += y * v; } });
+    rdSet(m.cv[i], "transform", "translate(" + (px + Math.sin(h * 1.5) * 34 * c.spin).toFixed(2) + "%," + (py - h * 95).toFixed(2) + "%) rotate(" + (c.tilt + rock + h * 26 * c.spin).toFixed(2) + "deg) scale(" + (1 + h * .95).toFixed(4) + ")");
+    rdSet(m.sh[i], "transform", "translate(" + px.toFixed(2) + "%," + (py + 7 + h * 34).toFixed(2) + "%) rotate(" + c.tilt.toFixed(1) + "deg) scale(" + (1 + h * .45).toFixed(3) + ")"); rdSet(m.sh[i], "opacity", (.75 - .5 * Math.min(1, h * 1.3)).toFixed(3));
+  });
+  const raw = D.D.reduce((s, p) => s + Math.min(p.secs, Math.max(0, min - p.a) * 60), 0), late = 1 - Math.pow(1 - rdClamp((sec - D.run) / .5, 0, 1), 3), tot = raw + (D.total - raw) * late, mm = Math.round(tot / 60), hm = Math.floor(min / 60) % 24, mi = Math.floor(min % 60);
+  rdSet(m.b, "text", (mm >= 60 ? Math.floor(mm / 60) + "h " : "") + (mm % 60) + "m"); rdSet(m.s, "text", sec >= D.run + .3 ? D.cds + (D.cds === 1 ? " CD" : " CDs") : String(hm).padStart(2, "0") + ":" + String(mi).padStart(2, "0"));
+  const e1 = sec - D.run, pz = e1 > 0 && e1 < .7 ? 1 + .13 * Math.sin(Math.min(1, e1 / .7) * Math.PI) * Math.exp(-e1 * 2) : 1; rdSet(m.b, "transform", "scale(" + pz.toFixed(4) + ")");
+  if (m.w) m.w.classList.toggle("hid", e1 < .55);
+}
+function rdPlayer(el, dur, draw, host) {   // runs only while at least half of it is on screen, picks up where it left off, and starts over on a tap once it has finished
+  let at = 0, raf = 0, last = 0, vis = false; const still = rdStill();
+  const tick = (t) => { raf = 0; if (!vis) return; const go = el.closest(".r").classList.contains("on"); if (last && go) at = Math.min(dur, at + Math.min(.1, (t - last) / 1000)); last = t; draw(el, at); if (at < dur) raf = requestAnimationFrame(tick); else host.classList.add("done"); };
+  const wake = () => { if (vis && !raf && at < dur && !still) { last = 0; raf = requestAnimationFrame(tick); } };
+  el.rdSeek = (s) => { vis = false; cancelAnimationFrame(raf); raf = 0; at = s; draw(el, s); host.classList.toggle("done", s >= dur); };
+  draw(el, still ? dur : 0); if (still) return; const again = () => { if (at >= dur) { at = 0; host.classList.remove("done"); wake(); } };
+  host.addEventListener("click", (e) => { if (e.target.closest(".rc, .bd, .rd-re")) again(); }); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); again(); } });
+  new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; if (vis) wake(); else { cancelAnimationFrame(raf); raf = 0; } }, { threshold: .5 }).observe(el);
+  addEventListener("resize", () => { if (!raf) draw(el, at); });
+}
+function rdTint(id) {   // a cover's own colour, deep enough for white text (null when the picture can't be read: the page's greens and blues are used)
+  return new Promise((ok) => { const u = COV[id]; if (!u) return ok(null); const im = new Image(); im.crossOrigin = "anonymous"; const to = setTimeout(() => ok(null), 12000);
+    im.onerror = () => { clearTimeout(to); ok(null); }; im.onload = () => { clearTimeout(to); try { const c = document.createElement("canvas"); c.width = c.height = 24; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, hue = Array.from({ length: 12 }, () => [0, 0, 0, 0]), sum = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { const p = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...p), mn = Math.min(...p), sat = mx ? (mx - mn) / mx : 0, w = sat * sat * mx / 255; p.forEach((v, j) => (sum[j] += v / 576)); if (mx < 45 || sat < .22) continue; const [h] = rdHsl(p), b = hue[Math.floor(h * 12) % 12]; p.forEach((v, j) => (b[j] += v * w)); b[3] += w; }
+      const b = hue.sort((x, y) => y[3] - x[3])[0]; ok(b[3] > 6 ? b.slice(0, 3).map((v) => v / b[3]) : sum); } catch (e) { ok(null); } }; im.src = u; });
+}
+function rdHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; return [(mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, d / (1 - Math.abs(2 * l - 1)), l]; }
+function rdLum(h, s, l) { const f = (n) => { const k = (n + h * 12) % 12, v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); }
+async function rdPaint() {
+  const FB = [[.31, .5], [.38, .55], [.44, .5], [.5, .45], [.55, .42], [.62, .38]], els = [...document.querySelectorAll(".rc [data-c], .bd [data-c]")], ids = [...new Set(els.map((e) => e.dataset.c))];
+  const put = (id, h, s) => { let l = .5; while (l > .2 && rdLum(h, s, l) > .17) l -= .01; const c = (k) => "hsl(" + Math.round(h * 360) + " " + Math.round(s * 100) + "% " + Math.round(k * 100) + "%)"; els.forEach((e) => { if (e.dataset.c !== id) return; const line = e.tagName === "line"; e.style.setProperty("--c", c(line ? Math.max(.6, l) : l * .62)); if (!line) e.style.setProperty("--c2", c(l)); }); };
+  ids.forEach((id) => { let n = 7; for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) >>> 0; put(id, ...FB[n % FB.length]); });
+  ids.forEach(async (id) => { const c = await rdTint(id); if (c) { const [h, s] = rdHsl(c); put(id, h, Math.min(.78, s)); } });
+}
+function setupRd() {
+  const rc = document.querySelector(".rc"), bd = document.querySelector(".bd"); if (rc || bd) rdPaint();
+  if (rc) rdPlayer(rc, S.rd.race.dur, raceDraw, rc); if (bd) rdPlayer(bd, S.rd.day.dur, dayDraw, bd.closest(".inner"));
+}
+function rdFinal(root) { const rc = root.querySelector(".rc"), bd = root.querySelector(".bd"); if (rc) raceDraw(rc, S.rd.race.dur); if (bd) dayDraw(bd, S.rd.day.dur); }   // saved slides show the result
+// ==== end wrapA ====
 function linerNotes(a, g, hl, T) {   // a liner-notes style summary built from the year's numbers
   const [art, alb] = al(a[0]), hrs = Math.round(S.minutes / 60), sg = S.topSongs[0], gen = (g[0] && g[0][0]) || "music";
   const tod = hl < 5 ? "long after midnight" : hl < 12 ? "in the morning" : hl < 17 ? "in the afternoon" : hl < 21 ? "in the evening" : "late at night";
@@ -706,7 +882,7 @@ async function snap(sc, jpg) {
   c.querySelectorAll(".bars").forEach((b) => b.classList.add("on"));
   c.querySelectorAll(".tip,.mtip,.shuf,.np").forEach((e) => e.remove());
   c.querySelectorAll("[data-zoom],[data-grow]").forEach((e) => { e.style.transform = "none"; e.style.opacity = 1; });
-  host.innerHTML = ""; host.appendChild(c); host.insertAdjacentHTML("beforeend", '<div class="wm"><b>' + Y + '</b> Wrapped · on CD</div>');
+  host.innerHTML = ""; host.appendChild(c); rdFinal(c); host.insertAdjacentHTML("beforeend", '<div class="wm"><b>' + Y + '</b> Wrapped · on CD</div>');
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const o = { pixelRatio: 2, backgroundColor: "#070b10", width: 450, height: Math.max(800, host.scrollHeight) };
   if (!snap.warm) { snap.warm = 1; try { await htmlToImage.toPng(host, o); } catch (e) {} }
@@ -883,6 +1059,7 @@ async function boot() {
   INFO.n = plays.length; INFO.miss = miss.length;
   S = computeS(plays, CDSL, win);
   if (!S) return say("<h2>Nothing logged in " + Y + " yet</h2><p>Log a CD and come back. This page fills itself in.</p>");
+  S.rd = rdData(plays, win);   // wrapA
   S.newCds = await loadArrivals(win);
   { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
   try { build(); endBar(); }
