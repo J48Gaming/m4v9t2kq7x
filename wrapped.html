@@ -659,7 +659,7 @@ function dayScene() {
 const rdGlide = (x) => { const a = rdClamp(x, 0, 1), b = rdClamp((a - .5) / .5, 0, 1); return a * a * a * (a * (6 * a - 15) + 10) + .045 * Math.sin(b * Math.PI) * (1 - b * .4); };   // starts heavy, one small overshoot, settles
 const rdSet = (el, k, v) => { const c = el._rd || (el._rd = {}); if (c[k] !== v) { c[k] = v; if (k === "text") el.textContent = v; else el.style[k] = v; } };   // touch the page only when something changed
 function raceDraw(el, sec) {   // the race at one moment; the same call draws the live scene and the finished picture for Save
-  const D = S.rd.race, m = el._m && el._m.w === el.clientWidth ? el._m : (el._m = { w: el.clientWidth, rows: [...el.querySelectorAll(".rc-row")].map((r) => ({ r, bar: r.querySelector(".rc-trk > i"), sh: r.querySelector(".rc-sh"), gl: r.querySelector(".rc-gl"), cv: r.querySelector(".cov"), h: r.querySelector(".rc-h"), t: r.querySelector(".rc-t"), tw: r.querySelector(".rc-t").offsetWidth })), bg: [...el.querySelectorAll(".rc-bg i")], W: el.querySelector(".rc-trk").offsetWidth, rh: el.querySelector(".rc-rows").offsetHeight / RD_ROWS, b: el.querySelector(".rc-d b"), y: el.querySelector(".rc-d span") });
+  const D = S.rd.race, m = el._m || (el._m = { rows: [...el.querySelectorAll(".rc-row")].map((r) => ({ r, bar: r.querySelector(".rc-trk > i"), sh: r.querySelector(".rc-sh"), gl: r.querySelector(".rc-gl"), cv: r.querySelector(".cov"), h: r.querySelector(".rc-h"), t: r.querySelector(".rc-t"), tw: r.querySelector(".rc-t").offsetWidth })), bg: [...el.querySelectorAll(".rc-bg i")], W: el.querySelector(".rc-trk").offsetWidth, rh: el.querySelector(".rc-rows").offsetHeight / RD_ROWS, b: el.querySelector(".rc-d b"), y: el.querySelector(".rc-d span") });
   const u = rdClamp(sec * RD_FPS, 0, D.M), k = Math.min(D.M - 1, Math.floor(u)), f = u - k, L = (a) => a[k] + (a[k + 1] - a[k]) * f, top = Math.max(1, L(D.top)), g0 = Math.min(1, u / 16), grow = (.46 + .54 * Math.pow(Math.min(1, u / D.N), .85)) * g0 * (2 - g0), end = rdClamp((u - D.N - 18) / 18, 0, 1);
   D.rows.forEach((d, i) => {
     const e = m.rows[i]; let q = null; for (const x of d.mv) { if (x[0] <= u) q = x; else break; }
@@ -705,7 +705,7 @@ function rdPlayer(el, dur, draw, host) {   // runs only while at least half of i
   draw(el, still ? dur : 0); if (still) return; const again = () => { if (at >= dur) { at = 0; host.classList.remove("done"); wake(); } };
   host.addEventListener("click", (e) => { if (e.target.closest(".rc, .bd, .rd-re")) again(); }); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); again(); } });
   new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; if (vis) wake(); else { cancelAnimationFrame(raf); raf = 0; } }, { threshold: .5 }).observe(el);
-  addEventListener("resize", () => { if (!raf) draw(el, at); });
+  addEventListener("resize", () => { el._m = null; if (!raf) draw(el, at); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { el._m = null; if (!raf) draw(el, at); });
 }
 function rdTint(id) {   // a cover's own colour, deep enough for white text (null when the picture can't be read: the page's greens and blues are used)
   return new Promise((ok) => { const u = COV[id]; if (!u) return ok(null); const im = new Image(); im.crossOrigin = "anonymous"; const to = setTimeout(() => ok(null), 12000);
