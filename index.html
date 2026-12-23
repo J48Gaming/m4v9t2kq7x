@@ -206,6 +206,43 @@
   @keyframes puff { 0% { opacity: 0; transform: scale(.3); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.9); } }
   @media (prefers-reduced-motion: reduce) { .webs .sp, .tile.wiping, .wiping .webs * { animation: none !important; } }
   .tile::after { z-index: 3; }
+  /* ===== shelf life: worn covers, spiders that move house, shrink wrap, the shelf at night (start) ===== */
+  #grid { position: relative; isolation: isolate; --sl-drop: cubic-bezier(.3,1.35,.5,1); }
+  @supports (transition-timing-function: linear(0, 1)) { #grid { --sl-drop: linear(0, 0.0604, 0.213, 0.414, 0.629, 0.829, 0.995, 1.12, 1.19, 1.23, 1.22, 1.2, 1.16, 1.11, 1.06, 1.02, 0.984, 0.962, 0.95, 0.947, 0.951, 0.96, 0.971, 0.982, 0.992, 1, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 0.999, 0.998, 0.997, 0.997, 0.997, 1); } }
+  .flies { position: absolute; z-index: 9; pointer-events: none; }
+  /* cut threads snap back towards where they hang, then drift down */
+  .wiping .webs g.w { transform-box: fill-box; transform-origin: 50% 0; animation: slTear 1.15s linear both; animation-delay: calc(var(--k) * 70ms + 140ms); } .wiping .webs g.w path { animation: none; stroke-dasharray: none; }
+  @keyframes slTear { 0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 14% { transform: scale(.9,.84); opacity: 1; animation-timing-function: cubic-bezier(.4,0,.7,.6); } 42% { transform: translate(5px,9px) rotate(6deg) scale(.9,.9); opacity: .9; animation-timing-function: ease-in-out; } 70% { transform: translate(-3px,26px) rotate(-5deg) scale(.88,.86); opacity: .6; animation-timing-function: ease-in-out; } 100% { transform: translate(5px,46px) rotate(9deg) scale(.84,.8); opacity: 0; } }
+  .tile .wear { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; animation: slIn .6s ease-out; } @keyframes slIn { from { opacity: 0; } }
+  .tile.worn { border-radius: calc(6px + var(--rr, 0px)); }
+  @media (min-width: 900px) { .tile.worn { border-radius: calc(10px + var(--rr, 0px)); } }
+  .tile:not(.on) .webs .sp { animation-play-state: paused; }
+  .webs .sp.gone { animation: none !important; } .webs .sp.gone > g { visibility: hidden; } .webs .sp.gone > .li { transform-box: view-box; transform-origin: 0 0; animation: slSnap .34s cubic-bezier(.2,.7,.3,1) forwards; } @keyframes slSnap { 60% { transform: scaleY(.25); opacity: 1; } to { transform: scaleY(0); opacity: 0; } }
+  .webs .sp.drop { animation: spDrop 1.04s var(--sl-drop) both, spSway 5s ease-in-out infinite alternate; } @keyframes spDrop { from { translate: 0 -56px; } to { translate: 0 0; } }
+  .runner { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; will-change: transform; transition: opacity .16s; } .runner svg { position: absolute; overflow: visible; fill: none; stroke-linecap: round; }
+  .runner .hl { stroke: rgba(226,218,200,.42); stroke-width: 1.65; } .runner .lg { stroke: #2b241c; stroke-width: 1.05; } .runner .bd { fill: #2b241c; stroke: rgba(226,218,200,.5); stroke-width: .4; }
+  .runner .a, .runner .b { transform-box: view-box; transform-origin: 0 1px; animation: legs .11s linear infinite alternate; } .runner .b { animation-direction: alternate-reverse; } .runner.still .a, .runner.still .b { animation-play-state: paused; }
+  .runner .c { transform-box: view-box; transform-origin: 0 -3px; animation: slBody .22s .05s ease-in-out infinite alternate; } .runner.still .c { animation-play-state: paused; } @keyframes slBody { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(.5px); } }
+  @keyframes legs { from { transform: rotate(-11deg) scaleY(1.08); } to { transform: rotate(11deg) scaleY(.92); } }
+  .film { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; }
+  .film, .torn { background: linear-gradient(128deg, rgba(255,255,255,.1), rgba(255,255,255,.01) 30%, rgba(255,255,255,.07) 60%, rgba(255,255,255,.01)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.34), inset 0 0 7px rgba(255,255,255,.16); }
+  .film canvas, .torn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .film .shn { position: absolute; inset: -60%; background: linear-gradient(116deg, transparent 41%, rgba(255,255,255,.1) 44%, rgba(255,255,255,.5) 47.5%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.05) 53%, rgba(255,255,255,.26) 55%, transparent 58%); will-change: transform; }
+  .nw { position: absolute; left: 7px; top: 7px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #4c9a65, #2d6a40 72%); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .01em; transform: rotate(-12deg); box-shadow: 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(255,255,255,.3); }
+  .torn { position: absolute; z-index: 9; pointer-events: none; will-change: transform, opacity; } .torn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+  .torn svg .cu { stroke: rgba(255,255,255,.2); stroke-width: 11; } .torn svg .cs { stroke: rgba(0,0,0,.2); stroke-width: 3.4; } .torn { background: linear-gradient(128deg, rgba(255,255,255,.3), rgba(255,255,255,.08) 34%, rgba(255,255,255,.24) 62%, rgba(255,255,255,.08)); }
+  .torn svg path:last-child, .ripln path { stroke: rgba(255,255,255,.95); stroke-width: .9; stroke-linejoin: round; }
+  .ripln { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; fill: none; pointer-events: none; } .ripln path { stroke-dasharray: 100; animation: webCut .17s linear reverse both; }
+  .tile.tearing { animation: slTug .5s ease-in-out; } @keyframes slTug { 0%, 100% { transform: none; } 20% { transform: scale(.97) rotate(1deg); } 45% { transform: scale(1.035) rotate(-1.6deg); } 72% { transform: rotate(.6deg); } }
+  .room { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 3.4s ease; } .room.in { opacity: 1; } .room i { position: absolute; }
+  #grid.lift .room.in { opacity: .34; transition-duration: .5s; }
+  .tile.lit { z-index: 6; box-shadow: 0 0 30px 0 color-mix(in srgb, var(--lc) 50%, transparent), 0 0 7px 0 color-mix(in srgb, var(--lc) 34%, transparent); }
+  .tile .nt { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #040706; opacity: .72; transition: opacity 3.4s ease; } .tile .nt.up { opacity: 0; }
+  html { transition: background-color 2s linear; } @media (prefers-color-scheme: light) { html { transition-duration: .7s; } }
+  :root.night { --bg: #070a08; --panel: #101612; --line: rgba(140,170,150,.14); --text: #dde6e0; --muted: #7f8d84; --accent: #3a7d50; --accent-hi: #6fbf8a; --accent-ink: #ffffff; }
+  .night body::before { opacity: .35; }
+  @media (prefers-reduced-motion: reduce) { .tile .wear, .room, .tile .nt, html { animation: none !important; transition: none !important; } }
+  /* ===== shelf life (end) ===== */
   .stl { cursor: pointer; } .stl b::after { content: " ›"; color: var(--muted); } .stback { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 8px 12px; cursor: pointer; }
   .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px; } .cal .wd { font-size: 11px; text-align: center; color: var(--muted); padding: 2px 0; }
   .cal .d { position: relative; aspect-ratio: 1/1; border-radius: 6px; overflow: hidden; background: rgba(127,127,127,.1); } .cal .d img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1359,7 +1396,7 @@ const dustOn = () => store.get("cdlog-dust") !== "0";
 // clean for 4 days after the last play (or after the CD arrived / the log began), then it settles in and is full by day 28
 const DUST_FROM = Date.parse("2026-12-01T00:00:00+03:00"), dustLevel = (days) => days <= 7 ? 0 : Math.min(1, 0.12 + 0.88 * Math.pow((days - 7) / 38, 0.8));   // starts after a week, thickest at about six weeks
 const webStage = (days) => [14, 21, 30, 45, 60].filter((d) => days >= d).length;   // 1 a cobweb, 2 more of them, 3 a spider, 4 yellowed with webs all round, 5 spun over
-function websFor(id, st) {   // drawn from the CD's own name, so every cover keeps its own webs
+function websFor(id, st, guest) {   // drawn from the CD's own name, so every cover keeps its own webs
   let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296, f = (x) => x.toFixed(1);
   const corner = (k, size, n, rings) => {   // spokes from a corner with sagging threads between them
     const X = (x) => k % 2 ? 100 - x : x, Y = (y) => k > 1 ? 100 - y : y, sp = []; let d = "";
@@ -1367,27 +1404,29 @@ function websFor(id, st) {   // drawn from the CD's own name, so every cover kee
     for (let q = 1; q <= rings; q++) for (let i = 0; i < n; i++) { if (rnd() < .07) continue; const t = q / (rings + .35), A = sp[i], B = sp[i + 1], ax = A[0] * A[2] * t, ay = A[1] * A[2] * t, bx = B[0] * B[2] * t, by = B[1] * B[2] * t, m = .78 + rnd() * .08; d += `M${f(X(ax))} ${f(Y(ay))}Q${f(X((ax + bx) / 2 * m))} ${f(Y((ay + by) / 2 * m))} ${f(X(bx))} ${f(Y(by))}`; }
     return d; };
   const strand = () => { const y0 = rnd() * 70, y1 = 20 + rnd() * 75; return `M0 ${f(y0)}Q50 ${f(Math.max(y0, y1) + 12)} 100 ${f(y1)}`; };
-  const c0 = Math.floor(rnd() * 2), P = [[corner(c0, 34 + st * 5, 5, 4 + (st > 2)), ""]];
+  const c0 = Math.floor(rnd() * 2), P = [[corner(c0, 34 + st * 5, 5, 4 + (st > 2)), ""]]; if (!st) P.length = 0;
   if (st >= 2) P.push([corner(c0 ? 2 : 3, 27 + st * 4, 4, 4), ""]);
   if (st >= 4) { P.push([corner(1 - c0, 36, 4, 4), " far"]); P.push([strand() + strand(), " far"]); }
   if (st >= 5) { P.push([corner(c0 ? 3 : 2, 44, 5, 5), ""]); P.push([strand() + strand() + strand(), ""]); }
-  const spider = (x, len, z) => `<g class="sp" style="transform-origin:${x}px 0"><path class="li" d="M${x} 0V${len}"/><g transform="translate(${x} ${len}) scale(${z})"><path class="lg" d="M-2 0Q-6 -5 -8 1M-2 1Q-7 -2 -8 5M-2 2Q-6 2 -6 8M-1 3Q-4 5 -4 10M2 0Q6 -5 8 1M2 1Q7 -2 8 5M2 2Q6 2 6 8M1 3Q4 5 4 10"/><circle class="bd" cy="4" r="3.6"/><circle class="bd" cy="-.4" r="2.1"/></g></g>`;
+  const spider = (x, len, z) => `<g class="sp" style="transform-origin:${x}px 0"><path class="li" d="M${x} -40V${len}"/><g transform="translate(${x} ${len}) scale(${z})"><path class="lg" d="M-2 0Q-6 -5 -8 1M-2 1Q-7 -2 -8 5M-2 2Q-6 2 -6 8M-1 3Q-4 5 -4 10M2 0Q6 -5 8 1M2 1Q7 -2 8 5M2 2Q6 2 6 8M1 3Q4 5 4 10"/><circle class="bd" cy="4" r="3.6"/><circle class="bd" cy="-.4" r="2.1"/></g></g>`;
   return P.map((q, k) => `<g class="w${q[1]}" style="--k:${k}"><path class="sh" pathLength="100" d="${q[0]}"/><path class="li" pathLength="100" d="${q[0]}"/></g>`).join("")
-    + (st >= 3 ? spider(c0 ? 26 + Math.floor(rnd() * 14) : 60 + Math.floor(rnd() * 14), 34 + Math.floor(rnd() * 18), .9) : "") + (st >= 5 ? spider(c0 ? 70 : 28, 16, .6) : "");
+    + (st >= 3 || guest ? spider(c0 ? 26 + Math.floor(rnd() * 14) : 60 + Math.floor(rnd() * 14), 34 + Math.floor(rnd() * 18), .9) : "") + (st >= 5 ? spider(c0 ? 70 : 28, 16, .6) : "");
 }
 const dustKey = (a, t) => (a + " " + t).toLowerCase().replace(/[^a-z0-9]+/g, "");
 let dustArr = null;
 async function drawDust() {
   $("mDustSub").textContent = dustOn() ? "on · tap to turn off" : "off · tap to turn on";
-  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) { tiles.forEach((t) => { t.classList.remove("dusty", "old"); t.style.setProperty("--dust", 0); const w = t.querySelector(".webs"); if (w) w.remove(); }); return; }
-  let rows = []; try { rows = await loadStats(); } catch (e) {}
+  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) tiles.forEach((t) => { if (t.classList.contains("wiping")) return; t.classList.remove("dusty", "old"); t.style.setProperty("--dust", 0); const w = t.querySelector(".webs"); if (w) w.remove(); });
+  let rows = [], ok = true; try { rows = await loadStats(); } catch (e) { ok = false; }
   if (!dustArr) { try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), m = {};
     (j.arrivals || []).forEach((a) => { const at = Date.parse(a.received + "T00:00:00+03:00"), k = dustKey(a.artist, a.title); if (at) m[k] = Math.max(m[k] || 0, at); }); dustArr = m; } catch (e) {} }
   const keyed = {}; CDS.forEach((c) => { keyed[dustKey(c.a, c.t)] = c; });
   const last = {}; rows.forEach((p) => { const c = keyed[dustKey(p.artist, p.album)]; if (c) last[c.id] = Math.max(last[c.id] || 0, p.t); });
   plays.forEach((p) => { last[p.cd] = Math.max(last[p.cd] || 0, p.t); });
+  try { Shelf.update(tiles, rows, ok, last, keyed); } catch (e) {} if (!dustOn()) return;
   const now = Date.now(); let seen = {}; try { seen = JSON.parse(store.get("cdlog-dust-seen") || "{}") || {}; } catch (e) {}
   tiles.forEach((t) => { if (t.classList.contains("wiping") || t.classList.contains("cleaning")) return; const c = byId[t.dataset.id]; if (!c) return;
+    if (t.classList.contains("sealed")) { delete seen[c.id]; delete seen[c.id + "|"]; setDust(t, c, 0); return; }
     let d = t.querySelector(".dust"); if (!d) { d = document.createElement("div"); d.className = "dust"; t.appendChild(d); }
     const lp = Math.max(DUST_FROM, last[c.id] || 0, (dustArr && dustArr[dustKey(c.a, c.t)]) || 0), days = (now - lp) / 864e5, lvl = dustLevel(days);
     if (lvl > 0) seen[c.id] = now;
@@ -1399,20 +1438,21 @@ async function drawDust() {
 function setDust(t, c, days) {
   const lvl = dustLevel(days), st = webStage(days); let w = t.querySelector(".webs");
   t.style.setProperty("--dust", lvl.toFixed(2)); t.style.setProperty("--old", Math.max(0, Math.min(1, (days - 30) / 40)).toFixed(2)); t.classList.toggle("dusty", lvl > 0); t.classList.toggle("old", days >= 45);
-  if (!st) { if (w) w.remove(); return; }
+  t._days = days; const guest = lvl > 0 && Shelf.guest(c.id), key = st + (guest ? "g" : ""); if (!st && !guest) { if (w) w.remove(); return; }
   if (!w) { w = document.createElementNS("http://www.w3.org/2000/svg", "svg"); w.setAttribute("class", "webs"); w.setAttribute("viewBox", "0 0 100 100"); w.setAttribute("preserveAspectRatio", "none"); w.setAttribute("aria-hidden", "true"); t.appendChild(w); }
-  if (w.dataset.st !== String(st)) { w.dataset.st = st; w.innerHTML = websFor(c.id, st); }
+  if (w.dataset.st !== key) { w.dataset.st = key; w.innerHTML = websFor(c.id, st, guest); }
 }
 let wipeWait = 0;
 function wipeDust(id) {   // playing a neglected CD: the webs tear, the spider bolts, the dust flies off and the cover shines. Waits until you can see the cover
-  try { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'), d = t && t.querySelector(".dust"); if (!d || !t.classList.contains("dusty") || t.classList.contains("wiping")) return;
+  try { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'), d = t && t.querySelector(".dust"); Shelf.played(id); if (t && t.classList.contains("sealed")) return Shelf.unwrap(t, id); if (!d || !t.classList.contains("dusty") || t.classList.contains("wiping") || t.classList.contains("cleaning")) return;
+    const trip = Shelf.leave(t, id); t._stop = false;
     try { const q = JSON.parse(store.get("cdlog-dust-seen") || "{}"); delete q[id]; delete q[id + "|"]; store.set("cdlog-dust-seen", JSON.stringify(q)); } catch (e) {}
     t.classList.add("cleaning"); let n = 0; const go = () => {
-      if (!t.isConnected) return; const r = t.getBoundingClientRect(), see = !document.hidden && !openSheet && r.width && r.bottom > 40 && r.top < innerHeight - 40 && Date.now() > wipeWait;
-      if (!see) { if (n++ < 900) setTimeout(go, 400); else done(); return; }
-      wipeWait = Date.now() + 350; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, lvl = +t.style.getPropertyValue("--dust") || 0; if (calm) return done();
-      t.classList.add("wiping"); d.classList.remove("wipe"); void d.offsetWidth; d.classList.add("wipe");
-      const g = document.createElement("div"); g.className = "gleam"; t.appendChild(g); puffs(r, 8 + Math.round(lvl * 20)); setTimeout(done, 1350);
+      if (!t.isConnected) return; if (t._stop) { t.classList.remove("cleaning"); if (trip) trip.settle(false, true); return; } const h = Shelf.hold(t); if (h) { setTimeout(go, h); return; } const r = t.getBoundingClientRect(), see = !document.hidden && !openSheet && r.width && r.bottom > 40 && r.top < innerHeight - 40 && Date.now() > wipeWait;
+      if (!see) { if (n++ < 900) setTimeout(go, 400); else { done(); if (trip) trip.settle(); } return; }
+      wipeWait = Date.now() + 350; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, lvl = +t.style.getPropertyValue("--dust") || 0; if (calm) { done(); if (trip) trip.settle(); return; }
+      if (trip) trip.run(); t.classList.add("wiping"); d.classList.remove("wipe"); void d.offsetWidth; d.classList.add("wipe");
+      const g = document.createElement("div"); g.className = "gleam"; t.appendChild(g); Shelf.dustOff(r, lvl); setTimeout(done, 1650);
     }, done = () => { t.classList.remove("dusty", "old", "wiping", "cleaning"); d.classList.remove("wipe"); t.style.setProperty("--dust", 0); t.querySelectorAll(".webs, .gleam").forEach((x) => x.remove()); };
     go(); } catch (e) {}
 }
@@ -1424,6 +1464,182 @@ function puffs(r, n) {
 $("mDust").addEventListener("click", () => { store.set("cdlog-dust", dustOn() ? "0" : "1"); drawDust(); });
 setTimeout(() => { $("mCal").addEventListener("click", viaMenu(openCal)); }, 0);
 setTimeout(drawDust, 2500); document.addEventListener("visibilitychange", () => { if (!document.hidden) drawDust(); });
+// ========== shelf life (start): worn covers, spiders that move house, shrink wrap on new CDs, the shelf at night ==========
+$("mDust").insertAdjacentHTML("afterend", '<button type="button" class="mi" id="mWear"><div><b>Worn covers</b><span id="mWearSub"></span></div></button><button type="button" class="mi" id="mNight"><div><b>Shelf at night</b><span id="mNightSub"></span></div></button>');
+const Shelf = (() => {
+  const grid = $("grid"), root = document.documentElement, DAY = 864e5, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const tileOf = (id) => document.querySelector('#grid .tile[data-id="' + id + '"]'), calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, el = (cls, tag) => { const d = document.createElement(tag || "div"); d.className = cls; return d; };
+  const load = (k) => { try { return JSON.parse(store.get(k) || "{}") || {}; } catch (e) { return {}; } }, save = (k, v) => store.set(k, JSON.stringify(v));
+  const seeded = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const busy = (t) => t.classList.contains("wiping") || t.classList.contains("cleaning");
+  let lastAt = {};   // each CD's newest play, from the whole log
+
+  // ----- worn-in covers: the more a CD is played, the more its cover shows it -----
+  const wearOn = () => store.get("cdlog-wear") !== "0";
+  const wearLevel = (n) => n <= 1.05 ? 0 : Math.min(1, Math.log(n) / Math.log(100));   // 1 play nothing, 5 plays 0.35, 40 plays 0.8, 100 plays full
+  function countPlays(rows, keyed) {   // whole plays per CD: a stopped play or a single song counts by the share of the CD you heard. Synced plays plus the ones only this device has so far
+    const n = {}, had = new Set(), mine = new Set(plays.map((p) => p.cd + "|" + p.t)), now = Date.now(); let newest = 0;
+    const add = (c, secs) => { if (c && c.sec) n[c.id] = (n[c.id] || 0) + Math.min(1, (secs || 0) / c.sec); };
+    rows.forEach((r) => { const c = keyed[dustKey(r.artist, r.album)]; if (!c) return; const k = c.id + "|" + r.t; if (had.has(k)) return; had.add(k); add(c, r.secs); if (now - r.t > 30 * 60e3 || !mine.has(k)) newest = Math.max(newest, r.t); });
+    plays.forEach((p) => { if (!had.has(p.cd + "|" + p.t) && (p.t > newest || outbox.some((o) => o.id === p.id))) add(byId[p.cd], p.secs || Math.round((p.mins || 0) * 60)); });   // older than the synced log but not in it: removed elsewhere
+    return n;
+  }
+  let grit = null;
+  function gritTile() {   // one shared grain, used to break up every edge so nothing looks drawn with a ruler
+    if (grit) return grit; const r = seeded("grit"), S = 200, cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d"), im = g.createImageData(S, S);
+    const oct = [4, 10, 28].map((k) => { const q = Math.round(S / k), v = Array.from({ length: q * q }, r); return (x, y) => { const fx = x / S * q, fy = y / S * q, x0 = fx | 0, y0 = fy | 0, u = fx - x0, w = fy - y0, a = v[y0 % q * q + x0 % q], b = v[y0 % q * q + (x0 + 1) % q], c = v[(y0 + 1) % q * q + x0 % q], d = v[(y0 + 1) % q * q + (x0 + 1) % q]; return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; }; });
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const v = oct[0](x, y) * .4 + oct[1](x, y) * .35 + oct[2](x, y) * .25 + (r() - .5) * .3; im.data[(y * S + x) * 4 + 3] = clamp((v - .4) * 3.2, 0, 1) * 255; }
+    g.putImageData(im, 0, 0); return grit = cv;
+  }
+  function erode(g, amt, r) { const cv = gritTile(), ox = r() * 60, oy = r() * 60, s = 62; g.save(); g.globalCompositeOperation = "destination-out"; g.globalAlpha = amt; for (let x = -ox; x < 100; x += s) for (let y = -oy; y < 100; y += s) g.drawImage(cv, x, y, s, s); g.restore(); }
+  const sheet = () => { const cv = document.createElement("canvas"); cv.width = cv.height = 330; const g = cv.getContext("2d"); g.scale(3.3, 3.3); g.lineCap = "round"; g.lineJoin = "round"; return [cv, g]; };
+  const paper = (a) => "rgba(244,239,227," + a.toFixed(3) + ")", ink = (a) => "rgba(38,31,24," + a.toFixed(3) + ")";
+  function drawWear(id, w) {
+    const [cv, g] = sheet(), [c2, q] = sheet(), at = (a, b) => clamp((w - a) / (b - a), 0, 1);
+    g.fillStyle = paper(.07 * w); g.fillRect(0, 0, 100, 100);
+    // a round ghost of the disc
+    const ring = at(.16, .85); if (ring) { const r = seeded(id + "ring"), cx = 50 + (r() - .5) * 5, cy = 50 + (r() - .5) * 5, R = 41 + r() * 3, ph = r() * 7, ph2 = r() * 7;
+      const go = (rad, wd, col, k) => { for (let i = 0; i < 120; i++) { const a = i / 120 * Math.PI * 2, m = clamp(.42 + .34 * Math.sin(a + ph) + .3 * Math.sin(a * 3 + ph2) + .12 * Math.sin(a * 7 + ph), .04, 1); q.strokeStyle = col(k * m); q.lineWidth = wd; q.beginPath(); q.arc(cx, cy, rad, a, a + .056); q.stroke(); } };
+      q.lineCap = "butt"; go(R - 2, 6, paper, .16 + .16 * ring); go(R, 1.5, paper, .34 + .4 * ring); go(R - 1.5, .7, ink, .16 + .14 * ring); if (ring > .35) { go(R - 5.5, .8, paper, .3 * ring); go(9.5, 1.1, paper, .34 * ring); }
+      erode(q, .75, r); g.globalAlpha = .55 + .4 * ring; g.drawImage(c2, 0, 0, 100, 100); g.globalAlpha = 1; q.clearRect(0, 0, 100, 100); q.lineCap = "round"; }
+    // edges rubbed pale, each side its own way
+    { const r = seeded(id + "edge"), k = Math.pow(w, .8);
+      for (let s = 0; s < 4; s++) { const f = .55 + r() * .75, p1 = r() * 7, p2 = r() * 7, D = (u) => k * f * (1.5 + 1.1 * Math.sin(u * 6 + p1) + .9 * Math.sin(u * 17 + p2) + 2.6 * Math.pow(Math.abs(u * 2 - 1), 5));
+        q.save(); q.translate(50, 50); q.rotate(s * Math.PI / 2); q.translate(-50, -50);
+        const gr = q.createLinearGradient(0, 0, 0, 5 + 5 * k); gr.addColorStop(0, paper(.42 * k * f)); gr.addColorStop(1, paper(0)); q.fillStyle = gr; q.fillRect(0, 0, 100, 11);
+        q.beginPath(); q.moveTo(0, -1); for (let i = 0; i <= 60; i++) q.lineTo(i / 60 * 100, Math.max(0, D(i / 60))); q.lineTo(100, -1); q.closePath(); q.fillStyle = paper(.62 + .3 * w); q.fill(); q.strokeStyle = ink(.22 * k); q.lineWidth = .35; q.stroke(); q.restore(); }
+      // corners go first
+      for (let c = 0; c < 4; c++) { const z = (6 + r() * 8) * (.35 + k) * 1.05, X = c % 2 ? 100 : 0, Y = c > 1 ? 100 : 0, gr = q.createRadialGradient(X, Y, 0, X, Y, z * 1.5); gr.addColorStop(0, paper(.95 * Math.min(1, .55 + w))); gr.addColorStop(.38, paper(.62 * Math.min(1, .5 + w))); gr.addColorStop(1, paper(0)); q.fillStyle = gr; q.fillRect(X ? 60 : 0, Y ? 60 : 0, 40, 40);
+        const sx = X ? -1 : 1, sy = Y ? -1 : 1, m = 5; q.beginPath(); q.moveTo(X, Y); for (let i = 0; i <= m; i++) { const a = i / m * Math.PI / 2, d = z * (.42 + r() * .24); q.lineTo(X + sx * Math.cos(a) * d, Y + sy * Math.sin(a) * d); } q.closePath(); q.fillStyle = paper(.8); q.fill(); }
+      erode(q, .82, r); g.drawImage(c2, 0, 0, 100, 100); q.clearRect(0, 0, 100, 100); }
+    // fine scuffs, mostly in the direction the hand slides it out; the same ones stay as more come
+    { const r = seeded(id + "scuff"), dir = r() * Math.PI, N = Math.round(6 + 64 * w * w); for (let i = 0; i < N; i++) { const x = r() * 100, y = r() * 100, a = dir + (r() - .5) * (r() < .75 ? .5 : 3), L = 2 + r() * r() * 17, o = .16 + r() * .34, b = (r() - .5) * 2.4, wd = .16 + r() * .3; if (w < .1) continue; g.strokeStyle = paper(o * (.45 + .55 * w)); g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L / 2 + b, y + Math.sin(a) * L / 2 - b, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); if (i % 5 === 0) { g.fillStyle = paper(.5 * (.4 + w)); g.beginPath(); g.arc((x * 7) % 100, (y * 3) % 100, .3 + wd, 0, 7); g.fill(); } } }
+    // a bent corner, later a second one
+    { const r = seeded(id + "fold"), k0 = Math.floor(r() * 4); [[k0, at(.2, .9)], [(k0 + 2) % 4, at(.62, 1.15)]].forEach(([k, f]) => { const a = 11 + r() * 6, b = 11 + r() * 6, w1 = r() - .5, w2 = r() - .5; if (!f) return; const A = a + f * 11, B = b + f * 11; g.save(); g.translate(50, 50); g.rotate(k * Math.PI / 2); g.translate(-50, -50);
+      const line = (o) => { g.beginPath(); g.moveTo(A + o, 0); g.bezierCurveTo(A * .68 + w1 * 2 + o, B * .3, A * .36 + o, B * .66 + w2 * 2, 0, B + o); };
+      line(0); g.lineTo(0, 0); g.closePath(); const gr = g.createLinearGradient(0, 0, A * .55, B * .55); gr.addColorStop(0, paper(.06 + .1 * f)); gr.addColorStop(.7, paper(.03)); gr.addColorStop(1, ink(.2 + .18 * f)); g.fillStyle = gr; g.fill();
+      line(.5); g.strokeStyle = ink(.3 + .25 * f); g.lineWidth = .7; g.stroke(); line(0); g.strokeStyle = paper(.5 + .35 * f); g.lineWidth = .35 + .5 * f; g.stroke(); g.restore(); }); }
+    cv.className = "wear"; cv.setAttribute("aria-hidden", "true"); return cv;
+  }
+  let wearQ = [], wearRun = false, moved = 0;
+  function wearNext() { if (Date.now() - moved < 250) return setTimeout(wearNext, 200); const v = wearQ.findIndex((x) => x[0].classList.contains("on")), j = wearQ.splice(Math.max(0, v), 1)[0]; if (!j) { wearRun = false; return; } try { const [t, lv] = j; if (wearOn() && t.isConnected) { const o = t.querySelector(".wear"), cv = drawWear(t.dataset.id, lv); if (o) { cv.style.animation = "none"; o.remove(); } const d = t.querySelector("img"); if (d) d.after(cv); else t.prepend(cv); t._wear = lv; t.classList.add("worn"); t.style.setProperty("--rr", (lv * 5).toFixed(1) + "px"); } } catch (e) {} setTimeout(wearNext, 40); }   // one cover at a time, the ones you can see first and never while scrolling
+  function setWear(t, n) { const lv = wearOn() ? Math.round(wearLevel(n) * 50) / 50 : 0;
+    if (!lv) { t._wear = 0; wearQ = wearQ.filter((j) => j[0] !== t); t.classList.remove("worn"); const o = t.querySelector(".wear"); if (o) o.remove(); return; }
+    if (t._wear === lv) return; wearQ = wearQ.filter((j) => j[0] !== t); wearQ.push([t, lv]); if (!wearRun) { wearRun = true; setTimeout(wearNext, 0); } }
+
+  // ----- shrink wrap: a CD that arrived lately and has never been played -----
+  const SEAL_DAYS = 45;
+  function drawFilm(id) { const [cv, g] = sheet(), r = seeded(id + "film");
+    const fold = (x, y, a, L, k) => { const nx = -Math.sin(a), ny = Math.cos(a), b = (r() - .5) * L * .22, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, mx = (x + ex) / 2 + nx * b, my = (y + ey) / 2 + ny * b, one = (o, wd, col) => { const gr = g.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, col(k)); gr.addColorStop(.6, col(k * .55)); gr.addColorStop(1, col(0)); g.strokeStyle = gr; g.lineWidth = wd; g.beginPath(); g.moveTo(x + nx * o, y + ny * o); g.quadraticCurveTo(mx + nx * o, my + ny * o, ex, ey); g.stroke(); };
+      one(1, 1.3, (v) => "rgba(0,0,0," + (v * .36).toFixed(3) + ")"); one(.1, 2.6, (v) => "rgba(255,255,255," + (v * .2).toFixed(3) + ")"); one(0, .55, (v) => "rgba(255,255,255," + v.toFixed(3) + ")"); };
+    for (let c = 0; c < 4; c++) { const X = c % 2 ? 100 : 0, Y = c > 1 ? 100 : 0, mid = Math.atan2(50 - Y, 50 - X), n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) fold(X, Y, mid + (i / (n - 1) - .5) * 1.25 + (r() - .5) * .16, 11 + r() * 21, .42 + r() * .4); }
+    for (let i = 0; i < 5; i++) { const s = Math.floor(r() * 4), u = 18 + r() * 64, a = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][s] + (r() - .5) * .7; fold(...[[u, 0], [100, u], [u, 100], [0, u]][s], a, 7 + r() * 16, .3 + r() * .3); }
+    { const y = 22 + r() * 40, a = -.28 - r() * .3; fold(0, y + 30, a, 104, .26); }
+    for (let i = 0; i < 3; i++) { const x = 58 + r() * 30, y = 10 + r() * 12, L = 16 + r() * 26, a = 2.02 + r() * .1; g.save(); g.translate(x, y); g.rotate(a); const gr = g.createLinearGradient(0, 0, L, 0), o = .35 + r() * .4; gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.3, "rgba(255,255,255," + o.toFixed(2) + ")"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(L / 2, 0, L / 2, .45 + r() * .7, 0, 0, 7); g.fill(); g.restore(); }   // thin streaks of window light
+    return cv; }
+  const sealSeen = (f) => { const m = load("cdlog-sealed"); f(m); save("cdlog-sealed", m); }, wrapped = new Set();
+  function seal(t, c) { if (t.classList.contains("sealed")) return; const f = el("film"); f.setAttribute("aria-hidden", "true"); const n = el("nw"); n.textContent = "New"; f.append(drawFilm(c.id), el("shn"), n); t.appendChild(f); t.classList.add("sealed"); wrapped.add(t); shine(); }
+  function unseal(t) { t.classList.remove("sealed"); wrapped.delete(t); t.querySelectorAll(".film, .ripln").forEach((x) => x.remove()); }
+  function shine() { wrapped.forEach((t) => { if (!t.classList.contains("on")) return; const s = t.querySelector(".shn"), r = t.getBoundingClientRect(); if (s) s.style.transform = "translate3d(" + (((r.top + r.height / 2) / innerHeight - .5) * 74 + ((r.left / innerWidth) - .33) * 22).toFixed(1) + "%,0,0)"; }); }   // the light slides over the plastic as the shelf moves
+  const hold = (t) => t.classList.contains("flash") ? Math.max(0, 640 - (Date.now() - (lastTap[t.dataset.id] || 0))) : 0;   // the green tick first, then the show
+  function whenSeen(t, fn, late) { let n = 0; const go = () => { if (!t.isConnected) return; if (t._stop) { t.classList.remove("cleaning"); return; } const h = hold(t); if (h) return setTimeout(go, h); const r = t.getBoundingClientRect(); if (!document.hidden && !openSheet && r.width && r.bottom > 40 && r.top < innerHeight - 40 && Date.now() > wipeWait) { wipeWait = Date.now() + 350; fn(); } else if (n++ < 900) setTimeout(go, 400); else late(); }; go(); }
+  function unwrap(t, id) {   // the first play: a quick rip across, and the plastic falls off
+    if (busy(t)) return; sealSeen((m) => { delete m[id]; }); t._stop = false; t.classList.add("cleaning");
+    const end = () => { unseal(t); t.classList.remove("cleaning", "wiping", "tearing"); t.querySelectorAll(".gleam").forEach((x) => x.remove()); };
+    whenSeen(t, () => { if (calm()) return end(); const film = t.querySelector(".film"), cv = film && film.querySelector("canvas"); if (!cv) return end();
+      const r = seeded(id + "rip"), P = [], M = 30, a1 = r() * 7, a2 = r() * 7; for (let i = 0; i <= M; i++) { const u = i / M, j = 3.4 * Math.sin(u * 7 + a1) + 1.7 * Math.sin(u * 17 + a2) + (r() - .5) * 2.6 + (r() < .16 ? (r() - .5) * 7 : 0); P.push([100 - u * 100 + (i && i < M ? j * .55 : 0), 15 + u * 68 + j]); }
+      const pt = (a) => a.map((p) => p[0].toFixed(1) + "% " + p[1].toFixed(1) + "%").join(","), d = "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L"), svg = (cls) => `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cls ? "" : `<path class="cu" d="${d}"/><path class="cs" d="${d}"/>`}<path pathLength="100" d="${d}"/></svg>`;
+      t.classList.add("wiping", "tearing"); setTimeout(() => { if (film.isConnected) t.insertAdjacentHTML("beforeend", svg("ripln")); }, 110);
+      setTimeout(() => { if (!film.isConnected) return; const W = t.offsetWidth, chip = P.slice(12, 20).concat([[P[19][0] + 5, P[19][1] + 9], [P[16][0] + 2, P[16][1] + 17], [P[13][0], P[13][1] + 11]]);
+        const bits = [[pt([[0, 0], [100, 0]].concat(P)), [[0, 0, 0, 0], [-.09, -.15, -8, 34], [-.34, -.04, -26, 58], [-.6, 1.5, -80, 20]], 1050], [pt([[100, 100], [0, 100]].concat(P.slice().reverse())), [[0, 0, 0, 0], [.05, .02, 4, -26], [.17, .42, 15, -46], [.3, 1.8, 48, -10]], 960], [pt(chip), [[0, 0, 0, 0], [.1, -.24, 40, 20], [.25, .2, 140, 60], [.36, 1.5, 300, 20]], 900]].map(([clip, k, ms]) => {
+          const b = el("torn"), c2 = document.createElement("canvas"); c2.width = c2.height = 330; c2.getContext("2d").drawImage(cv, 0, 0); b.appendChild(c2); b.insertAdjacentHTML("beforeend", svg("")); b.style.cssText = `left:${t.offsetLeft}px;top:${t.offsetTop}px;width:${W}px;height:${W}px;-webkit-clip-path:polygon(${clip});clip-path:polygon(${clip})`; return [b, k, ms]; });
+        bits[0][0].appendChild(film.querySelector(".nw")); unseal(t); t.appendChild(el("gleam"));
+        bits.forEach(([b, k, ms]) => { grid.appendChild(b); b.animate(k.map((v, i) => ({ transform: `perspective(${(W * 4).toFixed(0)}px) translate(${(v[0] * W).toFixed(1)}px,${(v[1] * W).toFixed(1)}px) rotate(${v[2]}deg) rotate3d(1,.85,0,${v[3]}deg)`, opacity: [1, 1, 1, 0][i], offset: [0, .24, .5, 1][i], easing: ["cubic-bezier(.2,.7,.4,1)", "cubic-bezier(.4,0,.8,.8)", "cubic-bezier(.35,.25,.8,.9)", "linear"][i] })), { duration: ms, fill: "forwards" }); setTimeout(() => b.remove(), ms + 60); });
+      }, 280); setTimeout(end, 1750); }, end); }
+
+  // ----- dust coming off: it lifts where the wipe passes, in clumps first, then powder that hangs and sinks -----
+  let soft = null;
+  function dustOff(r, lvl) {
+    const W = r.width, dpr = Math.min(2, devicePixelRatio || 1), g0 = grid.getBoundingClientRect(), cv = el("flies", "canvas"), cw = W * 3, ch = W * 2.6; cv.width = cw * dpr; cv.height = ch * dpr; cv.style.cssText = `left:${r.left - g0.left - W * .7}px;top:${r.top - g0.top - W * .8}px;width:${cw}px;height:${ch}px`; grid.appendChild(cv); const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    if (!soft) { soft = document.createElement("canvas"); soft.width = soft.height = 48; const q = soft.getContext("2d"), gr = q.createRadialGradient(24, 24, 0, 24, 24, 24); gr.addColorStop(0, "rgba(222,216,200,.75)"); gr.addColorStop(.45, "rgba(214,207,190,.34)"); gr.addColorStop(1, "rgba(206,199,182,0)"); q.fillStyle = gr; q.fillRect(0, 0, 48, 48); }
+    const P = [], N = Math.round(34 + lvl * 90), k = W / 125; for (let i = 0; i < N; i++) { const u = Math.random(), big = i % 6 === 0, up = Math.random(); P.push({ at: 60 + 430 * u + Math.random() * 60, x: W * (.7 + u), y: W * (.8 + Math.random()), vx: (70 + Math.random() * 210) * k, vy: (-190 * up + 20) * k, s: big ? (7 + Math.random() * 11) * k : (.5 + Math.random() * 1.1) * k, big, life: big ? 620 + Math.random() * 380 : 650 + Math.random() * 650, w: Math.random() * 7 }); }
+    let t0 = 0, prev = 0; const step = (now) => { if (!t0) t0 = prev = now; const t = now - t0, dt = Math.min(.04, (now - prev) / 1000); prev = now; if (!cv.isConnected) return; g.clearRect(0, 0, cw, ch); let left = 0, drag = Math.pow(.035, dt);
+      for (const p of P) { const a = t - p.at; if (a < 0) { left++; continue; } if (a > p.life) continue; left++; p.vx *= drag; p.vy = p.vy * drag + (p.big ? 40 : 105) * k * dt; p.x += (p.vx + Math.sin(now / 160 + p.w) * 9) * dt; p.y += p.vy * dt; const f = a / p.life, o = Math.min(1, a / 70) * (1 - f * f); if (p.big) { const z = p.s * (1 + f * 1.5); g.globalAlpha = o * .8; g.drawImage(soft, p.x - z, p.y - z, z * 2, z * 2); } else { g.globalAlpha = o * .95; g.fillStyle = "#e9e3d2"; g.beginPath(); g.arc(p.x, p.y, p.s * (1 - f * .4), 0, 7); g.fill(); } }
+      if (left && t < 2200) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step); setTimeout(() => cv.remove(), 2600);
+  }
+
+  // ----- a spider whose cover gets played walks to the next most neglected one and stays there -----
+  const homes = () => load("cdlog-spiders");   // { home: { f: where it came from, at: the play that drove it out } }. It counts only while that play is in the log and its new home hasn't been played since, so an undo sends it back
+  const coming = new Set(), guest = (id) => { const h = homes()[id]; return !!h && !coming.has(id) && (lastAt[id] || 0) < h.at && (lastAt[h.f] || 0) > h.at - DAY / 2; };
+  const BUG = (() => { const up = (q) => `<path class="hl" d="${q}"/><path class="lg" d="${q}"/>`; return `<svg viewBox="-10 -10 20 20"><g class="a">${up("M-2 0Q-6 -5 -8 -1M-2 2Q-7 2 -8 6M2 1Q7 -2 9 2M1 3Q5 5 5 10")}</g><g class="b">${up("M2 0Q6 -5 8 -1M2 2Q7 2 8 6M-2 1Q-7 -2 -9 2M-1 3Q-5 5 -5 10")}</g><g class="c"><circle class="bd" cy="4" r="3.6"/><circle class="bd" cy="-.4" r="2.1"/></g></svg>`; })();
+  let round = 0;
+  function leave(t, id) {
+    const sp = t.querySelector(".webs .sp"); if (!sp) return null;
+    const to = [...document.querySelectorAll("#grid .tile.dusty")].filter((x) => x !== t && !busy(x) && !x.classList.contains("sealed") && !x.querySelector(".webs .sp") && !coming.has(x.dataset.id)).sort((a, b) => (b._days || 0) - (a._days || 0))[0]; if (!to) return null;
+    const host = to.dataset.id, h = homes(), now = Date.now(); Object.keys(h).forEach((k) => { if (now - h[k].at > 3 * DAY && ((lastAt[k] || 0) > h[k].at)) delete h[k]; }); h[host] = { f: id, at: Math.min(now, lastAt[id] || now) }; save("cdlog-spiders", h); coming.add(host);
+    let over = false; const settle = (drop, off) => { if (over) return; over = true; coming.delete(host); if (off) return; const ht = tileOf(host); if (!ht || busy(ht) || !ht.classList.contains("dusty")) return; setDust(ht, byId[host], ht._days || 8); const s = drop && ht.querySelector(".webs .sp"); if (s) { s.classList.add("drop"); setTimeout(() => s.classList.remove("drop"), 1200); } };
+    return { settle, run: () => walk(t, sp, host, settle).catch(() => settle()) };
+  }
+  async function walk(t, sp, host, settle) {
+    const my = round, g = grid.getBoundingClientRect(), ht = tileOf(host), S = t.offsetWidth, b = (sp.querySelector(".bd") || sp).getBoundingClientRect(), hr = ht.getBoundingClientRect(), bar = $("top") ? $("top").getBoundingClientRect().bottom : 0, floor = innerHeight;
+    const sx = b.left + b.width / 2 - g.left, sy = b.top - g.top, tid = byId[host].id, shown = !ht.hidden && hr.width && hr.top > bar - 6 && hr.top < floor - 24;
+    let ex, ey; if (shown) { const m = /transform-origin:(\d+)px/.exec(websFor(tid, webStage(ht._days || 8), true)); ex = hr.left - g.left + (m ? +m[1] : 40) / 100 * hr.width; ey = hr.top - g.top + 5; }
+    else { const up = !ht.hidden && hr.width && hr.top <= bar - 6; ey = (up ? bar - 50 : floor + 40) - g.top; ex = clamp(sx + (hr.width ? clamp(hr.left + hr.width / 2 - g.left - sx, -S * 1.2, S * 1.2) : S * .4), 12, g.width - 12); }
+    const bug = el("runner still"), z = S * .18; bug.innerHTML = BUG; bug.firstChild.style.cssText = `width:${z}px;height:${z}px;left:${-z / 2}px;top:${-z / 2}px`; bug.style.transform = `translate(${sx}px,${sy}px)`; grid.appendChild(bug); sp.classList.add("gone");
+    const D = Math.hypot(ex - sx, ey - sy), n = D < S * 1.3 ? 2 : D < S * 4 ? 3 : 4, ux = (ex - sx) / (D || 1), uy = (ey - sy) / (D || 1), pts = [[sx, sy]]; let side = Math.random() < .5 ? 1 : -1;
+    for (let i = 1; i < n; i++) { const u = (i + (Math.random() - .5) * .35) / n, o = side * S * (.16 + Math.random() * .3); side = -side; pts.push([clamp(sx + ux * D * u - uy * o, 8, g.width - 8), sy + uy * D * u + ux * o]); } pts.push([ex, ey]);
+    const rests = Array.from({ length: n - 1 }, () => 90 + Math.random() * 150), legs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), sum = legs.reduce((a, x) => a + x, 0) || 1, go = clamp(850 + D * 1.1, 900, 1550);
+    let rot = 0; const stop = () => { bug.style.opacity = 0; setTimeout(() => bug.remove(), 200); }, nap = (ms) => new Promise((f) => setTimeout(f, ms));
+    await nap(260);   // it freezes for a moment, then bolts
+    for (let i = 0; i < n; i++) { if (my !== round) { stop(); return settle(false, true); } const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], bend = (Math.random() - .5) * legs[i] * .3, cx = (x0 + x1) / 2 - (y1 - y0) / (legs[i] || 1) * bend, cy = (y0 + y1) / 2 + (x1 - x0) / (legs[i] || 1) * bend, K = [{ transform: `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px) rotate(${rot.toFixed(0)}deg)` }];
+      for (let k = 1; k <= 9; k++) { const u = k / 9, v = 1 - u, x = v * v * x0 + 2 * u * v * cx + u * u * x1, y = v * v * y0 + 2 * u * v * cy + u * u * y1, dx = 2 * v * (cx - x0) + 2 * u * (x1 - cx), dy = 2 * v * (cy - y0) + 2 * u * (y1 - cy), want = Math.atan2(dy, dx) * 180 / Math.PI + 90; rot += ((want - rot) % 360 + 540) % 360 - 180; K.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(rot + (k % 2 ? 4 : -4)).toFixed(0)}deg)` }); }
+      const ms = Math.max(130, go * legs[i] / sum); bug.classList.remove("still"); const a = bug.animate(K, { duration: ms, easing: "cubic-bezier(.35,.05,.5,1)", fill: "forwards" }); await Promise.race([a.finished.catch(() => {}), nap(ms + 500)]); if (i < n - 1) { bug.classList.add("still"); await nap(rests[i]); } }
+    stop(); settle(shown, my !== round);
+  }
+
+  // ----- the shelf at night: from 1:00 to 5:00 the lamp is off and only the cover that's playing is lit -----
+  const nightOn = () => store.get("cdlog-night") !== "0", isNight = () => { const h = new Date().getHours(); return nightOn() && h >= 1 && h < 5; };
+  let room = null, roomKey = "", litId = "", liftT = 0, lifted = false;
+  const shades = (id) => { const c = byId[id], src = c && c.c ? (/^data:/.test(c.c) ? c.c : big(c.c)) : coverSrc(c); return coverTint(src).then((v) => { let k = v && v.ac; if (!k) k = [150, 190, 160]; const m = Math.max(...k, 1); const f = m < 215 ? 215 / m : 1, g = v && v.avg ? v.avg : k, h = 150 / Math.max(...g, 60); return k.map((x, i) => Math.round(Math.min(255, x * f * .64 + g[i] * h * .2 + [255, 214, 165][i] * .2))).join(","); }); };
+  function unlit(keep) { document.querySelectorAll("#grid .tile.lit").forEach((t) => { if (t.dataset.id === keep) return; const n = t.querySelector(".nt"), off = () => { if (n && n.classList.contains("up")) return; t.classList.remove("lit"); if (n) n.remove(); }; if (!n || !root.classList.contains("night")) { t.classList.remove("lit"); if (n) n.remove(); return; } n.classList.remove("up"); setTimeout(off, 3500); }); }
+  function clearRoom(r) { if (!r) return; r.classList.remove("in"); setTimeout(() => r.remove(), 3500); }
+  async function night() {
+    if (document.hidden) return; const on = isNight(); $("mNightSub").textContent = nightOn() ? "on · tap to turn off" : "off · tap to turn on";
+    if (root.classList.contains("night") !== on) { root.classList.toggle("night", on); tintFor = ""; applyTint(); }
+    if (!on) { if (room) { clearRoom(room); room = null; roomKey = litId = ""; unlit(); } return; }
+    const n = nowPlaying(), t = n && n.p.cd && tileOf(n.p.cd), id = t && !t.hidden ? n.p.cd : "", W = grid.offsetWidth, H = grid.offsetHeight, S = id ? t.offsetWidth : 0, x = id ? t.offsetLeft + S / 2 : 0, y = id ? t.offsetTop + S / 2 : 0, key = [id, x, y, S, W, H].join();
+    if (key === roomKey && room) return; const same = room && litId === id; roomKey = key; litId = id; const col = id ? await shades(id) : ""; if (key !== roomKey || !root.classList.contains("night")) return;
+    const pad = matchMedia("(min-width: 900px)").matches ? 28 : 8, up = 60, r = el("room"), dim = document.createElement("i"); r.setAttribute("aria-hidden", "true"); r.style.cssText = `left:${-pad}px;right:${-pad}px;top:${-up}px;bottom:${-pad}px`; dim.style.cssText = `left:0;right:0;bottom:0;top:${up - 4}px;background:` + (id ? `radial-gradient(circle at ${x + pad}px ${y + 4}px, rgba(4,7,6,.1) ${S * .5}px, rgba(4,7,6,.42) ${S}px, rgba(4,7,6,.62) ${S * 1.6}px, rgba(4,7,6,.72) ${S * 2.4}px)` : "rgba(4,7,6,.72)"); r.appendChild(dim);
+    if (id) { const h = document.createElement("i"), R = S * 2.2, w = col.split(",").map((v, i) => Math.round(+v * .62 + [255, 206, 148][i] * .38)), warm = w.join(","); h.style.cssText = `left:${x + pad - R}px;top:${y + up - R}px;width:${R * 2}px;height:${R * 2}px;background:radial-gradient(closest-side, rgba(${warm},.44) 18%, rgba(${warm},.3) 32%, rgba(${col},.17) 52%, rgba(${col},.06) 76%, rgba(${col},0))`; r.appendChild(h); }
+    grid.appendChild(r); const old = room; room = r; if (same) { r.style.transition = "none"; r.classList.add("in"); void r.offsetWidth; r.style.transition = ""; if (old) old.remove(); } else { void r.offsetWidth; r.classList.add("in"); clearRoom(old); }
+    unlit(id); if (id) { t.style.setProperty("--lc", "rgb(" + col + ")"); let nt = t.querySelector(".nt"); if (!nt) { nt = el("nt"); t.appendChild(nt); void nt.offsetWidth; } nt.classList.add("up"); t.classList.add("lit"); }
+  }
+  function wake() { if (!room) return; liftT = Date.now(); if (lifted) return; lifted = true; grid.classList.add("lift"); const back = () => { const left = liftT + 4000 - Date.now(); if (left > 0) return setTimeout(back, left); lifted = false; grid.classList.remove("lift"); }; setTimeout(back, 4000); }   // a touch or a scroll brings the light up for a few seconds
+
+  // ----- together -----
+  function update(tiles, rows, ok, last, keyed) {
+    lastAt = Object.assign({}, last); const n = countPlays(rows, keyed), now = Date.now(), seen = load("cdlog-sealed"); $("mWearSub").textContent = wearOn() ? "on · tap to turn off" : "off · tap to turn on";
+    tiles.forEach((t) => { const c = byId[t.dataset.id]; if (!c) return; if (ok || !t._wear) setWear(t, n[c.id] || 0); if (busy(t)) return;
+      const at = (dustArr && dustArr[dustKey(c.a, c.t)]) || 0, fresh = ok && at > DUST_FROM && now >= at && now - at < SEAL_DAYS * DAY && !last[c.id];
+      if (fresh) { seal(t, c); seen[c.id] = now; }
+      else if (last[c.id] && (seen[c.id] || t.classList.contains("sealed"))) { delete seen[c.id]; if (now - last[c.id] < 3 * DAY) { seal(t, c); setTimeout(() => unwrap(t, c.id), 0); } else unseal(t); }   // first played while you were away: it comes off in front of you
+      else if (ok && dustArr) { delete seen[c.id]; unseal(t); } });
+    save("cdlog-sealed", seen);
+  }
+  function played(id) { const p = plays.reduce((a, x) => (x.cd === id && (!a || x.t > a.t) ? x : a), null); if (p) lastAt[id] = Math.max(lastAt[id] || 0, p.t); setTimeout(night, 30); }
+  function undone() { round++; let wait = 80; document.querySelectorAll("#grid .tile").forEach((t) => { if (t.classList.contains("wiping")) wait = 1900; else if (t.classList.contains("cleaning")) { t._stop = true; wait = Math.max(wait, 520); } }); setTimeout(drawDust, wait); setTimeout(night, 60); }   // an undo puts dust, plastic and spider back
+
+  const eye = new IntersectionObserver((es) => { es.forEach((e) => e.target.classList.toggle("on", e.isIntersecting)); if (wrapped.size) shine(); }, { rootMargin: "60px" }); document.querySelectorAll("#grid .tile").forEach((t) => eye.observe(t));
+  let tick = 0; addEventListener("scroll", () => { moved = Date.now(); wake(); if (wrapped.size && !tick) tick = requestAnimationFrame(() => { tick = 0; shine(); }); }, { passive: true });
+  addEventListener("pointerdown", wake, { passive: true }); $("find").addEventListener("input", () => { wake(); setTimeout(night, 60); }); addEventListener("resize", () => setTimeout(night, 150));
+  $("undo").addEventListener("click", () => setTimeout(undone, 0));
+  $("mWear").addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-wear", wearOn() ? "0" : "1"); drawDust(); $("mWearSub").textContent = wearOn() ? "on · tap to turn off" : "off · tap to turn on"; });
+  $("mNight").addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-night", nightOn() ? "0" : "1"); night(); });
+  $("mWearSub").textContent = wearOn() ? "on · tap to turn off" : "off · tap to turn on"; $("mNightSub").textContent = nightOn() ? "on · tap to turn off" : "off · tap to turn on";
+  setTimeout(night, 900); setInterval(night, 5000); document.addEventListener("visibilitychange", () => { if (!document.hidden) night(); });
+  return { update, guest, leave, unwrap, dustOff, hold, played, undone, night, wake, wearLevel, setWear, seal };
+})();
+// ========== shelf life (end) ==========
 // ---------- cover colours: the Now playing bar and the player take their colours from the cover ----------
 const tintCache = {};
 function coverTint(src) {
@@ -1440,7 +1656,7 @@ async function applyTint() {
   const t = await coverTint(src), els = [$("np"), $("plSheet")];
   if (!t) { els.forEach((e) => e.classList.remove("tinted")); document.body.style.setProperty("--cv", "transparent"); return; }
   document.body.style.setProperty("--cv", "rgb(" + t.ac + ")");
-  const dark = !matchMedia("(prefers-color-scheme: light)").matches, mix = (c, k, to) => c.map((x) => Math.round(x * (1 - k) + to * k));
+  const dark = !matchMedia("(prefers-color-scheme: light)").matches || document.documentElement.classList.contains("night"), mix = (c, k, to) => c.map((x) => Math.round(x * (1 - k) + to * k));
   const bg = dark ? mix(t.avg, 0.62, 20) : mix(t.avg, 0.72, 245), ac = dark ? mix(t.ac, 0.05, 255) : mix(t.ac, 0.15, 0);
   els.forEach((e) => { e.style.setProperty("--np-bg", "rgb(" + bg + ")"); e.style.setProperty("--np-ac", "rgb(" + ac + ")"); e.classList.add("tinted"); });
 }
