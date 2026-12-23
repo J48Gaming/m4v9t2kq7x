@@ -3355,6 +3355,267 @@ setTimeout(qSync, 3000); setInterval(() => { if (!document.hidden) qSync(); }, 3
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { qShare().catch(() => {}).then(() => refreshSyncedLast()).catch(() => {}).then(tickQueue); } });   // catch up on the shared queue and Discord first, then move the queue
 window.addEventListener("focus", () => { tickQueue(); qShare(); });
 </script>
+<!-- ================= month time-lapse + song heat (one block; nothing above it is changed) ================= -->
+<style id="lapsecss">
+  /* song heat: a thin bar under each song in the hold-a-cover list, drawn on the row itself so the list keeps its shape */
+  #ssList .trk::before { content: ""; position: absolute; left: 44px; right: 52px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--accent-hi); opacity: .42; pointer-events: none;
+    transform: scaleX(var(--heat, 0)); transform-origin: 0 50%; transition: transform .72s cubic-bezier(.2,.8,.2,1); transition-delay: var(--hd, 0ms); }
+  @supports (transition-timing-function: linear(0, 1)) { #ssList .trk::before { transition-timing-function: linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.008, 1.012, 1.012, 1.01, 1.006, 1.003, 1, 1); } }
+  #ssList .trk::after { content: attr(data-heard); position: absolute; right: 10px; top: 50%; width: 30px; margin-top: -9px; line-height: 16px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .3s; transition-delay: var(--hd, 0ms); }
+  #ssList .trk[data-heard]::after { opacity: .85; } #ssList .trk.on::after { opacity: 0; transition-delay: 0ms; }
+
+  /* the month, played back */
+  #lapse { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); opacity: 0; visibility: hidden; transition: opacity .22s ease-in, visibility 0s .22s; outline: none; cursor: default; touch-action: none;
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 18px);
+    --lp-soft: cubic-bezier(.2,.9,.3,1.02); }
+  @supports (transition-timing-function: linear(0, 1)) { #lapse { --lp-soft: linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1); } }
+  #lapse.show { opacity: 1; visibility: visible; transition: opacity .3s ease-out, visibility 0s; }
+  #lpHead { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  #lpHead b { display: block; min-height: 1em; font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #lpHead span { display: block; min-height: 19px; margin-top: 5px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  #lpTime { text-align: right; } #lpTime b { transform-origin: 100% 60%; } #lpTime small { font-size: .52em; font-weight: 700; letter-spacing: 0; margin-left: 1px; color: var(--muted); }
+  #lpStage { position: relative; flex: 1; min-height: 0; margin: 20px 0 10px; }
+  .lt { position: absolute; left: 0; top: 0; will-change: transform; }
+  #lapse.mv.fin .lt { transition: transform 0s linear .22s; } #lapse.mv:not(.fin) .lt { transition: transform 0s linear .15s; }   /* they change places while they are out of sight */
+  .lt.away { opacity: 0; }
+  .lt .lb { position: absolute; inset: 0; }
+  .lt .lg { position: absolute; inset: 0; border-radius: 9%; opacity: 0; transition: opacity .5s; box-shadow: 0 0 0 1.5px var(--accent-hi), 0 0 14px 1px color-mix(in srgb, var(--accent-hi) 75%, transparent); }
+  .lt .lc { position: absolute; inset: 0; border-radius: 9%; overflow: hidden; }
+  .lt img, #lpHero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lt .lv, .lt .ld { position: absolute; inset: 0; transition: opacity .35s; }
+  .lt .lv { background: var(--bg); opacity: .5; }
+  .lt .ld { opacity: 0; background: var(--lp-dust) 0 0 / 100% 100%, linear-gradient(170deg, rgba(206,200,182,.42), rgba(170,166,150,.24) 55%, rgba(140,140,126,.32)); }
+  .lt .lf { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  .lt svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; }
+  .lt svg .s { stroke: rgba(0,0,0,.4); stroke-width: 3; } .lt svg .l { stroke: rgba(246,244,236,.92); stroke-width: 1.4; }
+  .lt .ln { position: absolute; right: -4px; bottom: -4px; min-width: 18px; padding: 0 4px; line-height: 18px; border-radius: 9px; font-size: 11px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--bg); transform: scale(0); transition: transform .28s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+  .lt .ln.on { transform: scale(1); } #lapse.fin .ln { opacity: 0; } #lapse.fin .lt .lg { opacity: 0 !important; }
+  #lapse.fin .lt.top { opacity: 0; transition: none; }
+  #lpHero { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }   /* sideways and upwards run on different curves, so the cover flies in an arc */
+  #lpHero .hy { width: 100%; height: 100%; transform-origin: 0 0; }
+  #lapse.mv #lpHero { transition: transform .5s cubic-bezier(.4,0,.2,1), opacity .08s linear .42s; } #lapse.mv #lpHero .hy { transition: transform .5s cubic-bezier(.3,0,.3,1); }
+  #lapse.mv.fin #lpHero { opacity: 1; transition: transform .8s cubic-bezier(.45,0,.2,1), opacity .01s; } #lapse.mv.fin #lpHero .hy { transition: transform .9s var(--lp-soft); }
+  #lapse.fin #lpHero { opacity: 1; }
+  #lpHero .hc { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; }
+  #lpHero .hs { position: absolute; inset: 0; border-radius: 10px; box-shadow: 0 24px 50px -12px rgba(0,0,0,.6), 0 4px 12px rgba(0,0,0,.3); opacity: 0; transition: opacity .3s; } #lapse.fin #lpHero .hs { opacity: 1; transition: opacity .6s .4s; }
+  #lpHero .hl { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255,255,255,.4) 50%, transparent 56%); transform: translateX(-60%); }
+  #lpName { position: absolute; left: 0; top: 0; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; } #lapse.fin #lpName { opacity: 1; transition: opacity .5s .55s; }
+  #lpName b, #lpName span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lpName b { font-size: 18px; letter-spacing: -.01em; } #lpName span { margin-top: 3px; font-size: 14px; color: var(--muted); }
+  #lpBar { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; margin: 0 -8px; }
+  #lpBar button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; transition: opacity .35s; } #lpBar #lpX { font-size: 17px; }
+  #lpBar button:disabled { opacity: .25; } #lapse:not(.ui) #lpBar button { opacity: 0; } #lapse:not(.ui) #lpBar button:focus-visible { opacity: 1; }
+  #lpBar button:focus-visible, #lpSeek:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: -2px; }
+  #lpSeek { position: relative; flex: 1; height: 44px; cursor: pointer; touch-action: none; border-radius: 8px; outline: none; }
+  #lpSeek i { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: rgba(127,127,127,.28); overflow: hidden; }
+  #lpSeek i s { position: absolute; inset: 0; background: var(--accent-hi); transform: scaleX(0); transform-origin: 0 50%; }
+  #lpSeek u { position: absolute; left: 0; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; } #lpSeek u::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--accent-hi); transform: scale(0); transition: transform .25s cubic-bezier(.3,1.5,.5,1); }
+  #lapse.ui #lpSeek u::before { transform: scale(1); } #lapse.drag #lpSeek u::before { transform: scale(1.5); }
+  @media (max-width: 350px) { #lpHead b { font-size: 38px; } }
+  @media (min-width: 900px) { #lapse { padding-left: 48px; padding-right: 48px; padding-top: 32px; } #lpHead b { font-size: 60px; } #lpName b { font-size: 24px; } #lpName span { font-size: 16px; } }
+</style>
+<div id="lapse" role="dialog" aria-modal="true" aria-label="This month" tabindex="-1">
+<div id="lpHead"><div><b id="lpDay"></b><span id="lpMon"></span></div><div id="lpTime"><b id="lpHrs"></b><span id="lpNote"></span></div></div>
+<div id="lpStage"></div>
+<div id="lpBar"><button type="button" id="lpX" aria-label="Close">✕</button><div id="lpSeek" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0" aria-valuemax="100"><i><s></s></i><u></u></div><button type="button" id="lpPrev" aria-label="Earlier month">‹</button><button type="button" id="lpNext" aria-label="Later month">›</button></div>
+</div>
+<script id="lapsejs">
+(function () { try {
+// ---------- every play, from the synced log plus this device, with its CD, stop and shuffle details ----------
+const key = (a, t) => norm(a) + "|" + norm(t), cdOf = new Map(CDS.map((c) => [key(c.a, c.t), c])), calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const memo = { at: 0, up: 0, rows: null, busy: null };
+function readSynced(j) {
+  const gone = removedMids(), seen = new Set(), out = [];
+  for (const m of j.messages || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "") || gone.has(m.id)) continue;
+    const pid = (e.footer && e.footer.text) || m.id; if (seen.has(pid)) continue; seen.add(pid);
+    const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song && k >= 0 ? desc.slice(0, k) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
+    const c = cdOf.get(key(artist, album)); out.push({ pid, cd: c ? c.id : "", t: Date.parse(e.timestamp || m.timestamp), secs: lenS(f.Length), song, track: +f.Track || 0, name: song ? postTitle(e.title) : "", stopped: !!f.Stopped, shuffle: !!f.Shuffle });
+  }
+  return out;
+}
+function sync() {   // at most one request at a time; the last good copy is kept
+  if (memo.rows && Date.now() - memo.at < 90e3) return Promise.resolve(true);
+  return memo.busy || (memo.busy = fetchSynced(SYNC).then((j) => { memo.rows = readSynced(j); memo.up = Date.parse(j.updated || "") || 0; memo.at = Date.now(); return true; }, () => !!memo.rows).finally(() => { memo.busy = null; }));
+}
+function allPlays(cd) {   // read only: never touches the log, the queue or what is playing
+  const now = Date.now(), sm = stoppedMap(), have = new Set(), out = [], waiting = new Set(outbox.map((p) => p.id)), n = nowPlaying();
+  (memo.rows || []).forEach((r) => { have.add(r.pid); if ((!cd || r.cd === cd) && !undone[r.pid] && r.t <= now) out.push(Object.assign({}, r)); });
+  plays.forEach((p) => { if (have.has(p.id) || p.t > now || (cd && p.cd !== cd)) return; if (memo.rows && !waiting.has(p.id) && p.t < Math.min(now - 30 * 60e3, memo.up - 10 * 60e3)) return;   // an old play that is no longer in the log was removed on another device
+    out.push({ pid: p.id, cd: p.cd, t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60), song: p.kind === "song", track: p.track || 0, name: p.song || "", stopped: !!p.stopped, shuffle: !!p.shuffle }); });
+  out.forEach((r) => { const s = sm[r.pid]; if (s && s.secs < r.secs) { r.secs = s.secs; r.stopped = true; } if (n && n.p.id === r.pid && n.el < r.secs) { r.secs = n.el; r.live = true; } });   // still spinning: only what has been heard so far
+  return out.sort((a, b) => a.t - b.t);
+}
+
+// ---------- song heat ----------
+function heatOf(c, rows) {   // how often each song on this CD was heard
+  const tr = c.tr || [], n = tr.map(() => 0);
+  rows.forEach((r) => { if (r.cd !== c.id) return;
+    if (r.song) { let i = r.track - 1; if (!tr[i]) i = tr.findIndex((x) => x[0] === r.name); if (tr[i] && !(r.stopped && r.secs < tr[i][1] / 2)) n[i]++; return; }
+    if (!r.stopped && !r.live) { n.forEach((_, i) => n[i]++); return; }
+    if (r.shuffle) return;   // stopped halfway through a shuffle: no telling which songs those were
+    let at = 0; for (let i = 0; i < tr.length && at + tr[i][1] / 2 <= r.secs; i++) { n[i]++; at += tr[i][1]; } });
+  return n;
+}
+function drawHeat(c, first) { try {
+  if (ssCD !== c) return; const n = heatOf(c, allPlays(c.id)), max = Math.max(0, ...n), rows = $("ssList").children;
+  if (first) void $("ssList").offsetWidth;   // start from nothing, so the bars grow in
+  for (let i = 0; i < rows.length; i++) { rows[i].style.setProperty("--hd", first ? 160 + Math.min(i, 14) * 28 + "ms" : "0ms"); rows[i].style.setProperty("--heat", max ? (n[i] / max).toFixed(3) : 0); if (n[i]) rows[i].dataset.heard = n[i]; else delete rows[i].dataset.heard; }
+} catch (e) {} }
+openSongs = (function (f) { return function (c) { const r = f.apply(this, arguments); try { if (memo.rows) { drawHeat(c, true); sync().then(() => drawHeat(c, false)); } else sync().then(() => drawHeat(c, true)); } catch (e) {} return r; }; })(openSongs);
+$("ssList").addEventListener("click", () => { const c = ssCD; if (c) setTimeout(() => drawHeat(c, false), 0); });
+$("undo").addEventListener("click", () => { const c = ssCD; if (c && openSheet === $("songSheet")) setTimeout(() => drawHeat(c, false), 0); });
+
+// ---------- the month, played back ----------
+const L = $("lapse"), stage = $("lpStage"), barS = $("lpSeek").querySelector("s"), barU = $("lpSeek").querySelector("u"), DAY = 864e5;
+const monthOf = (t) => { const d = new Date(t + TZ3); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }, monthT = (m) => Date.UTC(Math.floor(m / 12), m % 12, 1) - TZ3, dayOf = (t) => new Date(t + TZ3).getUTCDate();
+const dustAt = (d) => { try { const v = dustLevel(d); if (v >= 0 && v <= 1) return v; } catch (e) {} return d <= 7 ? 0 : Math.min(1, .12 + .88 * Math.pow((d - 7) / 38, .8)); };   // the shelf's own rules when they can be read
+const websAt = (d) => { try { const v = webStage(d); if (v >= 0) return v; } catch (e) {} return [14, 21, 30, 45, 60].filter((x) => d >= x).length; };
+const dustOK = () => { try { return dustOn(); } catch (e) { return true; } }, dustStart = () => { try { return DUST_FROM; } catch (e) { return Date.parse("2026-12-01T00:00:00+03:00"); } };
+let arr = null, rows = [], months = [], cur = 0, M = null, p = 0, playing = false, dur20 = 20000, raf = 0, last = 0, finT = 0, uiT = 0, run = 0, zTop = 1;
+
+async function loadArr() {
+  if (arr) return; try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), m = {};
+    (j.arrivals || []).forEach((a) => { const at = Date.parse(a.received + "T00:00:00+03:00"), k = key(a.artist, a.title); if (at) m[k] = Math.min(m[k] || Infinity, at); }); arr = m; } catch (e) {}
+}
+function dustPic() {   // one small picture of specks, made once
+  if (L.style.getPropertyValue("--lp-dust")) return; const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); let h = 11; const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 26; i++) { const x = r() * 128, y = r() * 128, z = 14 + r() * 26, q = g.createRadialGradient(x, y, 0, x, y, z); q.addColorStop(0, "rgba(214,208,190," + (.1 + r() * .16).toFixed(2) + ")"); q.addColorStop(1, "rgba(214,208,190,0)"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = "rgba(236,231,216," + (.25 + r() * .6).toFixed(2) + ")"; const z = r() < .85 ? 1 : 2; g.fillRect(r() * 128, r() * 128, z, z); }
+  L.style.setProperty("--lp-dust", "url(" + c.toDataURL() + ")");
+}
+function webPic(id, st) {   // a simpler web than the shelf's: these covers are small, so fewer and thicker threads
+  let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296, f = (x) => x.toFixed(1), k0 = Math.floor(r() * 2);
+  const corner = (k, size) => { const X = (x) => f(k % 2 ? 100 - x : x), Y = (y) => f(k > 1 ? 100 - y : y), sp = [0, 1, 2, 3].map((i) => { const a = i / 3 * Math.PI / 2 + (i % 3 ? (r() - .5) * .2 : 0), z = size * (.85 + r() * .3); return [Math.cos(a) * z, Math.sin(a) * z]; }); let d = "";
+    sp.forEach((s) => { d += `M${X(0)} ${Y(0)}L${X(s[0])} ${Y(s[1])}`; });
+    [.36, .64, .9].forEach((t) => { for (let i = 0; i < 3; i++) { const a = sp[i], b = sp[i + 1]; d += `M${X(a[0] * t)} ${Y(a[1] * t)}Q${X((a[0] + b[0]) * t * .4)} ${Y((a[1] + b[1]) * t * .4)} ${X(b[0] * t)} ${Y(b[1] * t)}`; } }); return d; };
+  let d = corner(k0, 40 + st * 5); if (st > 1) d += corner(k0 ? 2 : 3, 34 + st * 4); if (st > 3) d += corner(1 - k0, 44); if (st > 4) d += corner(k0 ? 3 : 2, 50) + "M0 62Q50 84 100 48";
+  const x = k0 ? 30 : 68, y = 40 + Math.floor(r() * 12), sp = st > 2 ? `<path class="l" d="M${x} 0V${y}"/><g transform="translate(${x} ${y})" stroke="#15130f" stroke-width="1.8"><path d="M-3 1Q-9 -5 -11 3M-3 4Q-9 4 -9 12M3 1Q9 -5 11 3M3 4Q9 4 9 12"/><circle r="5.5" cy="4" fill="#15130f" stroke="rgba(255,255,255,.35)" stroke-width=".7"/></g>` : "";
+  return `<path class="s" d="${d}"/><path class="l" d="${d}"/>${sp}`;
+}
+function build(mi) {   // the shelf as it stood that month
+  cur = mi; const key0 = months[mi], t0 = monthT(key0), end = monthT(key0 + 1), now = Date.now(), t1 = Math.min(end - 1, now), dustT = dustStart(), dusty = dustOK();
+  const evs = {}, before = {}, firstEver = {}; const mine = rows.filter((r) => { if (r.cd) { if (!(r.cd in firstEver)) firstEver[r.cd] = r.t; if (r.t < t0) before[r.cd] = r.t; } return r.t >= t0 && r.t < end; });
+  mine.forEach((r) => { if (!r.cd) return; const a = evs[r.cd] || (evs[r.cd] = []), l = a[a.length - 1];   // songs from one CD in one sitting count as one play
+    const same = l && r.song && l.song && r.t - l.end < 30 * 60e3; a.push({ t: r.t, end: r.t + r.secs * 1000, song: r.song, n: l ? l.n + (same ? 0 : 1) : 1, s: (l ? l.s : 0) + r.secs }); });
+  const pre = [0]; mine.forEach((r) => pre.push(pre[pre.length - 1] + r.secs));
+  const shelf = [], fresh = []; Object.values(byId).forEach((c) => { let at = (arr && arr[key(c.a, c.t)]) || 0; if (firstEver[c.id] && firstEver[c.id] < at) at = Math.max(t0 <= firstEver[c.id] ? t0 : 0, firstEver[c.id] - 60e3); if (at > t1) return; const o = { c, at: at >= t0 ? at : 0, ev: evs[c.id] || [], prior: Math.max(dustT, before[c.id] || 0, at || 0), k: 0, on: null, lvl: -1, web: -1, n: -1 }; (o.at ? fresh : shelf).push(o); });
+  fresh.sort((a, b) => a.at - b.at); const tiles = shelf.concat(fresh); stage.textContent = ""; const frag = document.createDocumentFragment();
+  tiles.forEach((o) => { const el = document.createElement("div"); el.className = "lt"; el.innerHTML = '<div class="lb"><i class="lg"></i><div class="lc"><div class="lv"></div><div class="ld"></div><div class="lf"></div></div><b class="ln"></b></div>';
+    const q = (s) => el.querySelector(s); Object.assign(o, { el, b: q(".lb"), g: q(".lg"), box: q(".lc"), v: q(".lv"), d: q(".ld"), f: q(".lf"), cnt: q(".ln") }); o.box.style.background = tileBg(o.c);
+    const src = coverSrc(o.c) || (o.c.c ? big(o.c.c) : ""); if (src) { const im = new Image(); im.alt = ""; im.draggable = false; im.decoding = "async"; im.onerror = () => im.remove(); im.src = src; o.box.prepend(im); }
+    frag.appendChild(el); });
+  const rank = tiles.slice().sort((a, b) => { const x = a.ev[a.ev.length - 1], y = b.ev[b.ev.length - 1]; return (y ? y.s : 0) - (x ? x.s : 0) || (y ? y.n : 0) - (x ? x.n : 0); }), top = rank[0] && rank[0].ev.length ? rank[0] : null;
+  if (top) { top.el.classList.add("top"); const h = document.createElement("div"); h.id = "lpHero"; h.innerHTML = '<div class="hy"><div class="hs"></div><div class="hc"><div class="hl"></div></div></div>'; h.querySelector(".hc").style.background = tileBg(top.c);
+    const im0 = top.box.querySelector("img"); if (im0) { const im = im0.cloneNode(); im.onerror = () => im.remove(); h.querySelector(".hc").prepend(im); }
+    const nm = document.createElement("div"); nm.id = "lpName"; const nb = document.createElement("b"), ns = document.createElement("span"); nb.textContent = top.c.t; ns.textContent = top.c.a; nm.append(nb, ns); frag.append(h, nm); }
+  stage.appendChild(frag);
+  M = { t0, t1, end, mine, pre, tiles, rank, top, dusty, day: -1, mins: -1, past: end <= now };
+  const days = (t1 - t0) / DAY; dur20 = Math.max(6000, Math.min(20000, days * 1600));
+  $("lpMon").textContent = new Date(monthT(key0) + TZ3).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); $("lpPrev").disabled = mi === 0; $("lpNext").disabled = mi === months.length - 1;
+  L.classList.remove("mv", "fin"); clearTimeout(finT); lay(); p = 0; render(true);
+}
+function fit(n, w, h, gap, cap) { let b = { s: 0, c: 1 }; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), s = Math.min(cap, (w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r); if (s > b.s) b = { s, c, r }; } return b; }
+function lay() {   // where every cover sits while the month runs, and where it goes at the end
+  if (!M) return; M.bar = $("lpSeek").clientWidth; const W = stage.clientWidth, H = stage.clientHeight, wide2 = W > H * 1.15, gap = W > 700 ? 10 : 7, n = M.tiles.length, G = fit(n, W, H, gap, 130), s = M.size = G.s, x0 = (W - G.c * s - gap * (G.c - 1)) / 2, y0 = (H - G.r * s - gap * (G.r - 1)) / 2;
+  M.tiles.forEach((o, i) => { o.el.style.width = o.el.style.height = s.toFixed(2) + "px"; o.x = x0 + (i % G.c) * (s + gap); o.y = y0 + Math.floor(i / G.c) * (s + gap); o.fx = o.x; o.fy = o.y; o.fz = 1; });
+  if (M.top) {
+    const h = Math.floor(wide2 ? Math.min(W * .4, H * .78) : Math.min(W * .74, H * .5)), nameH = 58, g2 = wide2 ? 8 : 5, m = Math.max(1, n - 1);
+    const hx = wide2 ? Math.max(0, W * .23 - h / 2) : (W - h) / 2, hy = wide2 ? (H - h - nameH) / 2 : 4, rx = wide2 ? hx + h + 56 : 0, ry = wide2 ? 0 : hy + h + nameH + 24, F = fit(m, W - rx, H - ry, g2, s), fw = F.c * F.s + g2 * (F.c - 1), fh = F.r * F.s + g2 * (F.r - 1), ox = rx + (W - rx - fw) / 2, oy = ry + (H - ry - fh) / (wide2 ? 2 : 2);
+    M.rank.filter((o) => o !== M.top).forEach((o, i) => { o.fx = ox + (i % F.c) * (F.s + g2); o.fy = oy + Math.floor(i / F.c) * (F.s + g2); o.fz = F.s / s; });
+    const he = $("lpHero"), nm = $("lpName"), nw = wide2 ? h : W; he.style.width = he.style.height = h + "px"; M.hero = { x: hx, y: hy, h, s }; nm.style.width = nw + "px"; nm.style.transform = `translate(${wide2 ? hx : 0}px, ${hy + h + 14}px)`;
+  }
+  place();
+}
+function place() {
+  const fin = L.classList.contains("fin"), h = M.hero;
+  M.tiles.forEach((o) => { o.el.style.transformOrigin = "0 0"; o.el.style.transform = fin ? `translate(${o.fx.toFixed(2)}px, ${o.fy.toFixed(2)}px) scale(${o.fz.toFixed(4)})` : `translate(${o.x.toFixed(2)}px, ${o.y.toFixed(2)}px)`; });
+  if (M.top) { const t = M.top; $("lpHero").style.transform = `translateX(${(fin ? h.x : t.x).toFixed(2)}px)`; $("lpHero").firstChild.style.transform = fin ? `translateY(${h.y}px)` : `translateY(${t.y.toFixed(2)}px) scale(${(h.s / h.h).toFixed(4)})`; }
+}
+function finale(on) {
+  clearTimeout(finT); if (!M || L.classList.contains("fin") === on) return; if (on && !M.top) return;
+  const go = () => { L.classList.add("mv"); void stage.offsetWidth; L.classList.toggle("fin", on); place(); swap(on); };
+  if (!on || calm()) return go();
+  M.top.b.animate([{ transform: "scale(1)" }, { transform: "scale(.88)" }], { duration: 130, easing: "ease-out" }); finT = setTimeout(() => { go();
+    const side = M.hero.x > M.top.x ? 1 : -1; $("lpHero").querySelector(".hc").animate([{ transform: "none", easing: "ease-in-out" }, { transform: `rotate(${side * 5}deg)`, offset: .34, easing: "cubic-bezier(.4,0,.3,1)" }, { transform: `rotate(${side * -1}deg)`, offset: .74, easing: "ease-in-out" }, { transform: "none" }], { duration: 960 });
+    $("lpHero").querySelector(".hl").animate([{ transform: "translateX(-60%)" }, { transform: "translateX(60%)" }], { duration: 900, delay: 780, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards" });
+    $("lpHrs").animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: .3, easing: "cubic-bezier(.3,0,.2,1)" }, { transform: "scale(1)" }], { duration: 760, delay: 420, easing: "ease-out" }); }, 125);
+}
+function swap(on) {   // the others step back while the top cover flies, then come up one by one in the order they were played most
+  (M.sw || []).forEach((a) => a.cancel()); M.sw = []; if (calm()) return; const out = on ? 220 : 150;
+  M.rank.filter((o) => o !== M.top).forEach((o, i) => { const wait = on ? 480 + i * 17 : 170 + (i % 9) * 12, rise = on ? 420 : 260, all = wait + rise;
+    M.sw.push(o.b.animate([{ transform: "scale(1)", opacity: 1, easing: "cubic-bezier(.4,0,.9,.6)" }, { transform: "scale(.82)", opacity: 0, offset: out / all }, { transform: on ? "translateY(26%) scale(.7)" : "scale(.9)", opacity: 0, offset: wait / all, easing: "cubic-bezier(.15,.8,.3,1)" }, { transform: on ? "translateY(-4%) scale(1.05)" : "scale(1)", opacity: 1, offset: 1 - rise * .4 / all, easing: "cubic-bezier(.4,0,.5,1)" }, { transform: "scale(1)", opacity: 1 }], { duration: all })); });
+}
+function heardAt(T) {   // seconds of music heard by then; a CD that is still spinning counts up to that moment
+  const a = M.mine; if (p >= 1) return M.pre[a.length]; let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].t <= T) lo = m + 1; else hi = m; }
+  let s = M.pre[lo]; for (let j = lo - 1; j >= 0 && j >= lo - 14; j--) { const over = (a[j].t - T) / 1000 + a[j].secs; if (over > 0) s -= Math.min(over, a[j].secs); } return s;
+}
+function render(jump) {   // draws the month at p (0 to 1); only what changed is written
+  if (!M) return; const T = p >= 1 ? M.t1 : M.t0 + (M.t1 - M.t0) * p; let star = null, drops = 0; const still = calm();
+  M.tiles.forEach((o) => {
+    const on = !o.at || T >= o.at, was = o.k, ev = o.ev; while (o.k < ev.length && ev[o.k].t <= T) o.k++; while (o.k && ev[o.k - 1].t > T) o.k--;
+    if (on !== o.on) { o.el.classList.toggle("away", !on); if (on && o.at && !jump && !still) drop(o, drops++); o.on = on; }
+    const e = o.k ? ev[o.k - 1] : null, n = e ? e.n : 0, days = (T - Math.max(o.prior, e ? e.t : 0)) / DAY, lvl = M.dusty && on ? Math.round(dustAt(days) * 25) / 25 : 0, web = M.dusty && on ? websAt(days) : 0, clean = o.k > was && !jump;
+    if (clean && (o.lvl > 0 || o.web > 0) && !still) sweep(o);
+    if (lvl !== o.lvl) { o.d.style.opacity = (lvl * .92).toFixed(2); o.lvl = lvl; }
+    if (web !== o.web) { o.web = web; if (o.svg) { o.svg.remove(); o.svg = null; } if (web) { const w = document.createElementNS("http://www.w3.org/2000/svg", "svg"); w.setAttribute("viewBox", "0 0 100 100"); w.innerHTML = webPic(o.c.id, web); o.box.insertBefore(w, o.f); o.svg = w; if (!jump && !still) w.animate([{ opacity: 0 }, { opacity: 1 }], 500); } }
+    const lit = n ? 0 : .5, glow = n ? (Math.min(1, .16 + .2 * (n - 1)) * (1 - lvl * .85)).toFixed(2) : "0"; if (o.lit !== lit) { o.v.style.opacity = lit; o.lit = lit; } if (o.glow !== glow) { o.g.style.opacity = glow; o.glow = glow; }
+    if (n !== o.n) { if (n > 1) o.cnt.textContent = n; o.cnt.classList.toggle("on", n > 1); o.n = n; }
+    if (clean) { if (!star || ev[o.k - 1].t > star.ev[star.k - 1].t) star = o; }
+  });
+  if (star && !still) pop(star);
+  const day = dayOf(T); if (day !== M.day) { M.day = day; $("lpDay").textContent = day; $("lpSeek").setAttribute("aria-valuetext", day + " " + $("lpMon").textContent); }
+  const mins = Math.round(heardAt(T) / 60); if (mins !== M.mins) { M.mins = mins; const h = Math.floor(mins / 60); $("lpHrs").innerHTML = (h ? h + "<small>h</small> " : "") + (mins % 60) + "<small>m</small>"; }
+  barS.style.transform = `scaleX(${p.toFixed(4)})`; barU.style.transform = `translateX(${(p * M.bar).toFixed(1)}px)`; const pc = Math.round(p * 100); if (M.pc !== pc) { M.pc = pc; $("lpSeek").setAttribute("aria-valuenow", pc); }
+}
+function pop(o) {   // the cover that just went on is the star of the moment
+  o.el.style.zIndex = ++zTop; const tilt = (zTop % 2 ? 1 : -1) * (2 + zTop % 3);
+  o.b.animate([{ transform: "scale(1)", easing: "ease-out" }, { transform: "scale(.93)", offset: .1, easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: `scale(1.34) rotate(${tilt}deg)`, offset: .38, easing: "cubic-bezier(.5,0,.3,1)" }, { transform: "scale(.98)", offset: .8, easing: "ease-in-out" }, { transform: "scale(1)" }], { duration: 640 });
+  o.f.animate([{ opacity: 0 }, { opacity: .34, offset: .22 }, { opacity: 0 }], { duration: 520, easing: "ease-out" });
+}
+function drop(o, i) {   // a new CD falls onto the shelf: turned a little, on a slight arc, with one bounce
+  o.el.style.zIndex = ++zTop; const side = zTop % 2 ? 1 : -1, x = side * (10 + (zTop * 7) % 18), r = -side * (10 + (zTop * 5) % 10), up = Math.round(o.y + stage.offsetTop + M.size * 1.6);
+  o.b.animate([{ transform: `translate(${x}px, ${-up}px) rotate(${r}deg) scale(1.2)`, easing: "cubic-bezier(.45,.05,.85,.75)" }, { transform: `translate(0, 0) rotate(${(-r * .12).toFixed(1)}deg) scale(1.02, .97)`, offset: .56, easing: "cubic-bezier(.2,.7,.4,1)" }, { transform: `translate(0, -9px) rotate(${(r * .16).toFixed(1)}deg)`, offset: .73, easing: "cubic-bezier(.6,0,.8,.5)" }, { transform: "translate(0, 0) scale(1.01, .985)", offset: .88 }, { transform: "none" }], { duration: 760 + (zTop * 37) % 90, delay: i * 62, fill: "backwards" });
+  o.v.animate([{ opacity: 0 }, { opacity: 0, offset: .75 }, { opacity: .5 }], { duration: 2400, delay: i * 62, fill: "backwards" });   // bright while it is new
+}
+function sweep(o) {   // the web snaps back and drifts off, the dust lifts
+  if (o.svg) { const w = o.svg; o.svg = null; o.web = 0; w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.9) translateY(-3%)", opacity: 1, offset: .2, easing: "cubic-bezier(.4,0,.8,.6)" }, { transform: "translateY(46%) rotate(9deg)", opacity: 0 }], { duration: 620, fill: "forwards" }).onfinish = () => w.remove(); }
+  const d = o.d.cloneNode(); d.style.transition = "none"; o.b.appendChild(d); d.style.borderRadius = "9%"; d.animate([{ transform: "scale(1)", opacity: Math.min(1, o.lvl + .15) }, { transform: "translate(6%, -10%) scale(1.45)", opacity: 0 }], { duration: 560, easing: "cubic-bezier(.15,.7,.4,1)", fill: "forwards" }).onfinish = () => d.remove();
+}
+const shown = () => openSheet === L && L.classList.contains("show");
+function ui(on) { clearTimeout(uiT); L.classList.toggle("ui", on); }
+function tick(now) {
+  raf = 0; if (!shown() || !playing) return; const dt = Math.min(250, Math.max(0, now - last)); last = now; p = Math.min(1, p + dt / dur20); render(false);
+  if (p < 1) raf = requestAnimationFrame(tick); else { playing = false; ui(true); finT = setTimeout(() => finale(true), calm() ? 0 : 620); }
+}
+function play(wait) { cancelAnimationFrame(raf); raf = 0; playing = true; clearTimeout(uiT); uiT = setTimeout(() => ui(false), 1600); const go = () => { last = performance.now(); raf = requestAnimationFrame(tick); }; if (wait) finT = setTimeout(() => { if (playing && shown()) go(); }, wait); else go(); }
+function pause() { playing = false; cancelAnimationFrame(raf); raf = 0; ui(true); }
+function toggle() { if (!M || !M.ready) return; if (p >= 1) { clearTimeout(finT); finale(false); p = 0; render(true); play(calm() ? 0 : 620); } else if (playing) { clearTimeout(finT); pause(); } else { clearTimeout(finT); play(0); } }
+function seekTo2(x) { clearTimeout(finT); p = Math.max(0, Math.min(1, x)); if (p < 1) finale(false); render(false); }
+function show(mi) { build(mi); M.ready = true; if (calm()) { p = 1; render(true); finale(true); pause(); } else { ui(true); play(350); } }
+async function openLapse() {
+  const me = ++run; dustPic(); showSheet(L); L.focus({ preventScroll: true }); $("lpNote").textContent = ""; ui(true); const nowM = monthOf(Date.now());
+  const ready = Promise.all([sync(), loadArr()]); let ok = null; await Promise.race([ready.then((r) => { ok = r[0]; }), sleep(250)]); if (me !== run || !shown()) return;
+  if (ok === null) { rows = []; months = [nowM]; build(0); M.mins = 0; $("lpHrs").textContent = ""; ok = (await ready)[0]; if (me !== run || !shown()) return; }   // slow connection: the shelf waits, the clock doesn't start
+  rows = allPlays(); months = [...new Set(rows.map((r) => monthOf(r.t)).concat(nowM))].sort((a, b) => a - b); $("lpNote").textContent = ok ? "" : "this device only"; show(months.length - 1);
+}
+function stop() { run++; playing = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(finT); clearTimeout(uiT); const me = run; setTimeout(() => { if (me === run) { stage.textContent = ""; M = null; } }, 260); }   // closed by any way: nothing keeps running
+new MutationObserver(() => { const on = L.classList.contains("show"); if (!on && L.dataset.on) { delete L.dataset.on; stop(); } else if (on) L.dataset.on = 1; }).observe(L, { attributes: true, attributeFilter: ["class"] });
+$("lpX").addEventListener("click", () => hideSheet());
+$("lpPrev").addEventListener("click", () => { if (cur > 0 && M && M.ready) show(cur - 1); }); $("lpNext").addEventListener("click", () => { if (cur < months.length - 1 && M && M.ready) show(cur + 1); });
+L.addEventListener("click", (e) => { if (!e.target.closest("#lpBar")) toggle(); });
+{ const sk = $("lpSeek"); let held = false, was = false; const at = (e) => { const r = sk.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  sk.addEventListener("pointerdown", (e) => { if (!M || !M.ready) return; held = true; was = playing; pause(); try { sk.setPointerCapture(e.pointerId); } catch (err) {} L.classList.add("drag"); seekTo2(at(e)); });
+  sk.addEventListener("pointermove", (e) => { if (held) seekTo2(at(e)); });
+  const end = () => { if (!held) return; held = false; L.classList.remove("drag"); if (!M || !shown()) return; if (p >= 1) finT = setTimeout(() => finale(true), 200); else if (was) play(0); };
+  sk.addEventListener("pointerup", end); sk.addEventListener("pointercancel", end); }
+L.addEventListener("keydown", (e) => { if (!M || !M.ready || (e.target.tagName === "BUTTON" && e.key === " ")) return; if (e.key === " ") { e.preventDefault(); toggle(); } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); pause(); seekTo2(p + (e.key === "ArrowLeft" ? -1 : 1) * DAY / (M.t1 - M.t0)); if (p >= 1) finale(true); } });
+addEventListener("resize", () => { if (M && shown()) { L.classList.remove("mv"); lay(); render(true); } });
+{ const b = document.createElement("button"); b.type = "button"; b.className = "mi"; b.id = "mLapse"; b.innerHTML = "<div><b>This month</b><span>your shelf, day by day</span></div>"; const d = $("mCal").style.getPropertyValue("--d"); if (d) b.style.setProperty("--d", d); $("mCal").after(b); b.addEventListener("click", viaMenu(openLapse)); }
+window.lapseDev = { heatOf, allPlays, openLapse, state: () => ({ p, playing, cur, months, raf, tiles: M ? M.tiles.length : 0, fin: L.classList.contains("fin") }), set: (x) => { pause(); seekTo2(x); }, sync, forget: () => { memo.rows = null; memo.at = 0; arr = null; } };
+} catch (e) { console.error("lapse", e); } })();
+</script>
+<!-- ================= end of month time-lapse + song heat ================= -->
 <script id="v42lookjs">
 // v42 look: when a sheet opens the page sinks back towards the middle of what is on screen (not the top of the page)
 (function () { try {
