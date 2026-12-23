@@ -584,6 +584,21 @@
   #reqs .rqx .cv { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; } #reqs .rqx .cv img { width: calc((100% - 24px) / 5); max-width: 64px; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
   #reqs .rqx button { flex: none; font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 16px; background: var(--accent); color: var(--accent-ink); cursor: pointer; margin-left: auto; }
   @keyframes rqIn { from { opacity: 0; transform: translateY(8px); } }
+  /* called it: the page guessed the CD he just put on. And a friend who did */
+  .calledit { --ci-soft: linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1);
+    position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; background: var(--bg); perspective: 640px; }
+  .calledit .cil, .calledit .cic, .calledit .cic > * { position: absolute; inset: 0; border-radius: inherit; } .calledit .cil { animation: ciLift .82s ease-in-out both; transform-style: preserve-3d; }
+  .calledit .cic { transform-style: preserve-3d; transform: rotateY(180deg); animation: ciAim .13s ease-out both, ciTurn .72s cubic-bezier(.3,.7,.25,1.05) .13s forwards; } @supports (transition-timing-function: linear(0, 1)) { .calledit .cic { animation-timing-function: ease-out, var(--ci-soft); } }
+  .calledit .cic > * { -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden; } .calledit .cif img { opacity: 1; transform: none; filter: none; }
+  .calledit .cib { transform: rotateY(180deg); color: #f1fbf4; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+    background: repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.035) 0 1px, transparent 1px 5px), linear-gradient(150deg, #1f5a38, #0d2a1a 72%); }
+  .calledit .cib::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 34%, rgba(255,255,255,.2) 50%, transparent 66%); transform: translateX(110%); animation: ciSheen .8s cubic-bezier(.3,.1,.3,1) .4s both; }
+  .calledit b { font-size: 19px; font-weight: 750; letter-spacing: -.025em; line-height: 1.1; animation: ciUp .5s cubic-bezier(.2,.9,.3,1.15) .46s both; } .calledit i { font-style: normal; font-size: 11.5px; margin-top: 4px; color: #a9dfbc; animation: ciUp .5s cubic-bezier(.2,.9,.3,1.15) .52s both; }
+  .calledit.out .cil { animation: ciLift2 .5s ease-in-out both; } .calledit.out .cic { animation: ciBack .5s cubic-bezier(.45,.05,.25,1) both; }
+  @keyframes ciAim { to { transform: rotateY(-13deg); } from { transform: rotateY(0); } } @keyframes ciTurn { from { transform: rotateY(-13deg); } to { transform: rotateY(180deg); } } @keyframes ciBack { from { transform: rotateY(180deg); } to { transform: rotateY(360deg); } }
+  @keyframes ciLift { 0%, 100% { transform: none; } 16% { transform: scale(.955); } 38% { transform: scale(.84) rotate(-2.5deg); } } @keyframes ciLift2 { 50% { transform: scale(.86) rotate(2deg); } }
+  @keyframes ciSheen { from { transform: translateX(110%); } to { transform: translateX(-110%); } } @keyframes ciUp { from { opacity: 0; transform: translateY(7px); } }
+  #np .npf { margin-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--accent-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: ciUp .5s cubic-bezier(.2,.8,.2,1) both; } #np.tinted .npf { color: var(--text); }
   @media (prefers-reduced-motion: reduce) { body::before { animation: none !important; } body.sheeting #main { transform: none; opacity: 1; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -656,11 +671,12 @@ function shareNow(p) {   // the latest play (or "nothing") is shared with your o
 function addPlay(c, at, opts) {     // opts.noPost: the cloud scheduler already posts this one to Discord
   const t = at || Date.now(), play = buildPlay(c, t, opts && opts.id), quiet = !!(opts && opts.noPost);
   if (opts && opts.sh) play.shuffle = opts.sh;
+  if (!opts && (at || tapVia)) play.id += at ? "-e" : tapVia;   // logged for earlier, or not his own pick
   plays.unshift(play);
   lastPlayId = quiet ? null : play.id;
   saveLog(); wipeDust(c.id);
   if (!quiet) { outbox.push(play); saveQ(); flush(); }
-  if (!opts) { ldTap(c.id, t); shareNow(play); }   // a CD you tap goes into the player (queue plays get there through the queue)
+  if (!opts) { ldTap(c.id, t); shareNow(play); ciTap(play); }   // a CD you tap goes into the player (queue plays get there through the queue)
   return play;
 }
 function addSong(c, n) {
@@ -998,7 +1014,7 @@ function dealFive() {
     b.style.background = document.querySelector('.tile[data-id="' + c.id + '"]').style.background;
     const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); if (coverSrc(c)) im.src = coverSrc(c); else im.remove(); const tag = document.createElement("i"); tag.textContent = i + 1;
     b.append(im, tag);
-    b.addEventListener("click", () => { if (b.classList.contains("done")) return; b.classList.add("done"); logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]')); });
+    b.addEventListener("click", () => { if (b.classList.contains("done")) return; b.classList.add("done"); tapVia = "-5"; try { logAlbum(c.id, document.querySelector('.tile[data-id="' + c.id + '"]')); } finally { tapVia = ""; } });
     box.appendChild(b);
   });
   const ol = document.createElement("ol");
@@ -1474,7 +1490,7 @@ async function refreshSyncedLast() {
   try { const j0 = await fetchSynced(SYNC), qq = j0 && j0.queue; qReload();
     if (qq && qq.mid && qq.mid !== Q.annMid && !qq.paused && (qq.items || []).length && qq.items.every((x) => x[2] + x[3] * 1000 < Date.now() - 15 * 60e3)) fetch(HOOK + "/messages/" + qq.mid, { method: "DELETE" }).catch(() => {});
   } catch (e) {}
-  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
+  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); ciFeed(j); const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
@@ -1543,7 +1559,7 @@ async function boardGet() {
   if (!boardMid) { try { const r = await fetch("./board.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return null; boardMid = (await r.json()).mid || null; } catch (e) { return null; } }
   if (!boardMid) return null;
   const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { cache: "no-store" }); if (!r.ok) throw new Error("board " + r.status);
-  const d = String((((await r.json()).embeds || [])[0] || {}).description || ""), i = d.indexOf("[");
+  const bj = await r.json(); callsTxt = String(bj.content || ""); const d = String(((bj.embeds || [])[0] || {}).description || ""), i = d.indexOf("[");
   let v = []; try { v = i < 0 ? [] : JSON.parse(d.slice(i)); } catch (e) {}
   return Array.isArray(v) ? v.filter((x) => x && x.id) : [];
 }
@@ -1583,7 +1599,7 @@ function drawReqs() {
     if (e.k === "req") {
       const c = byId[e.cd]; cv.appendChild(pic(c)); cv.setAttribute("aria-label", c.t + (e.song ? " · " + e.song : "") + " · " + e.n); cv.title = (e.song ? e.song + " · " : "") + c.t + (e.why ? " · " + e.why : "");
       nm.textContent = e.n;
-      cv.addEventListener("click", () => { logAlbum(e.cd, document.querySelector('.tile[data-id="' + e.cd + '"]')); if (reqPlayed(e)) { it.classList.add("gone"); setTimeout(drawReqs, 250); } });
+      cv.addEventListener("click", () => { tapVia = "-r"; try { logAlbum(e.cd, document.querySelector('.tile[data-id="' + e.cd + '"]')); } finally { tapVia = ""; } if (reqPlayed(e)) { it.classList.add("gone"); setTimeout(drawReqs, 250); } });
     } else {
       it.classList.add("bl"); if (reqOpen === e.id) it.classList.add("open");
       e.cds.filter((id) => byId[id]).slice(0, 3).reverse().forEach((id, k, a) => { const im = pic(byId[id]); im.style.left = (a.length - 1 - k) * 22 + "px"; im.style.transform = "rotate(" + ((a.length - 1 - k) * 4 - 4) + "deg)"; cv.appendChild(im); });
@@ -1609,6 +1625,132 @@ function reqQueue(e) {   // a friend's changer into the queue, like Pick 5's "Qu
 }
 $("undo").addEventListener("click", () => setTimeout(drawReqs, 50));   // undoing a requested CD's play brings the request back
 setTimeout(boardLoad, 800); setInterval(boardLoad, 60000); setInterval(drawReqs, 15000); document.addEventListener("visibilitychange", boardLoad);
+
+// ---------- Called it: the page quietly guesses his next CD, and only speaks when it was right ----------
+/* called-it core: needs nothing else, so wrapped.html can use it as it is.
+   Rows: { id, t, cd (or artist + album), song / kind / track }, any order. One guess per play, made from the plays before it only, so every device counts the same. */
+const CALLED_FROM = Date.UTC(2026, 11, 23, 21);   // 24 Dec 2026, 00:00 in Syria: plays from before the guesses existed don't count
+function calledItRun(rows, from, to) {
+  const H = 36e5, D = 864e5, TZ = 3 * H, seen = new Set(), log = [];
+  for (const r of rows) {
+    const id = r.id || "", cd = r.cd || (r.album ? r.artist + "|" + r.album : ""), m = /^[ps]([0-9a-z]{8})|-([0-9a-z]{8})$/.exec(id); if (!cd || (id && seen.has(id))) continue; seen.add(id);
+    log.push({ id, cd, song: r.kind === "song" || !!r.song || r.track >= 0 && r.kind !== "album" && r.song === undefined, t: m ? parseInt(m[1] || m[2], 36) : r.t });   // the id keeps the first time, whatever is edited later
+  }
+  log.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  const cds = new Map(), after = new Map(), list = []; let total = 0, prev = null;
+  const guess = () => {   // what follows this CD counts most; then this time of day, this weekday, the last 7 days and being overdue
+    const T = prev.t, h = Math.floor((T + H + TZ) / H) % 24, wd = Math.floor((T + H + TZ) / D) % 7, next = after.get(prev.cd); let best = null, bs = -1;
+    for (const [cd, o] of cds) {
+      if (cd === prev.cd) continue;
+      let s = 10 * ((next && next.get(cd)) || 0) + o.wd[wd] + o.hr[h];
+      for (let k = o.ts.length - 1; k >= 0 && T - o.ts[k] < 7 * D; k--) s++;
+      const n = o.ts.length, last = o.ts[n - 1]; if (n > 1 && (T - last) * (n - 1) > last - o.ts[0]) s++;
+      if (s > bs || (s === bs && last > best.last)) { bs = s; best = { cd, last }; }
+    }
+    return best && best.cd;
+  };
+  for (const r of log) {
+    if (prev && !r.song && /^p[0-9a-z]+$/.test(r.id) && r.t >= from && r.t < to) { const g = guess(); if (g) { total++; if (g === r.cd) list.push(r.id); } }   // his own taps only: not the queue, Pick 5 or a friend's request
+    if (!r.song) {
+      if (prev) { const n = after.get(prev.cd) || new Map(); n.set(r.cd, (n.get(r.cd) || 0) + 1); after.set(prev.cd, n); }
+      const o = cds.get(r.cd) || { hr: new Array(24).fill(0), wd: new Array(7).fill(0), ts: [] }; cds.set(r.cd, o);
+      o.ts.push(r.t); for (let k = 22; k < 27; k++) o.hr[(Math.floor((r.t + TZ) / H) + k) % 24]++;   // that hour, give or take two
+      o.wd[Math.floor((r.t + TZ) / D) % 7]++;
+    }
+    prev = r;
+  }
+  return { hits: list.length, total, list, next: prev && guess(), after: prev && prev.id };
+}
+function calledItStats(rows, from, to) { const r = calledItRun(rows, from == null ? CALLED_FROM : from, to == null ? Infinity : to); return { hits: r.hits, total: r.total, list: r.list }; }
+/* called-it core: end */
+let tapVia = "";   // set while a tap comes from Pick 5 ("-5") or a friend's request ("-r"): it ends that play's id, so every device can tell
+let ciLog = null, ciUpd = 0, ciGuess = readJ("cdlog-calledit", null), ciSig = "", callsTxt = ""; const ciMine = new Set();
+function ciFeed(j) {   // the synced log, each time the page reads it
+  const by = new Map(CDS.map((c) => [c.a + "\u0001" + c.t, c.id])), rows = []; ciUpd = Date.parse(j.updated || "") || 0;
+  for (const m of j.messages || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "")) continue;
+    const song = e.title.startsWith("🎶"), d = (e.description || "").replace(/\*/g, ""), k = d.indexOf(" · from "), a = song && k >= 0 ? d.slice(0, k) : d, t = song ? (k < 0 ? "" : d.slice(k + 8)) : postTitle(e.title);
+    rows.push({ id: (e.footer && e.footer.text) || m.id, mid: m.id, cd: by.get(a + "\u0001" + t) || "", song, t: Date.parse(e.timestamp || m.timestamp) });
+  }
+  ciLog = rows; ciSig = ""; setTimeout(ciThink, 0);
+}
+function ciRows() {   // every device's plays: the synced log, what this one logged since, and what another device says is on now
+  if (!ciLog) return null;
+  const gone = removedMids(), now = Date.now(), here = new Set(plays.map((p) => p.id)), out = ciLog.filter((r) => !gone.has(r.mid) && !(ciMine.has(r.id) && !here.has(r.id))), have = new Set(out.map((r) => r.id));
+  const add = (p) => { if (p && p.id && p.cd && !have.has(p.id) && p.t <= now) { have.add(p.id); out.push({ id: p.id, cd: p.cd, song: p.kind === "song", t: p.t }); } }, late = (p) => p.t > Math.min(ciUpd - 12e4, now - 18e5);
+  plays.forEach((p) => { ciMine.add(p.id); if (late(p) || outbox.some((o) => o.id === p.id)) add(p); });
+  try { const q = Q.now; if (q && q.id && late(q) && !(ciMine.has(q.id) && !here.has(q.id))) add(q); } catch (e) {}
+  return out;
+}
+function ciThink() {   // one guess per play, kept with its time as soon as the play before it is in the log
+  if (document.hidden) return; const rows = ciRows(); if (!rows) return;
+  const sig = rows.length + "|" + rows.reduce((a, r) => (r.t > a.t ? r : a), { t: 0 }).id; if (sig === ciSig) return; ciSig = sig;
+  const r = calledItRun(rows, Infinity, Infinity); if (r.next && !(ciGuess && ciGuess.after === r.after)) { ciGuess = { cd: r.next, after: r.after, at: Date.now() }; store.set("cdlog-calledit", JSON.stringify(ciGuess)); }
+}
+function ciTap(p) {   // right after a play of his own is logged; everything here waits its turn, the log never does
+  const g = ciGuess; ciMine.add(p.id);
+  setTimeout(() => { try {
+    if (g && g.cd === p.cd && g.at < p.t) { const r = calledItStats(ciRows() || []); if (r.list.includes(p.id)) ciShow(p, r.hits); }
+    ciThink();
+  } catch (e) {} }, 0);
+}
+function ciShow(p, n) {   // waits until the cover can be seen and its other animations are over
+  const t = document.querySelector('#grid .tile[data-id="' + p.cd + '"]'), t0 = Date.now(); if (!t) return;
+  const go = () => {
+    if (!t.isConnected || Date.now() - t0 > 20000 || !plays.some((x) => x.id === p.id)) return; const r = t.getBoundingClientRect();
+    if (Date.now() - t0 < 850 || document.hidden || openSheet || !r.width || r.bottom < 60 || r.top > innerHeight - 60 || t.classList.contains("cleaning") || t.classList.contains("wiping")) return void setTimeout(go, 200);
+    document.querySelectorAll(".calledit").forEach((x) => x.remove());
+    const mk = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt) x.textContent = txt; return x; }, b = mk("div", "calledit"), l = mk("div", "cil"), c = mk("div", "cic"), f = mk("div", "cif"), k = mk("div", "cib"), im = t.querySelector("img");
+    f.style.background = t.style.background; if (im && t.classList.contains("has")) { const i2 = new Image(); i2.alt = ""; i2.src = im.src; f.append(i2); }
+    k.append(mk("b", "", "Called it"), mk("i", "", n === 1 ? "first time" : n + " times")); c.append(f, k); l.append(c); b.append(l); t.appendChild(b);   // the cover turns over: the guess was on the back all along
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; if (calm && b.animate) b.animate([{ opacity: 0 }, { opacity: 1 }], 250);
+    setTimeout(() => b.classList.add("out"), 2500); setTimeout(() => b.remove(), calm ? 2500 : 3010);
+  }; go();
+}
+$("undo").addEventListener("click", () => document.querySelectorAll(".calledit").forEach((x) => x.remove()));
+// ---- call the next CD, the shared part: the same lines are in index.html and friends.html ----
+// Friends' calls live in the text of the requests board message (its list of requests is in the embed, so neither can overwrite the other):
+// calls:[[name, right, total, month as 2612, start of the last play they got right, [[CD, called at, changed at], ...]], ...]   times are seconds in base 36
+const cnHash = (id) => { let h = 5381; for (const ch of String(id)) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h.toString(36); };
+const cnStart = (p) => { const m = /^p([0-9a-z]{8})/.exec(p.id || ""); return m ? parseInt(m[1], 36) : p.t; };   // the moment he logged it: seeking moves a play's time, never its id
+const cnCounts = (p) => !p.song && p.kind !== "song" && /^p/.test(p.id || "") && !/-r$/.test(p.id);   // albums he puts on himself: queue CDs are public before they play, and a friend asked for a "-r" one
+const cnMonth = (ms) => { const d = new Date(ms + 108e5); return (d.getUTCFullYear() % 100) * 100 + d.getUTCMonth() + 1; };   // Syria time
+const cnName = (s) => [...String(s == null ? "" : s).replace(/\p{C}/gu, "").replace(/\s+/gu, " ").trim()].slice(0, 24).join("").trim();
+const cnKey = (s) => cnName(s).normalize("NFKC").toLowerCase();
+function cnRead(text) {   // anything odd is left out, one friend at a time
+  const i = String(text || "").indexOf("calls:["), out = new Map(), top = Date.now() / 1000 + 172800, int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max; let v = [];
+  try { v = i < 0 ? [] : JSON.parse(text.slice(i + 6)); } catch (e) {}
+  for (const x of Array.isArray(v) ? v : []) {
+    if (!Array.isArray(x) || typeof x[0] !== "string" || !int(x[1], 999) || !int(x[2], 999) || x[1] > x[2] || !int(x[3], 9912) || !Array.isArray(x[5]) || x[5].length > 4) continue;
+    const sec = (s) => (typeof s === "string" && /^[0-9a-z]{6}$/.test(s) ? parseInt(s, 36) : 0), n = cnName(x[0]);
+    const segs = x[5].map((s) => (Array.isArray(s) && typeof s[0] === "string" && /^[0-9a-z]{1,7}$/.test(s[0]) ? { h: s[0], from: sec(s[1]), to: sec(s[2]) } : {}));
+    if (!n || segs.some((s) => !s.from || s.from > top || (s.to && s.to < s.from))) continue;
+    const e = { n, r: x[1], w: x[2], m: x[3], hit: sec(x[4]), segs }, old = out.get(cnKey(n));
+    if (!old || cnLast(e) >= cnLast(old)) out.set(cnKey(n), e);
+  }
+  return [...out.values()];
+}
+const cnLast = (e) => e.segs.reduce((a, s) => Math.max(a, s.from), 0);
+function cnSettle(s, albums) {   // the first album that started a minute or more after the call, while the call stood. albums: [{ h, at }] in seconds, oldest first
+  const p = albums.find((x) => x.at >= s.from + 60 && (!s.to || x.at < s.to)); return p ? { p, ok: p.h === s.h } : null;
+}
+const cnAlbums = (rows) => rows.filter(cnCounts).map((p) => ({ id: p.id, h: p.cd ? cnHash(p.cd) : "", at: Math.floor(cnStart(p) / 1000) })).sort((a, b) => a.at - b.at);
+// ---- end of the shared part ----
+let cnSig = ""; const cnSeen = {};
+function cnLine() {   // "Taym called it" under what's playing, only when a friend was right
+  if (document.hidden) return; const n = nowPlaying(), p = n && n.p, box = $("np").querySelector(".npt"); let el = box.querySelector(".npf");
+  let names = [];
+  if (p && cnCounts(p)) {
+    const at = Math.floor(cnStart(p) / 1000), sig = p.id + "|" + callsTxt + "|" + ciSig;
+    if (sig !== cnSig) { cnSig = sig; const al = cnAlbums(ciRows() || []), s = (cnSeen[p.id] = cnSeen[p.id] || new Map());
+      cnRead(callsTxt).forEach((e) => { if (e.hit === at || e.segs.some((g) => { const x = cnSettle(g, al); return x && x.ok && x.p.id === p.id; })) s.set(cnKey(e.n), e.n); }); }
+    names = [...(cnSeen[p.id] || new Map()).values()];
+  }
+  const txt = !names.length ? "" : (names.length < 3 ? names.join(" and ") : names[0] + " and " + (names.length - 1) + " others") + " called it";
+  if (!txt) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.className = "npf"; box.appendChild(el); } if (el.textContent !== txt) el.textContent = txt;
+}
+setInterval(() => { try { ciThink(); cnLine(); } catch (e) {} }, 4000);
 
 // ---------- Share my week: a 1080x1920 story image of the last 7 days ----------
 let shareBlob = null;

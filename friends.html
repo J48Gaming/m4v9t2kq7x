@@ -84,6 +84,17 @@
   .chg .pick { margin-top: 8px; } .chg .recSearch { width: 100%; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
   .score { font-size: 72px; font-weight: 800; letter-spacing: -.05em; line-height: 1; margin-top: 4px; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; } .score i { font-style: normal; font-size: 30px; letter-spacing: 0; }
   .sline { color: var(--muted); margin: 6px 0 14px; } .chg .gbtn { text-align: center; } .chg .gbtn.sent { background: rgba(46,230,107,.22); border-color: rgba(46,230,107,.5); }
+  /* call J's next CD */
+  .cnx .recSearch { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; }
+  .cnx .ccb { display: flex; gap: 8px; margin-top: 12px; } .cnx .gbtn { text-align: center; } .ccgo { flex: 1; transition: opacity .2s; } .ccgo:disabled { opacity: .4; } .ccgo:not(:disabled) { background: var(--ac); border-color: transparent; color: #032011; }
+  .ccv { position: relative; width: 168px; height: 168px; margin: 8px auto 18px; perspective: 700px; } .ccv.sm { width: 132px; height: 132px; }
+  .ccy, .ccx, .ccs, .ccv img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; } .ccy, .ccx { transform-style: preserve-3d; } .ccv img { object-fit: cover; display: block; background: #0a2419; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .ccv img.bk { transform: rotateY(180deg); }
+  .ccs { inset: 2px; width: auto; height: auto; background: rgba(0,0,0,.45); box-shadow: 0 8px 16px rgba(0,0,0,.45); } .ccs.far { inset: 24px 18px 4px; background: rgba(0,0,0,.3); box-shadow: 0 22px 44px 16px rgba(0,0,0,.3); opacity: 0; }
+  .ccr1 { position: absolute; inset: -7px; border: 2px solid var(--ac); border-radius: 23px; pointer-events: none; }
+  .cct { display: block; font-size: 18px; line-height: 1.2; } .cca { display: block; color: var(--muted); font-size: 14px; } .ccl { color: var(--ac); font-size: 13px; font-weight: 800; margin: 8px 0 14px; } .ccl.no { color: var(--muted); }
+  .ccd { padding-bottom: 20px; } .ccw { text-align: left; font-weight: 800; margin: 20px 0 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .cct5 { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; } .cct5 th { font-size: 12px; font-weight: 500; color: var(--muted); } .cct5 th, .cct5 td { padding: 7px 0; text-align: right; width: 56px; } .cct5 th:first-child, .cct5 td:first-child { width: auto; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cct5 td { border-top: 1px solid var(--line); } .cct5 td:nth-child(2) { font-weight: 800; color: var(--ac); } .cct5 td:last-child { color: var(--muted); } .cct5 .me td:first-child { font-weight: 800; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -121,11 +132,11 @@ async function boardGet() {
   if (!boardMid) { try { boardMid = (await (await fetch("./board.json?t=" + Date.now(), { cache: "no-store" })).json()).mid || null; } catch (e) { return null; } }
   if (!boardMid) return null;
   const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { cache: "no-store" }); if (!r.ok) throw new Error("board " + r.status);
-  const d = String((((await r.json()).embeds || [])[0] || {}).description || ""), i = d.indexOf("[");
+  const bj = await r.json(); callsTxt = String(bj.content || ""); const d = String(((bj.embeds || [])[0] || {}).description || ""), i = d.indexOf("[");
   let v = []; try { v = i < 0 ? [] : JSON.parse(d.slice(i)); } catch (e) {}
   return Array.isArray(v) ? v.filter((x) => x && x.id) : [];
 }
-async function boardLoad() { try { const v = await boardGet(); if (v) { board = v; drawMine(); } } catch (e) {} }
+async function boardLoad() { try { const v = await boardGet(); if (v) { board = v; drawMine(); drawCall(); cnKeep(); } } catch (e) {} }
 async function boardEdit(fn) {   // read, change, write back (once more if it fails); newest 20 kept, well under Discord's size limit
   for (let k = 0; k < 2; k++) {
     try {
@@ -153,7 +164,7 @@ function parse(data) {
     const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from ");
     const artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : clean(e.title);
     const pz = /<t:(\d+)/.exec(f.Paused || ""), off = /(\d+(?::\d{2}){1,2}) (?:paused|earlier)/.exec(f.Paused || "");
-    out.push({ t: Date.parse(e.timestamp || m.timestamp), secs: secs(f.Length), song: song ? clean(e.title) : "", artist, album, track: +(String(f.Track || "").replace(/\D/g, "")) || 0,
+    out.push({ id, t: Date.parse(e.timestamp || m.timestamp), secs: secs(f.Length), song: song ? clean(e.title) : "", artist, album, track: +(String(f.Track || "").replace(/\D/g, "")) || 0,
       stopped: !!f.Stopped, pausedSince: pz && !f.Stopped ? +pz[1] * 1000 : 0, pausedOff: off ? secs(off[1]) * 1000 : 0, shuffle: !!f.Shuffle,
       img: cov(artist, album) || (e.thumbnail && e.thumbnail.url) || "" });
   }
@@ -282,6 +293,7 @@ function render() {
   const fresh = arrivals.filter((a) => Date.now() - Date.parse(a.received) < 30 * 864e5).slice(-8).reverse();
   if (fresh.length) h += '<section class="reveal"><h2>New on the shelf</h2><div class="shelf">' + fresh.map((a) => "<div>" + img(cov(a.artist, a.title)) + (Date.now() - Date.parse(a.received) < 7 * 864e5 ? "<i>NEW</i>" : "") + "</div>").join("") + "</div></section>";
   h += '<section class="reveal"><h2>Guess the CD</h2><div class="game" id="game"></div></section>';
+  h += '<section class="reveal"><h2>Call J\'s next CD</h2><div class="game cnx" id="call"></div></section>';
   h += '<section class="reveal"><h2>Fill J\'s changer</h2><div class="game chg" id="chg"></div></section>';
   const byDay = new Map(); mon.forEach((p) => { const k = dayStr(sy(p.t)), ak = akey(p.artist, p.album), v = byDay.get(k) || new Map(); v.set(ak, { s: ((v.get(ak) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
   const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
@@ -290,7 +302,7 @@ function render() {
   h += '<section class="reveal"><h2>' + esc(m0.toLocaleDateString([], { month: "long" })) + ' in covers</h2><div class="cal">' + cal + "</div></section>";
   h += '<section class="reveal"><h2>Recently played</h2>' + plays.slice(-8).reverse().map((p) => '<div class="row">' + img(p.img) + '<div class="t"><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + esc(new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })) + "</span></div></div>").join("") + "</section>";
   h += '<p class="foot">' + CDS.length + " CDs on the shelf · read-only · updates every few minutes</p>";
-  app.innerHTML = h; renderNow(); renderGame(); drawMine(); drawChanger();
+  app.innerHTML = h; renderNow(); renderGame(); drawMine(); drawChanger(); drawCall();
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 }
@@ -388,6 +400,147 @@ function drawChanger() {
     boardEdit((l) => l.concat([{ k: "blend", id: rid(), n: me(), cds: ids, m, at: Date.now() }]));
   };
 }
+// Call J's next CD: a friend names the next album he'll put on himself. It stands until he logs one, then it settles by itself from the log.
+// ---- call the next CD, the shared part: the same lines are in index.html and friends.html ----
+// Friends' calls live in the text of the requests board message (its list of requests is in the embed, so neither can overwrite the other):
+// calls:[[name, right, total, month as 2612, start of the last play they got right, [[CD, called at, changed at], ...]], ...]   times are seconds in base 36
+const cnHash = (id) => { let h = 5381; for (const ch of String(id)) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h.toString(36); };
+const cnStart = (p) => { const m = /^p([0-9a-z]{8})/.exec(p.id || ""); return m ? parseInt(m[1], 36) : p.t; };   // the moment he logged it: seeking moves a play's time, never its id
+const cnCounts = (p) => !p.song && p.kind !== "song" && /^p/.test(p.id || "") && !/-r$/.test(p.id);   // albums he puts on himself: queue CDs are public before they play, and a friend asked for a "-r" one
+const cnMonth = (ms) => { const d = new Date(ms + 108e5); return (d.getUTCFullYear() % 100) * 100 + d.getUTCMonth() + 1; };   // Syria time
+const cnName = (s) => [...String(s == null ? "" : s).replace(/\p{C}/gu, "").replace(/\s+/gu, " ").trim()].slice(0, 24).join("").trim();
+const cnKey = (s) => cnName(s).normalize("NFKC").toLowerCase();
+function cnRead(text) {   // anything odd is left out, one friend at a time
+  const i = String(text || "").indexOf("calls:["), out = new Map(), top = Date.now() / 1000 + 172800, int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max; let v = [];
+  try { v = i < 0 ? [] : JSON.parse(text.slice(i + 6)); } catch (e) {}
+  for (const x of Array.isArray(v) ? v : []) {
+    if (!Array.isArray(x) || typeof x[0] !== "string" || !int(x[1], 999) || !int(x[2], 999) || x[1] > x[2] || !int(x[3], 9912) || !Array.isArray(x[5]) || x[5].length > 4) continue;
+    const sec = (s) => (typeof s === "string" && /^[0-9a-z]{6}$/.test(s) ? parseInt(s, 36) : 0), n = cnName(x[0]);
+    const segs = x[5].map((s) => (Array.isArray(s) && typeof s[0] === "string" && /^[0-9a-z]{1,7}$/.test(s[0]) ? { h: s[0], from: sec(s[1]), to: sec(s[2]) } : {}));
+    if (!n || segs.some((s) => !s.from || s.from > top || (s.to && s.to < s.from))) continue;
+    const e = { n, r: x[1], w: x[2], m: x[3], hit: sec(x[4]), segs }, old = out.get(cnKey(n));
+    if (!old || cnLast(e) >= cnLast(old)) out.set(cnKey(n), e);
+  }
+  return [...out.values()];
+}
+const cnLast = (e) => e.segs.reduce((a, s) => Math.max(a, s.from), 0);
+function cnSettle(s, albums) {   // the first album that started a minute or more after the call, while the call stood. albums: [{ h, at }] in seconds, oldest first
+  const p = albums.find((x) => x.at >= s.from + 60 && (!s.to || x.at < s.to)); return p ? { p, ok: p.h === s.h } : null;
+}
+const cnAlbums = (rows) => rows.filter(cnCounts).map((p) => ({ id: p.id, h: p.cd ? cnHash(p.cd) : "", at: Math.floor(cnStart(p) / 1000) })).sort((a, b) => a.at - b.at);
+// ---- end of the shared part ----
+let callsTxt = "", cnSkew = 0; const call = { pick: "", q: "", top: 0, edit: false, busy: false, err: "", from: null };
+const cnNow = () => Math.floor((Date.now() + cnSkew) / 1000), cn36 = (s) => (s ? s.toString(36) : "");
+const cnPlays = () => cnAlbums(plays.map((p) => ({ id: p.id, t: p.t, song: p.song, cd: (cdOf(p.artist, p.album) || {}).id })));
+function cnTotals(e, albums) {   // this month: what's been added up, plus calls that have settled since
+  const m = cnMonth(Date.now()); let r = e.m === m ? e.r : 0, w = e.m === m ? e.w : 0;
+  e.segs.forEach((s) => { const x = cnSettle(s, albums); if (x && cnMonth(x.p.at * 1000) === m) { w++; if (x.ok) r++; } }); return { r, w };
+}
+function cnFold(e, albums) {   // settled calls go into the totals; one that was changed waits up to 2 hours, in case the log is behind
+  const t = cnTotals(e, albums), now = cnNow(), o = { n: e.n, r: t.r, w: t.w, m: cnMonth(Date.now()), hit: e.hit, segs: [] };
+  e.segs.forEach((s) => { const x = cnSettle(s, albums); if (x) { if (x.ok) o.hit = Math.max(o.hit, x.p.at); } else if (!s.to || now - s.to < 7200) o.segs.push(Object.assign({}, s)); }); return o;
+}
+function cnText(list) {   // the oldest friends drop out first if it ever gets near Discord's 2000 characters
+  const l = list.slice().sort((a, b) => cnLast(b) - cnLast(a)), str = () => "Requests board\ncalls:" + JSON.stringify(l.map((e) => [e.n, e.r, e.w, e.m, cn36(e.hit), e.segs.map((s) => (s.to ? [s.h, cn36(s.from), cn36(s.to)] : [s.h, cn36(s.from)]))])).replace(/[<@#:\/`]/g, (c) => "\\u00" + c.charCodeAt(0).toString(16));
+  let s = str(); while (s.length > 1900 && l.length > 1) { l.pop(); s = str(); } return s;
+}
+async function cnPut(make) {   // write one friend's line, then look again: if another friend wrote at the same moment and it's gone, write it once more
+  const key = cnKey(me()), last = (e) => e.segs[e.segs.length - 1] || {}; let mine = null, bad = 0;
+  for (let k = 0; k < 8 && bad < 3; k++) {
+    try {
+      if (await boardGet() === null) return null;
+      const list = cnRead(callsTxt), had = list.find((e) => cnKey(e.n) === key);
+      if (mine && had && last(had).h === last(mine).h && last(had).from === last(mine).from) return mine;
+      if (!mine) mine = make(had);
+      const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: cnText(list.filter((e) => cnKey(e.n) !== key).concat([mine])), allowed_mentions: { parse: [] } }) });
+      if (!r.ok) throw new Error("calls " + r.status);
+      const off = Date.parse((await r.json()).edited_timestamp || "") - Date.now() - cnSkew;
+      if (Math.abs(off) > 20000) { cnSkew += off; const s = last(mine); s.from += Math.round(off / 1000); mine.segs.forEach((x) => { if (x.to) x.to = Math.min(x.to, s.from); }); continue; }   // this phone's clock is wrong: Discord's counts
+      await new Promise((res) => setTimeout(res, 700 + Math.random() * 1300));
+    } catch (e) { bad++; await new Promise((res) => setTimeout(res, 900 + Math.random() * 900)); }
+  }
+  return null;
+}
+async function cnSend(id) {
+  if (call.busy) return; call.busy = true; call.err = ""; drawCall();
+  const got = await cnPut((had) => {
+    const now = cnNow(), o = had || { n: "", r: 0, w: 0, m: cnMonth(Date.now()), hit: 0, segs: [] }; o.segs.forEach((s) => { if (!s.to) s.to = Math.max(now, s.from); });
+    const f = cnFold(o, cnPlays()); f.n = cnName(me()); f.segs = f.segs.filter((s) => s.to - s.from >= 60).slice(-2).concat([{ h: cnHash(id), from: now, to: 0 }]); return f;
+  });
+  const at = document.querySelector("#call .pick .on"), gr = at && at.parentNode.getBoundingClientRect(), ar = at && at.getBoundingClientRect();
+  call.busy = false; if (got) { call.from = ar && ar.bottom > gr.top && ar.top < gr.bottom ? ar : {}; call.pick = ""; call.q = ""; call.top = 0; call.edit = false; try { localStorage.setItem("cdf-call", cnText([got])); } catch (e) {} } else call.err = "Couldn't lock it in, try again";
+  drawCall();
+}
+async function cnKeep() {   // a late write by another friend can put back an older list: put this friend's own call back
+  if (call.busy || !me() || !boardMid) return; let old = null; try { old = cnRead(localStorage.getItem("cdf-call"))[0]; } catch (e) {}
+  if (!old || cnKey(old.n) !== cnKey(me()) || cnNow() - cnLast(old) > 7 * 86400) return;
+  const had = cnRead(callsTxt).find((e) => cnKey(e.n) === cnKey(old.n)); if (had && cnLast(had) >= cnLast(old)) return;
+  call.busy = true; await cnPut(() => old); call.busy = false; drawCall();
+}
+const cnSoft = "linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1)";
+const cnPop = "linear(0, 0.0404, 0.143, 0.284, 0.442, 0.599, 0.745, 0.871, 0.972, 1.05, 1.1, 1.13, 1.14, 1.14, 1.13, 1.11, 1.09, 1.06, 1.04, 1.02, 1.01, 0.996, 0.988, 0.983, 0.98, 0.98, 0.981, 0.984, 0.987, 0.99, 0.993, 0.996, 0.998, 1, 1, 1, 1, 1, 1, 1, 1)";
+const cnCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cnMove(el, frames, duration, easing, delay) {   // springs where the browser knows them, a plain curve where it doesn't
+  if (!el.animate) return; if (cnCalm()) { frames = [{ opacity: 0 }, { opacity: 1 }]; duration = 250; easing = "ease"; delay = 0; }
+  const o = { duration, delay: delay || 0, fill: "backwards" }; try { return el.animate(frames, Object.assign({ easing }, o)); } catch (e) { return el.animate(frames, Object.assign({ easing: "cubic-bezier(.2,.9,.3,1.15)" }, o)); }
+}
+function cnCover(c, back, mk, pic) {   // a cover with weight: x and y move apart so it travels in an arc, its shadow stays on the table
+  const el = mk("div", "ccv"), far = mk("div", "ccs far"), near = mk("div", "ccs"), y = mk("div", "ccy"), x = mk("div", "ccx"), front = pic(c, 400); x.append(front); if (back) { const b = pic(back, 400); b.className = "bk"; x.append(b); }
+  y.append(x); el.append(near, far, y); return { el, far, near, y, x };
+}
+function cnDrop(v, tx, from) {   // locked in: it flies from where it was picked, lands, and the ring closes on it
+  const ring = v.el.querySelector(".ccr1"), to = v.el.getBoundingClientRect(), has = from.width && !cnCalm(), dx = has ? from.left + from.width / 2 - to.left - to.width / 2 : 0, dy = has ? from.top + from.height / 2 - to.top - to.height / 2 : -18, z = has ? from.width / to.width : 1.1, tilt = dx > 0 ? 7 : -7;
+  cnMove(v.y, [{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], 620, cnSoft);
+  const at = [...Array(17)].map((_, k) => { const p = k / 16, e = p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2, up = Math.sin(Math.PI * p), dip = p > .8 ? Math.sin(Math.PI * (p - .8) / .2) * .02 : 0; return { x: dx * (1 - e), s: z + (1 - z) * e + up * .1 - dip, r: tilt * up * (1 - p * .4), up }; });
+  cnMove(v.x, at.map((k) => ({ transform: "translateX(" + k.x.toFixed(1) + "px) scale(" + k.s.toFixed(3) + ") rotate(" + k.r.toFixed(2) + "deg)" })), 620, "linear");
+  cnMove(v.far, at.map((k) => ({ opacity: k.up, transform: "translateX(" + k.x.toFixed(1) + "px)" })), 620, "linear"); cnMove(v.near, [{ opacity: 0 }, { opacity: 0, offset: .65 }, { opacity: 1 }], 620, "ease-in");
+  cnMove(ring, [{ opacity: 0, transform: "scale(1.2)" }, { opacity: 1, offset: .25 }, { opacity: 1, transform: "none" }], 560, cnPop, 540);
+  tx.forEach((t, i) => cnMove(t, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 420, "cubic-bezier(.2,.8,.2,1)", 500 + i * 40));
+}
+function cnReveal(done, c, g, mk, pic) {   // settled: the friend's cover turns over to the one J really played. Turns once, when it's in view
+  const el = mk("div", "ccd"), v = cnCover(g || c, c, mk, pic), tx = [mk("b", "cct", c ? c.t : "Another CD"), mk("span", "cca", c ? c.a : ""), mk("div", "ccl" + (done.ok ? "" : " no"), done.ok ? "You called it" : "You said " + (g ? g.t : "another CD"))];
+  v.el.classList.add("sm"); v.x.style.transform = "rotateY(180deg)"; el.append(v.el, ...tx); let ring = null; if (done.ok) { ring = mk("div", "ccr1"); v.el.append(ring); }
+  let seen = ""; try { seen = localStorage.getItem("cdf-call-seen"); } catch (e) {} if (seen === done.p.id) return el;
+  const hide = (o) => { v.x.style.transform = o ? "none" : "rotateY(180deg)"; tx.concat(ring || []).forEach((t) => { t.style.opacity = o ? 0 : ""; }); }; hide(true);
+  const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); setTimeout(() => {
+    if (!el.isConnected) return; try { localStorage.setItem("cdf-call-seen", done.p.id); } catch (e) {} hide(false); const calm = cnCalm();
+    cnMove(v.x, [{ transform: "rotateY(0deg)", easing: "ease-out" }, { transform: "rotateY(-14deg)", offset: .15, easing: "cubic-bezier(.4,0,.25,1)" }, { transform: "rotateY(187deg)", offset: .74, easing: "ease-in-out" }, { transform: "rotateY(180deg)" }], 880, "linear");
+    if (!calm) { cnMove(v.y, [{ transform: "none" }, { transform: "translateY(3px) scale(.97)", offset: .15 }, { transform: "translateY(-14px) scale(1.07) rotate(-2deg)", offset: .46 }, { transform: "none" }], 860, "ease-in-out"); cnMove(v.near, [{ opacity: 1 }, { opacity: 0, offset: .4 }, { opacity: 1 }], 860, "ease-in-out"); cnMove(v.far, [{ opacity: 0 }, { opacity: .8, offset: .46 }, { opacity: 0 }], 860, "ease-in-out"); }
+    if (ring) cnMove(ring, [{ opacity: 0, transform: "scale(1.2)" }, { opacity: 1, offset: .25 }, { opacity: 1, transform: "none" }], 560, cnPop, 740);
+    tx.forEach((t, i) => cnMove(t, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 420, "cubic-bezier(.2,.8,.2,1)", 640 + i * 50));
+  }, 450); }, { threshold: .8 }); setTimeout(() => io.observe(v.el), 0); return el;
+}
+function drawCall() {
+  const box = document.getElementById("call"); if (!box || !CDS.length) return;
+  const mk = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }, pic = (c, size) => { const im = mk("img"); im.alt = ""; im.loading = "lazy"; im.onerror = () => { im.style.visibility = "hidden"; }; im.src = c ? cov(c.a, c.t, size) : ""; return im; };
+  const list = cnRead(callsTxt), albums = cnPlays(), my = cnKey(me()), e = my ? list.find((x) => cnKey(x.n) === my) : null, open = e && e.segs.find((s) => !s.to), byH = new Map(CDS.map((c) => [cnHash(c.id), c]));
+  let done = open ? cnSettle(open, albums) : null, held = "";
+  if (done) { const ns = nowState(); let seen = null; try { seen = ns && localStorage.getItem("cdf-live-" + ns.p.t); } catch (x) {} if (ns && ns.p.id === done.p.id && !seen) { held = done.p.id; done = null; } }   // still guessing what's playing above: don't give it away here
+  const locked = open && !done && !call.edit, sig = JSON.stringify([callsTxt, albums.length, (albums[albums.length - 1] || {}).id, my, locked, held, call.pick, call.busy, call.err, cnMonth(Date.now())]);
+  if (box.dataset.sig === sig || (box.dataset.sig && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) return; box.dataset.sig = sig; box.textContent = "";
+  if (locked) {
+    const c = byH.get(open.h), cv = cnCover(c, null, mk, pic), b = mk("button", "gbtn", "Change"), tx = [mk("b", "cct", c ? c.t : ""), mk("span", "cca", c ? c.a : ""), mk("div", "ccl", "Locked in"), b]; b.type = "button"; b.onclick = () => { call.edit = true; drawCall(); };
+    cv.el.append(mk("div", "ccr1")); box.append(cv.el, ...tx); if (call.from) { cnDrop(cv, tx, call.from); call.from = null; }
+  } else {
+    if (done) box.append(cnReveal(done, byH.get(done.p.h), byH.get(open.h), mk, pic));
+    const q = mk("input", "recSearch"), grid = mk("div", "pick"), go = mk("button", "gbtn ccgo", call.busy ? "Locking in…" : "Lock it in"); q.placeholder = "Search his CDs"; q.autocomplete = "off"; q.value = call.q; go.type = "button"; go.disabled = !call.pick || call.busy;
+    const owned = CDS.filter((c) => c.c).sort((a, b) => (a.a + a.t).localeCompare(b.a + b.t));
+    const fill = () => { const f = norm(q.value); grid.textContent = ""; owned.filter((c) => !f || norm(c.a + " " + c.t).includes(f)).forEach((c) => { const b = mk("button", c.id === call.pick ? "on" : ""); b.type = "button"; b.title = c.t + " · " + c.a; b.setAttribute("aria-label", b.title); b.dataset.cn = c.id; b.append(pic(c, 200));
+      b.onclick = () => { if (call.busy) return; call.pick = c.id; go.disabled = false; grid.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); b.classList.add("on"); }; grid.append(b); }); };
+    q.oninput = () => { call.q = q.value; fill(); }; grid.onscroll = () => { call.top = grid.scrollTop; }; fill(); box.append(q, grid);
+    if (!cnName(me())) { const w = mk("div"); w.innerHTML = whoBox(); box.append(w.firstChild); box.querySelector("#whoOk").onclick = () => { const v = cnName(box.querySelector("#whoName").value); if (v) { try { localStorage.setItem("cdf-name", v); } catch (x) {} document.activeElement.blur(); drawCall(); drawMine(); } }; }
+    go.onclick = () => { if (!call.pick) return; if (!cnName(me())) { const i = box.querySelector("#whoName"); if (i) i.focus(); return; } cnSend(call.pick); };
+    const bar = mk("div", "ccb"); bar.append(go); if (open && !done) { const b = mk("button", "gbtn", "Cancel"); b.type = "button"; b.disabled = call.busy; b.onclick = () => { call.edit = false; call.pick = ""; drawCall(); }; bar.append(b); } box.append(bar); grid.scrollTop = call.top;
+    if (call.err) box.append(mk("div", "note", call.err));
+  }
+  const rank = list.map((x) => Object.assign({ n: x.n, k: cnKey(x.n) }, cnTotals(held ? Object.assign({}, x, { segs: x.segs.filter((s) => { const z = cnSettle(s, albums); return !z || z.p.id !== held; }) }) : x, albums))).filter((x) => x.w).sort((a, b) => b.r - a.r || a.w - b.w || (a.k < b.k ? -1 : 1)).slice(0, 10);
+  if (rank.length) {
+    const tb = mk("table", "cct5"), hd = mk("tr"); hd.append(mk("th", "", sy(Date.now()).toLocaleDateString([], { month: "long" })), mk("th", "", "Right"), mk("th", "", "Total")); tb.append(hd);
+    rank.forEach((x) => { const tr = mk("tr", x.k === my ? "me" : ""); tr.append(mk("td", "", x.n), mk("td", "", String(x.r)), mk("td", "", String(x.w))); tb.append(tr); });
+    box.append(mk("div", "ccw", "Who knows J best"), tb);
+  }
+}
+setInterval(() => { if (!document.hidden) try { drawCall(); } catch (e) {} }, 3000);
 async function freshen() {   // a newer friends page is out: reload, unless a friend is halfway through typing
   try { const h = await (await fetch("./friends.html?v=" + Date.now(), { cache: "no-store" })).text(), m = /const FBUILD = "([^"]+)"/.exec(h);
     const typing = [...document.querySelectorAll("textarea, input")].some((x) => x.value);
@@ -401,7 +554,7 @@ async function load(first) {
     try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
   }
   plays = parse(data); queue = data.queue || null; owner = data.owner || null; boardLoad();
-  if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
+  if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg, #call")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
   render();
 }
 load(true);
