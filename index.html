@@ -189,6 +189,22 @@
   .tile.wiping img { filter: none; transition: filter .6s ease-out, opacity .35s, transform .35s; }
   .tile .dust.wipe { -webkit-mask: linear-gradient(100deg, transparent 0 40%, #000 60%) 100% 0 / 260% 100% no-repeat; mask: linear-gradient(100deg, transparent 0 40%, #000 60%) 100% 0 / 260% 100% no-repeat; animation: dustWipe .6s cubic-bezier(.4,0,.2,1) forwards; }
   @keyframes dustWipe { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  /* neglect: after two weeks cobwebs, then more webs, a spider, a yellowed cover, and at last the whole thing spun over */
+  .tile .webs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; fill: none; stroke-linecap: round; }
+  .webs .sh { stroke: rgba(0,0,0,.38); stroke-width: 1.5; } .webs .li { stroke: rgba(246,244,236,.88); stroke-width: .62; } .webs .far { opacity: .62; }
+  .webs .sp { transform-box: view-box; animation: spSway 5s ease-in-out infinite alternate; } .webs .sp .bd { fill: #15130f; stroke: rgba(255,255,255,.3); stroke-width: .3; } .webs .sp .lg { stroke: #15130f; stroke-width: .9; }
+  @keyframes spSway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  .tile.dusty.old img { filter: sepia(calc((var(--old, 0)) * .6)) saturate(calc(1 - var(--dust, 0) * .5)) brightness(calc(1 - var(--dust, 0) * .24)); }
+  .tile.wiping.old img { filter: none; } .tile.wiping { z-index: 4; animation: dShake .5s ease-in-out; }
+  @keyframes dShake { 0%, 100% { transform: none; } 15% { transform: translateX(-3px) rotate(-1.2deg); } 35% { transform: translateX(3px) rotate(1.2deg); } 55% { transform: translateX(-2px) rotate(-.7deg); } 78% { transform: scale(1.04); } }
+  .wiping .webs g.w { animation: webTear .75s cubic-bezier(.5,0,.8,.4) forwards; animation-delay: calc(var(--k) * 90ms + 120ms); } .wiping .webs g.w path { stroke-dasharray: 100; animation: webCut .7s ease-in forwards; animation-delay: calc(var(--k) * 90ms + 120ms); }
+  @keyframes webTear { 30% { opacity: 1; } to { opacity: 0; transform: translate(4px, 34px) rotate(9deg); } } @keyframes webCut { to { stroke-dashoffset: 100; } }
+  .wiping .webs .sp { animation: spRun .85s cubic-bezier(.5,-.3,.9,.6) .15s forwards; } @keyframes spRun { 25% { transform: translateY(-5px); } 100% { transform: translateY(120px) rotate(25deg); opacity: 0; } }
+  .tile .gleam { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.65) 50%, transparent 62%) 130% 0 / 280% 100% no-repeat; animation: gleam .7s ease-out .55s both; }
+  @keyframes gleam { to { background-position: -40% 0; } }
+  .puffs { position: fixed; z-index: 30; pointer-events: none; } .puffs i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(214,208,192,.85), rgba(190,184,168,0) 70%); opacity: 0; animation: puff var(--d) cubic-bezier(.15,.7,.4,1) var(--w) forwards; }
+  @keyframes puff { 0% { opacity: 0; transform: scale(.3); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.9); } }
+  @media (prefers-reduced-motion: reduce) { .webs .sp, .tile.wiping, .wiping .webs * { animation: none !important; } }
   .tile::after { z-index: 3; }
   .stl { cursor: pointer; } .stl b::after { content: " ›"; color: var(--muted); } .stback { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 8px 12px; cursor: pointer; }
   .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px; } .cal .wd { font-size: 11px; text-align: center; color: var(--muted); padding: 2px 0; }
@@ -1040,7 +1056,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v68";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v69";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1273,29 +1289,69 @@ const openRec = () => openStats();   // Records moved into Stats
 // ---------- dust: covers you haven't played in a while get dusty; playing them wipes it off ----------
 const dustOn = () => store.get("cdlog-dust") !== "0";
 // clean for 4 days after the last play (or after the CD arrived / the log began), then it settles in and is full by day 28
-const DUST_FROM = Date.parse("2026-12-01T00:00:00+03:00"), dustLevel = (days) => days <= 4 ? 0 : Math.min(1, Math.pow((days - 4) / 24, 0.8));
+const DUST_FROM = Date.parse("2026-12-01T00:00:00+03:00"), dustLevel = (days) => days <= 7 ? 0 : Math.min(1, 0.12 + 0.88 * Math.pow((days - 7) / 38, 0.8));   // starts after a week, thickest at about six weeks
+const webStage = (days) => [14, 21, 30, 45, 60].filter((d) => days >= d).length;   // 1 a cobweb, 2 more of them, 3 a spider, 4 yellowed with webs all round, 5 spun over
+function websFor(id, st) {   // drawn from the CD's own name, so every cover keeps its own webs
+  let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296, f = (x) => x.toFixed(1);
+  const corner = (k, size, n, rings) => {   // spokes from a corner with sagging threads between them
+    const X = (x) => k % 2 ? 100 - x : x, Y = (y) => k > 1 ? 100 - y : y, sp = []; let d = "";
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2 + (i && i < n ? (rnd() - .5) * .16 : 0), L = size * (.82 + rnd() * .34); sp.push([Math.cos(a), Math.sin(a), L]); d += `M${X(0)} ${Y(0)}L${f(X(Math.cos(a) * L))} ${f(Y(Math.sin(a) * L))}`; }
+    for (let q = 1; q <= rings; q++) for (let i = 0; i < n; i++) { if (rnd() < .07) continue; const t = q / (rings + .35), A = sp[i], B = sp[i + 1], ax = A[0] * A[2] * t, ay = A[1] * A[2] * t, bx = B[0] * B[2] * t, by = B[1] * B[2] * t, m = .78 + rnd() * .08; d += `M${f(X(ax))} ${f(Y(ay))}Q${f(X((ax + bx) / 2 * m))} ${f(Y((ay + by) / 2 * m))} ${f(X(bx))} ${f(Y(by))}`; }
+    return d; };
+  const strand = () => { const y0 = rnd() * 70, y1 = 20 + rnd() * 75; return `M0 ${f(y0)}Q50 ${f(Math.max(y0, y1) + 12)} 100 ${f(y1)}`; };
+  const c0 = Math.floor(rnd() * 2), P = [[corner(c0, 34 + st * 5, 5, 4 + (st > 2)), ""]];
+  if (st >= 2) P.push([corner(c0 ? 2 : 3, 27 + st * 4, 4, 4), ""]);
+  if (st >= 4) { P.push([corner(1 - c0, 36, 4, 4), " far"]); P.push([strand() + strand(), " far"]); }
+  if (st >= 5) { P.push([corner(c0 ? 3 : 2, 44, 5, 5), ""]); P.push([strand() + strand() + strand(), ""]); }
+  const spider = (x, len, z) => `<g class="sp" style="transform-origin:${x}px 0"><path class="li" d="M${x} 0V${len}"/><g transform="translate(${x} ${len}) scale(${z})"><path class="lg" d="M-2 0Q-6 -5 -8 1M-2 1Q-7 -2 -8 5M-2 2Q-6 2 -6 8M-1 3Q-4 5 -4 10M2 0Q6 -5 8 1M2 1Q7 -2 8 5M2 2Q6 2 6 8M1 3Q4 5 4 10"/><circle class="bd" cy="4" r="3.6"/><circle class="bd" cy="-.4" r="2.1"/></g></g>`;
+  return P.map((q, k) => `<g class="w${q[1]}" style="--k:${k}"><path class="sh" pathLength="100" d="${q[0]}"/><path class="li" pathLength="100" d="${q[0]}"/></g>`).join("")
+    + (st >= 3 ? spider(c0 ? 26 + Math.floor(rnd() * 14) : 60 + Math.floor(rnd() * 14), 34 + Math.floor(rnd() * 18), .9) : "") + (st >= 5 ? spider(c0 ? 70 : 28, 16, .6) : "");
+}
 const dustKey = (a, t) => (a + " " + t).toLowerCase().replace(/[^a-z0-9]+/g, "");
 let dustArr = null;
 async function drawDust() {
   $("mDustSub").textContent = dustOn() ? "on · tap to turn off" : "off · tap to turn on";
-  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) { tiles.forEach((t) => { t.classList.remove("dusty"); t.style.setProperty("--dust", 0); }); return; }
+  const tiles = document.querySelectorAll("#grid .tile"); if (!dustOn()) { tiles.forEach((t) => { t.classList.remove("dusty", "old"); t.style.setProperty("--dust", 0); const w = t.querySelector(".webs"); if (w) w.remove(); }); return; }
   let rows = []; try { rows = await loadStats(); } catch (e) {}
   if (!dustArr) { try { const j = await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json(), m = {};
     (j.arrivals || []).forEach((a) => { const at = Date.parse(a.received + "T00:00:00+03:00"), k = dustKey(a.artist, a.title); if (at) m[k] = Math.max(m[k] || 0, at); }); dustArr = m; } catch (e) {} }
   const keyed = {}; CDS.forEach((c) => { keyed[dustKey(c.a, c.t)] = c; });
   const last = {}; rows.forEach((p) => { const c = keyed[dustKey(p.artist, p.album)]; if (c) last[c.id] = Math.max(last[c.id] || 0, p.t); });
   plays.forEach((p) => { last[p.cd] = Math.max(last[p.cd] || 0, p.t); });
-  const now = Date.now();
-  tiles.forEach((t) => { if (t.classList.contains("wiping")) return; const c = byId[t.dataset.id]; if (!c) return;
+  const now = Date.now(); let seen = {}; try { seen = JSON.parse(store.get("cdlog-dust-seen") || "{}") || {}; } catch (e) {}
+  tiles.forEach((t) => { if (t.classList.contains("wiping") || t.classList.contains("cleaning")) return; const c = byId[t.dataset.id]; if (!c) return;
     let d = t.querySelector(".dust"); if (!d) { d = document.createElement("div"); d.className = "dust"; t.appendChild(d); }
-    const lvl = dustLevel((now - Math.max(DUST_FROM, last[c.id] || 0, (dustArr && dustArr[dustKey(c.a, c.t)]) || 0)) / 864e5);
-    t.style.setProperty("--dust", lvl.toFixed(2)); t.classList.toggle("dusty", lvl > 0); });
+    const lp = Math.max(DUST_FROM, last[c.id] || 0, (dustArr && dustArr[dustKey(c.a, c.t)]) || 0), days = (now - lp) / 864e5, lvl = dustLevel(days);
+    if (lvl > 0) seen[c.id] = now;
+    else if (seen[c.id]) { const fresh = lp > seen[c.id] && now - lp < 3 * 864e5, was = seen[c.id + "|"] || 0; delete seen[c.id]; delete seen[c.id + "|"]; if (fresh) { setDust(t, c, Math.max(8, was)); wipeDust(c.id); return; } }   // played since you last looked (the queue, another device): clean it in front of you
+    if (lvl > 0) seen[c.id + "|"] = Math.round(days);
+    setDust(t, c, days); });
+  store.set("cdlog-dust-seen", JSON.stringify(seen));
 }
-function wipeDust(id) {   // playing a dusty CD wipes the dust off with a quick swipe
-  try { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'), d = t && t.querySelector(".dust"); if (!d || !t.classList.contains("dusty")) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    t.classList.add("wiping"); d.classList.remove("wipe"); void d.offsetWidth; d.classList.add("wipe"); clearTimeout(t._dw);
-    t._dw = setTimeout(() => { t.classList.remove("dusty", "wiping"); d.classList.remove("wipe"); t.style.setProperty("--dust", 0); }, calm ? 0 : 650); } catch (e) {}
+function setDust(t, c, days) {
+  const lvl = dustLevel(days), st = webStage(days); let w = t.querySelector(".webs");
+  t.style.setProperty("--dust", lvl.toFixed(2)); t.style.setProperty("--old", Math.max(0, Math.min(1, (days - 30) / 40)).toFixed(2)); t.classList.toggle("dusty", lvl > 0); t.classList.toggle("old", days >= 45);
+  if (!st) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElementNS("http://www.w3.org/2000/svg", "svg"); w.setAttribute("class", "webs"); w.setAttribute("viewBox", "0 0 100 100"); w.setAttribute("preserveAspectRatio", "none"); w.setAttribute("aria-hidden", "true"); t.appendChild(w); }
+  if (w.dataset.st !== String(st)) { w.dataset.st = st; w.innerHTML = websFor(c.id, st); }
+}
+let wipeWait = 0;
+function wipeDust(id) {   // playing a neglected CD: the webs tear, the spider bolts, the dust flies off and the cover shines. Waits until you can see the cover
+  try { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'), d = t && t.querySelector(".dust"); if (!d || !t.classList.contains("dusty") || t.classList.contains("wiping")) return;
+    try { const q = JSON.parse(store.get("cdlog-dust-seen") || "{}"); delete q[id]; delete q[id + "|"]; store.set("cdlog-dust-seen", JSON.stringify(q)); } catch (e) {}
+    t.classList.add("cleaning"); let n = 0; const go = () => {
+      if (!t.isConnected) return; const r = t.getBoundingClientRect(), see = !document.hidden && !openSheet && r.width && r.bottom > 40 && r.top < innerHeight - 40 && Date.now() > wipeWait;
+      if (!see) { if (n++ < 900) setTimeout(go, 400); else done(); return; }
+      wipeWait = Date.now() + 350; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, lvl = +t.style.getPropertyValue("--dust") || 0; if (calm) return done();
+      t.classList.add("wiping"); d.classList.remove("wipe"); void d.offsetWidth; d.classList.add("wipe");
+      const g = document.createElement("div"); g.className = "gleam"; t.appendChild(g); puffs(r, 8 + Math.round(lvl * 20)); setTimeout(done, 1350);
+    }, done = () => { t.classList.remove("dusty", "old", "wiping", "cleaning"); d.classList.remove("wipe"); t.style.setProperty("--dust", 0); t.querySelectorAll(".webs, .gleam").forEach((x) => x.remove()); };
+    go(); } catch (e) {}
+}
+function puffs(r, n) {
+  const b = document.createElement("div"); b.className = "puffs"; b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  for (let k = 0; k < n; k++) { const i = document.createElement("i"), x = Math.random(), y = Math.random(), z = 6 + Math.random() * r.width * .2; i.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${z}px;height:${z}px;margin:${-z / 2}px;--x:${(20 + Math.random() * 60).toFixed(0)}px;--y:${(-50 + Math.random() * 70).toFixed(0)}px;--d:${(.7 + Math.random() * .6).toFixed(2)}s;--w:${(x * .3).toFixed(2)}s`; b.appendChild(i); }
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1700);
 }
 $("mDust").addEventListener("click", () => { store.set("cdlog-dust", dustOn() ? "0" : "1"); drawDust(); });
 setTimeout(() => { $("mCal").addEventListener("click", viaMenu(openCal)); }, 0);
