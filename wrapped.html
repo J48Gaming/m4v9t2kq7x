@@ -129,6 +129,15 @@
   .mtip { position: absolute; z-index: 6; transform: translate(-50%, -100%); background: #0b141b; border: 1px solid rgba(155,201,92,.45); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: 0 8px 22px rgba(0,0,0,.5); }
   .mtip.show { opacity: 1; }
   .split { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; } .split i { display: block; } 
+  /* ratings */
+  .rl { display: block; width: 100%; height: auto; margin: 10px 0 2px; overflow: visible; color: var(--green); } .rl path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; } .rl circle { fill: currentColor; }
+  .rl .rp { fill: none; stroke: currentColor; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; } .rl.hit .rp { animation: rlHit .8s cubic-bezier(.1,.7,.3,1); } @keyframes rlHit { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(5); } }
+  .bx.dn .rl, .bx.dn .bn { color: #8b95ff; } .rup { width: 100%; margin: 14px 0 20px; } .rup .giant { display: inline-block; font-size: clamp(56px, 17vw, 84px); letter-spacing: -3px; } .rup em, .bn em { font-style: normal; } .rup .giant em { opacity: .45; } .rup .rh { justify-content: center; text-align: left; margin-top: 12px; } .rup .rh > div:nth-child(2) { flex: 0 1 auto; } .rup .tt { font-weight: 800; font-size: 17px; line-height: 1.2; } .rup .lb { color: var(--muted); font-size: 13px; }
+  .rhist { width: 100%; margin: 22px 0 6px; } .rhist .bs { display: flex; align-items: flex-end; gap: 6px; height: 104px; } .rhist .bs i { flex: 1; min-height: 3px; border-radius: 5px 5px 2px 2px; background: rgba(79,119,148,.55); transform-origin: bottom; transform: scaleY(0); transition: transform .72s cubic-bezier(.2,.9,.3,1.15); transition-timing-function: linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1); } .rhist .bs i.top { background: var(--green); } .r.on .rhist .bs i, .r.on.rhist .bs i { transform: scaleY(1); }
+  .rhist .spl { gap: 6px; margin-top: 7px; font-size: 12px; font-variant-numeric: tabular-nums; } .rhist .spl span { flex: 1; text-align: center; } .rhist .spl b { color: var(--green); }
+  .rh { display: flex; align-items: center; gap: 10px; margin-top: 7px; } .rh > div:nth-child(2) { flex: 1; min-width: 0; } .rh .tt, .rh .lb { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rh .bn { flex: none; white-space: nowrap; } .bento > .r:not(.w2) .rh { align-items: flex-start; min-height: 50px; } .bento > .r:not(.w2) .rh .cov { width: 38px; height: 38px; } .bento > .r:not(.w2) .rh .tt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13.5px; }
+  .bx > .bn.sml { font-size: 20px; margin-top: 7px; }
+  @media (prefers-reduced-motion: reduce) { .rhist .bs i { transition: none; } .rl .rp { animation: none !important; } }
   /* fun units */
   .shuf { margin-top: 14px; background: none; color: var(--lime); border: 1px solid rgba(155,201,92,.45); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }
   .units .fact { transition: opacity .25s, transform .25s; } .units.swap .fact { opacity: 0; transform: translateY(8px); }
@@ -536,6 +545,18 @@ function build() {
     const MN = { "😌": "chill", "🔥": "hype", "🥲": "in your feelings", "🎯": "focus", "🌙": "late night" };
     H.push(scene(220, R(.03, '<div class="kicker">Your moods</div><div class="say">Mostly ' + esc(S.moods[0][0] + " " + (MN[S.moods[0][0]] || "")) + "</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.moods.slice(0, 5).map(([m, o], i) => { const top = [...o.cds.entries()].sort((a, b) => b[1] - a[1])[0]; return R(.2 + i * .1, '<div class="fact"><div><b>' + m + " " + esc(MN[m] || "") + " · " + o.n + "×</b><span>soundtrack: " + esc(al(top[0])[1]) + "</span></div></div>"); }).join("") + "</div>"));
   }
+  // 27b. your song ratings (skipped with fewer than 5)
+  if (S.rates) { const Q = S.rates, one = (x) => String(Math.round(x * 10) / 10), mxd = Math.max(...Q.dist), tl = [];
+    const hd = (id, t, u, v) => '<div class="rh">' + cv(id, "sm") + '<div><span class="tt">' + esc(t) + '</span><span class="lb">' + esc(u) + "</span></div>" + (v ? '<div class="bn">' + v + "</div>" : "") + "</div>", ends = (x) => "<em>" + x.s[0] + ' →</em> <span data-from="' + x.s[0] + '" data-to="' + x.s[x.s.length - 1] + '">' + x.s[x.s.length - 1] + "</span>";
+    if (Q.down) tl.push(["bx dn", '<div class="lb">Faded</div>' + hd(Q.down.cd, song(Q.down.cd, Q.down.i), al(Q.down.cd)[0]) + '<div class="bn sml">' + ends(Q.down) + "</div>" + rateLine(Q.down.s, 150, 40)]);
+    if (Q.same) tl.push(["bx", '<div class="lb">Steady favourite</div>' + hd(Q.same.cd, song(Q.same.cd, Q.same.i), al(Q.same.cd)[0]) + '<div class="bn sml">' + one(Q.same.avg) + "</div>" + rateLine(Q.same.s, 150, 40)]);
+    H.push(scene(220, R(.03, '<div class="kicker">Your average rating</div><div class="giant" data-count="' + one(Q.avg) + '">0</div>') +
+      R(.2, '<div class="rhist"><div class="bs">' + Q.dist.map((v, i) => '<i class="' + (v === mxd ? "top" : "") + '" style="height:' + Math.max(3, v / mxd * 100) + "%;transition-delay:" + i * 34 + 'ms"></i>').join("") + '</div><div class="spl">' + Q.dist.map((v, i) => "<span>" + (v === mxd ? "<b>" + (i + 1) + "</b>" : i + 1) + "</span>").join("") + "</div></div>") +
+      (Q.album ? R(.5, '<div class="bx" style="margin-top:18px;text-align:left"><div class="lb">Highest rated album</div>' + hd(Q.album.cd, al(Q.album.cd)[1], al(Q.album.cd)[0], one(Q.album.avg)) + "</div>") : "")));
+    if (Q.up || tl.length) H.push(scene(260, R(.03, '<div class="kicker">' + (Q.up ? "Grew on you" : "Song by song") + "</div>") +
+      (Q.up ? R(.1, '<div class="rup"><div class="giant">' + ends(Q.up) + "</div>" + rateLine(Q.up.s, 320, 92) + hd(Q.up.cd, song(Q.up.cd, Q.up.i), al(Q.up.cd)[0]) + "</div>") : "") +
+      '<div class="bento">' + tl.map((x, i) => R(.5 + i * .16, '<div class="' + x[0] + '">' + x[1] + "</div>", tl.length < 2 ? "w2" : "")).join("") + "</div>"));
+  }
   // 26. liner notes: a short written piece about the year (made from your numbers, nothing quoted)
   H.push(scene(240, R(.03, '<div class="kicker">Liner notes</div>') + R(.15, '<div class="liner">' + linerNotes(a, g, hl, T).map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>")));
   // 23. summary card
@@ -592,7 +613,7 @@ function setupCharts() {
 function countUp(el) {
   if (el.dataset.done) return; el.dataset.done = 1;
   const to = +el.dataset.count, t0 = performance.now(), dur = Math.min(1800, 600 + to / 20);
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = to % 1 ? (to * e).toFixed(1) : fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 let ticking = false;
@@ -616,7 +637,7 @@ function onScroll() {
         el.classList.add("on");
         el.querySelectorAll("[data-count]").forEach(countUp); if (el.matches("[data-count]")) countUp(el);
         el.querySelectorAll(".hb2 .t i").forEach((i) => (i.style.width = i.dataset.w));
-        el.querySelectorAll(".bars").forEach((b) => b.classList.add("on"));
+        el.querySelectorAll(".bars").forEach((b) => b.classList.add("on")); el.querySelectorAll(".rl").forEach(drawLine);
       }
     });
     // morph: minutes card fades out when hours card arrives
@@ -704,6 +725,7 @@ async function snap(sc, jpg) {
   c.querySelectorAll("[data-count]").forEach((e) => (e.textContent = fmt(e.dataset.count)));
   c.querySelectorAll(".hb2 .t i").forEach((i) => (i.style.width = i.dataset.w));
   c.querySelectorAll(".bars").forEach((b) => b.classList.add("on"));
+  c.querySelectorAll("[data-to]").forEach((e) => (e.textContent = e.dataset.to)); c.querySelectorAll(".rl").forEach((g) => { const p = g.querySelector("path"), k = g.querySelector("circle:not(.rp)"), z = g.querySelector(".rp"); p.style.strokeDashoffset = ""; p.style.opacity = ""; k.setAttribute("cx", z.getAttribute("cx")); k.setAttribute("cy", z.getAttribute("cy")); });
   c.querySelectorAll(".tip,.mtip,.shuf,.np").forEach((e) => e.remove());
   c.querySelectorAll("[data-zoom],[data-grow]").forEach((e) => { e.style.transform = "none"; e.style.opacity = 1; });
   host.innerHTML = ""; host.appendChild(c); host.insertAdjacentHTML("beforeend", '<div class="wm"><b>' + Y + '</b> Wrapped · on CD</div>');
@@ -762,17 +784,44 @@ function stopInfo(v, full, c) {   // "⏹ 6:12 PM · during track 9, Jigsaw Fall
   if (!(tr >= 0 && tr < c.tr.length)) tr = m && m[2] ? c.tr.findIndex((x) => nrm(x[0]) === nrm(m[2])) : -1;
   return { tr, full: lenSecs(full) || c.sec || 0 };
 }
+const parseRates = (v) => { const o = {}; for (const m of String(v || "").match(/\d+:\d+/g) || []) { const [n, s] = m.split(":").map(Number); if (n > 0 && s >= 1 && s <= 10) o[n] = s; } return o; };   // "5:8 · 7:10" -> track 5: 8, track 7: 10
+function rateStats(plays) {   // your 1 to 10 scores over the year (null with fewer than 5). One a day per song (the last), early against late, like the log's stats sheet
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length, m = new Map(), dist = Array(10).fill(0), all = [];
+  plays.slice().sort((a, b) => a.t - b.t).forEach((p) => { for (const k of Object.keys(p.rates || {})) { const v = p.rates[k]; if (!song(p.cd, k - 1) || !(v >= 1 && v <= 10)) continue; all.push(v); dist[v - 1]++;
+    const id = p.cd + "|" + k, o = m.get(id) || { cd: p.cd, i: k - 1, days: new Map() }; o.days.set(Math.floor((p.t + TZ) / DAYMS), v); m.set(id, o); } });
+  if (all.length < 5) return null;
+  const L = [...m.values()].map((o) => { const s = [...o.days.values()], h = Math.floor(s.length / 2), d = s.length < 2 ? 0 : s.length >= 4 ? avg(s.slice(-h)) - avg(s.slice(0, h)) : s[s.length - 1] - s[0]; return { cd: o.cd, i: o.i, s, avg: avg(s), d }; });
+  const twice = L.filter((x) => x.s.length > 1), cds = new Map(); L.forEach((x) => { const a = cds.get(x.cd) || []; a.push(x.avg); cds.set(x.cd, a); });
+  const album = [...cds].filter(([, a]) => a.length >= 4).map(([cd, a]) => ({ cd, avg: avg(a), n: a.length })).sort((a, b) => b.avg - a.avg || b.n - a.n)[0] || null;
+  return { n: all.length, songs: L.length, avg: avg(all), dist, album, up: twice.filter((x) => x.d >= 1.5).sort((a, b) => b.d - a.d || b.avg - a.avg)[0] || null, down: twice.filter((x) => x.d <= -1.5).sort((a, b) => a.d - b.d)[0] || null,
+    same: twice.filter((x) => Math.abs(x.d) < 1.5).sort((a, b) => b.avg - a.avg || b.s.length - a.s.length)[0] || null };
+}
+function rateLine(s, W, H) {   // the scores as a smooth line; drawn in full here, and played by drawLine when it comes into view
+  const lo = Math.min(...s), hi = Math.max(...s), mid = (lo + hi) / 2, span = Math.max(4, hi - lo), z = s.length - 1, P = s.map((v, k) => [7 + (W - 14) * k / z, H / 2 - (v - mid) / span * (H - 16)]), f = (x) => x.toFixed(1);
+  const d = "M" + f(P[0][0]) + " " + f(P[0][1]) + P.slice(1).map((q, k) => { const o = P[k], m = f((o[0] + q[0]) / 2); return "C" + m + " " + f(o[1]) + " " + m + " " + f(q[1]) + " " + f(q[0]) + " " + f(q[1]); }).join(""), c = ' cx="' + f(P[z][0]) + '" cy="' + f(P[z][1]) + '" r="5"/>';
+  return '<svg class="rl" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><path pathLength="1" d="' + d + '"/><circle class="rp"' + c + "<circle" + c + "</svg>";
+}
+function drawLine(g) {   // the dot leads, the line follows it, and the score counts along
+  if (g.dataset.done || matchMedia("(prefers-reduced-motion: reduce)").matches) return; g.dataset.done = 1;
+  const p = g.querySelector("path"), c = g.querySelector("circle:not(.rp)"), box = g.closest(".r"), n = box.querySelector("[data-to]"), L = p.getTotalLength(), big = !!g.closest(".rup"), T = big ? 1900 : 1200, t0 = performance.now() + (big ? 420 : 260), a = n && +n.dataset.from, b = n && +n.dataset.to, end = [c.getAttribute("cx"), c.getAttribute("cy")];
+  const step = (now) => {
+    if (!g.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / T)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, q = p.getPointAtLength(L * e);
+    p.style.strokeDashoffset = 1 - e; p.style.opacity = e ? 1 : 0; c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); if (n) n.textContent = Math.round(a + (b - a) * e);
+    if (k < 1) return requestAnimationFrame(step); p.style.strokeDashoffset = ""; c.setAttribute("cx", end[0]); c.setAttribute("cy", end[1]); if (n) n.textContent = b; g.classList.add("hit");
+  };
+  step(performance.now());
+}
 function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   const e = (m.embeds || [])[0]; if (!e || !e.title) return null;
   const isSong = e.title.startsWith("🎶"), isAlb = e.title.startsWith("💿"); if (!isSong && !isAlb) return null;
   const title = e.title.replace(/^[^\p{L}\p{N}]+/u, "").trim(), desc = (e.description || "").replace(/\*/g, "");
   const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
   const t = Date.parse(e.timestamp || m.timestamp), id = (e.footer && e.footer.text) || m.id;
-  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "", stop: f.Stopped ? stopInfo(f.Stopped, f["Full length"], c) : null }; }
+  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "", rates: parseRates(f.Ratings), stop: f.Stopped ? stopInfo(f.Stopped, f["Full length"], c) : null }; }
   const i = desc.indexOf(" · from "), art = i < 0 ? desc : desc.slice(0, i), cdt = i < 0 ? "" : desc.slice(i + 8), c = byAT[nrm(art) + "|" + nrm(cdt)];
   if (!c) return { miss: desc + " – " + title };
   let tr = parseInt(f.Track, 10) - 1; if (!(tr >= 0 && tr < c.tr.length)) tr = c.tr.findIndex((x) => nrm(x[0]) === nrm(title)); if (tr < 0) return { miss: desc + " – " + title };
-  return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1], mood: f.Mood || "" };
+  return { id, cd: c.id, track: tr, t, secs: lenSecs(f.Length) || c.tr[tr][1], mood: f.Mood || "", rates: parseRates(f.Ratings) };
 }
 const DATA = "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/data/plays.json";
 // Some connections (for example in Syria) can't reach raw.githubusercontent.com. The same file is also published next to this page, and a CDN copy is the last resort.
@@ -787,7 +836,7 @@ async function fromSynced(win) {   // plays.json is kept up to date by a GitHub 
 }
 function fromLocal(win) {   // this device's own copy of the log (used only if Discord can't be read)
   let a = []; try { a = JSON.parse(lsGet("cdlog-plays-v1") || "[]"); } catch (e) {} const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ;
-  return a.filter((p) => p.t >= sMs && p.t < eMs).map((p) => ({ id: p.id, cd: p.cd, track: p.kind === "song" ? p.track - 1 : -1, t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60) }));
+  return a.filter((p) => p.t >= sMs && p.t < eMs).map((p) => ({ id: p.id, cd: p.cd, track: p.kind === "song" ? p.track - 1 : -1, t: p.t, secs: p.secs || Math.round((p.mins || 0) * 60), rates: p.ratings || {} }));
 }
 function say(h) { document.getElementById("app").innerHTML = '<div class="boot">' + h + "</div>"; }
 function waitScreen(note) { say("<h2>Waiting for the first sync</h2><p>" + note + '</p><p class="sm">The log is copied from Discord every few minutes, so this fills in by itself. Nothing to paste.</p>'); }
@@ -885,6 +934,7 @@ async function boot() {
   if (!S) return say("<h2>Nothing logged in " + Y + " yet</h2><p>Log a CD and come back. This page fills itself in.</p>");
   S.newCds = await loadArrivals(win);
   { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
+  try { S.rates = rateStats(plays); } catch (e) { S.rates = null; }
   try { build(); endBar(); }
   catch (e) { console.error(e); say("<h2>Not enough plays yet</h2><p>So far: " + fmt(plays.length) + " plays across " + S.daysListened + " day" + (S.daysListened === 1 ? "" : "s") + ". The Wrapped needs some songs and a few sessions to fill in. Keep logging.</p>"); }
 }
