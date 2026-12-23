@@ -697,6 +697,7 @@ const KEY2 = "cdlog-plays-v1-copy", OUTBOX = "cdlog-outbox-v1", SENT = "cdlog-se
 const readJ = (k, d) => { try { const v = JSON.parse(store.get(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
 let plays = readJ(KEY, null);
 if (!Array.isArray(plays) || !plays.length) { const spare = readJ(KEY2, []); plays = Array.isArray(spare) ? spare : []; }  // main copy lost or damaged: use the spare
+plays = plays.filter((p) => p && p.id !== "q261j74qt-mxxi513x" && p.id !== "qrapr18n5-mxxkttod");   // logged twice by accident on 21 Dec 2026
 let outbox = readJ(OUTBOX, []), sent = readJ(SENT, {}), undone = readJ(UNDONE, {});
 function saveLog() { const j = JSON.stringify(plays); store.set(KEY, j); store.set(KEY2, j); markToday(); }
 function markToday() {
@@ -1213,7 +1214,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v70";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v71";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1447,7 +1448,7 @@ function records(rows) {
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 const openRec = () => openStats();   // Records moved into Stats
 // ---------- dust: covers you haven't played in a while get dusty; playing them wipes it off ----------
-const dustOn = () => store.get("cdlog-dust") !== "0";
+const dustOn = () => false;   // J wants only the seasons on the covers (23 Dec 2026)
 // clean for 4 days after the last play (or after the CD arrived / the log began), then it settles in and is full by day 28
 const DUST_FROM = Date.parse("2026-12-01T00:00:00+03:00"), dustLevel = (days) => days <= 7 ? 0 : Math.min(1, 0.12 + 0.88 * Math.pow((days - 7) / 38, 0.8));   // starts after a week, thickest at about six weeks
 const webStage = (days) => [14, 21, 30, 45, 60].filter((d) => days >= d).length;   // 1 a cobweb, 2 more of them, 3 a spider, 4 yellowed with webs all round, 5 spun over
@@ -1780,7 +1781,7 @@ function parsePause(v) {   // reads the "Paused" field of a Discord post
   if (!v) return null; const m = /<t:(\d+)/.exec(v), d = /(\d+(?::\d{2}){1,2}) (?:paused|earlier)/.exec(v);
   return { since: m ? +m[1] * 1000 : 0, off: d ? lenS(d[1]) * 1000 : 0 };
 }
-const tapTime = (id) => { const k = /^[ps]([0-9a-z]{8})/.exec(id || ""); return k ? parseInt(k[1], 36) : 0; };   // a play's id holds the moment it was tapped
+const tapTime = (id) => { const k = /^(?:[ps]|q[0-9a-z]+-)([0-9a-z]{8})/.exec(id || ""); return k ? parseInt(k[1], 36) : 0; };   // a play's id holds the moment it was tapped
 function npOrder(x, now) {   // a play moved forward starts "earlier" than the CD before it, but it's still the newest one in the player
   const at = tapTime(x.id); if (!(at > x.t && at <= now)) return x.t;
   const z = pauseOf(x); return now - x.t - z.off - (z.since ? now - z.since : 0) < (x.secs || 0) * 1000 ? at : x.t;
@@ -2552,42 +2553,6 @@ const spinDisc = (() => {
   pose(); ring();
   return { tick, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, r, goal, run: !!run, raf: !!raf, turn }; } };
 })();
-// DISCFACE-FALLBACK-BEGIN (a copy of the disc branch's discFace; delete this block once that branch is merged)
-if (!document.getElementById("discfxjs")) document.addEventListener("DOMContentLoaded", () => { if (typeof discFace !== "undefined") return;
-const cs = document.createElement("style"); cs.textContent = `
-  .dface { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.35); }
-  .dface > i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); }
-  .dface .dl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
-  .dface .dl .dph { inset: auto; left: 50%; top: 50%; height: auto; max-width: none; object-fit: fill; opacity: 0; transition: opacity .2s; }
-  .dface.real .dl .dph { opacity: 1; }
-  .dface .dl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle closest-side, rgba(214,222,224,.92) 14%, rgba(168,178,181,.9) 17%, rgba(232,238,240,.92) 19%, rgba(190,200,203,.9) 27%, rgba(120,130,133,.85) 28.4%, transparent 29.4%, transparent 95.4%, rgba(225,232,235,.9) 96.4%, rgba(150,160,164,.95) 100%); }
-  .dface.real .dl::after { opacity: 0; }
-  .dface .ds { background:
-    repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3.5px),
-    conic-gradient(from 8deg, transparent 0deg, rgba(255,86,120,.30) 14deg, rgba(255,196,84,.36) 24deg, rgba(150,255,140,.36) 34deg, rgba(92,214,255,.40) 45deg, rgba(158,120,255,.32) 56deg, transparent 74deg, transparent 96deg, rgba(255,255,255,.34) 112deg, transparent 128deg, transparent 180deg, rgba(158,120,255,.26) 196deg, rgba(92,214,255,.34) 208deg, rgba(150,255,140,.30) 219deg, rgba(255,196,84,.30) 229deg, rgba(255,86,120,.24) 240deg, transparent 256deg, transparent 280deg, rgba(255,255,255,.26) 294deg, transparent 308deg); }
-  .dface.real .ds { opacity: .8; }
-`; document.head.appendChild(cs);
-let discPics = null; const discImgs = {};   // discs.json: photos of the real discs, { "<cd id>": { u, x, y, r } }
-const discLoad = fetch("./discs.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { discPics = j && typeof j === "object" ? j : {}; });
-function discPhoto(id) {   // the photo of this CD, loading it when it's asked for the first time
-  const d = discPics && discPics[id]; if (!d || !d.u || !(d.r > 0)) return null;
-  let im = discImgs[id]; if (!im) { im = discImgs[id] = new Image(); im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; setTimeout(() => { if (discImgs[id] === im) delete discImgs[id]; }, 60000); }; im.src = d.u; }
-  return im;
-}
-window.discFace = function (c) {   // a round CD that fills its parent: .dl turns with the disc, .ds is the light on it. The real photo when there is one, else the cover as its label
-  const el = document.createElement("div"), l = document.createElement("i"), s = document.createElement("i"); el.className = "dface"; el.setAttribute("aria-hidden", "true"); l.className = "dl"; s.className = "ds"; el.append(l, s);
-  if (!c) { l.style.background = "#444"; return el; }
-  l.style.background = tileBg(c);
-  const pic = (src, cls) => { const i = new Image(); i.alt = ""; i.draggable = false; i.className = cls; i.onerror = () => { i.remove(); if (cls === "dph") el.classList.remove("real"); }; i.src = src; l.appendChild(i); return i; };
-  const src = coverSrc(c) || (c.c ? big(c.c) : ""); if (src) pic(src, "dcov");
-  const photo = () => { const im = discPhoto(c.id), d = im && discPics[c.id]; if (!im || im.bad) return;
-    const put = () => { const i = pic(im.src, "dph"), w = 50 / d.r; i.style.width = w + "%"; i.style.transform = "translate(" + -100 * d.x + "%," + -100 * d.y + "%)"; const on = () => el.classList.add("real"); if (i.complete && i.naturalWidth) on(); else i.onload = on; };
-    if (im.ok) put(); else im.addEventListener("load", put, { once: true }); };
-  if (discPics) photo(); else discLoad.then(photo);
-  return el;
-};
-});
-// DISCFACE-FALLBACK-END
 
 // ---------- Lyrics & meaning: one sheet, three tabs, on top of the player or the song list ----------
 // ENGINE-BEGIN
@@ -4147,7 +4112,8 @@ window.addEventListener("focus", () => { tickQueue(); qShare(); });
 <!-- ===== SEASONS (snow and the others, New Year, Tame Impala) ===== -->
 <style id="seasoncss">
 /* ===== seasons, New Year, Tame Impala: every layer here is drawn beside or above the covers and never takes a tap ===== */
-  #sz { position: relative; height: 0; pointer-events: none; }
+  #mDust { display: none !important; }
+  #sz { position: relative; z-index: 6; height: 0; pointer-events: none; transition: opacity 3.4s ease; } .night #sz { opacity: .42; }
   #sz .c { position: absolute; z-index: 5; transition: transform .18s; } #sz .c.hv { transform: translateY(-2px); } #sz .c.dn { transform: scale(.95); transition: transform .09s ease-out; }
   #sz .c svg { position: absolute; overflow: visible; display: block; transform-origin: 50% var(--o, 20px); }
   #sz canvas.fx { position: absolute; z-index: 6; }
@@ -4212,7 +4178,7 @@ window.addEventListener("focus", () => { tickQueue(); qShare(); });
   const grid = $("grid"), host = document.createElement("div"); host.id = "sz"; host.setAttribute("aria-hidden", "true"); grid.before(host);
   host.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="szw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f7fafd"/><stop offset="1" stop-color="#dbe6f1"/></linearGradient><radialGradient id="szd"><stop offset="0" stop-color="#b9cbdf" stop-opacity=".55"/><stop offset="1" stop-color="#b9cbdf" stop-opacity="0"/></radialGradient></defs></svg>`;
   const caps = {}, busy = {}; let cur = null, geo = [];
-  function measure() { const ox = host.offsetLeft, oy = host.offsetTop; geo = [...grid.querySelectorAll(".tile")].map((t) => ({ t, id: t.dataset.id, x: t.offsetLeft - ox, y: t.offsetTop - oy, w: t.offsetWidth, h: t.offsetHeight })); }
+  function measure() { const ox = host.offsetLeft - grid.offsetLeft, oy = host.offsetTop - grid.offsetTop; geo = [...grid.querySelectorAll(".tile")].map((t) => ({ t, id: t.dataset.id, x: t.offsetLeft - ox, y: t.offsetTop - oy, w: t.offsetWidth, h: t.offsetHeight })); }
   const under = (g) => geo.reduce((b, o) => (o.w && Math.abs(o.x - g.x) < 3 && o.y > g.y + 3 && (!b || o.y < b.y) ? o : b), null);
   function depth(id, now, noExtra) {   // share of the cover's width
     if (!cur) return 0; const k = cur.k, r = rng(seedOf(id + cur.id)), a = r(), b = r(), last = lastOf(id), end = Math.min(now, cur.end), days = (end - Math.max(cur.start - 1.1 * DAY, last)) / DAY; let f = days < .4 ? 0 : (k.depth[0] + k.depth[1] * (1 - Math.exp(-(days - .4) / k.depth[2]))) * (.78 + .44 * a);

@@ -112,7 +112,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 const sy = (t) => { const d = new Date(t); return new Date(d.getTime() + (180 + d.getTimezoneOffset()) * 6e4); };   // J's own clock (GMT+3), wherever the friend is: his days, the calendar and the daily game
 const akey = (artist, album) => norm(artist) + "|" + norm(album);   // two artists can have an album of the same name
-const FBUILD = "f11";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f12";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
