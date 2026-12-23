@@ -208,6 +208,150 @@
 <body>
 <div id="bgfx"><i class="b3"></i><i class="b1"></i><i class="b2"></i></div><div id="bar"></div><div class="tag" id="tag"></div><button id="snd" type="button"></button><button id="save" type="button">⤓ Save</button><div id="sheet"><div class="pane"><h4>Save your Wrapped</h4><button type="button" data-save="one"><b>This slide</b><span>One image, story size</span></button><button type="button" data-save="pdf"><b>Every slide as a PDF</b><span>One page per slide, portrait</span></button><button type="button" data-save="imgs"><b>Every slide as images</b><span>All of them, story size</span></button><button type="button" class="x" data-save="close">Cancel</button></div></div><div id="toast"></div><div id="shot"></div>
 <main id="app"></main>
+<!-- ===== WORD + DAY/NIGHT SCENES (wrapB): styles, data and markup in one block; hooked in by wbLoad, wbWordScene and wbDayScene ===== -->
+<style>
+  .wbs.stage { padding: 0; } .wbs .inner { max-width: none; height: 100%; position: relative; }
+  /* your most-heard word */
+  .yw { container-type: size; overflow: hidden; }
+  .yw .kicker { position: absolute; left: 0; right: 0; top: max(46px, 5cqh); z-index: 3; margin: 0; }
+  .yw:has(.ywWall.on):not(:has(.ywDet.on)) .kicker { opacity: 0; transition: opacity .15s; }
+  .yw .ywR { position: absolute; left: 0; right: 0; top: 50%; font-size: min(calc(var(--fs) * 1cqw), 44cqh); line-height: .84; height: .84em; margin-top: -.42em; font-weight: 900; letter-spacing: -.035em; white-space: nowrap; text-transform: uppercase; }
+  .wbs { --sp-soft: linear(0, 0.0175, 0.0633, 0.128, 0.205, 0.288, 0.373, 0.457, 0.537, 0.611, 0.678, 0.739, 0.792, 0.838, 0.878, 0.911, 0.938, 0.96, 0.978, 0.992, 1, 1.01, 1.01, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1, 1, 1, 1);
+    --sp-pop: linear(0, 0.0404, 0.143, 0.284, 0.442, 0.599, 0.745, 0.871, 0.972, 1.05, 1.1, 1.13, 1.14, 1.14, 1.13, 1.11, 1.09, 1.06, 1.04, 1.02, 1.01, 0.996, 0.988, 0.983, 0.98, 0.98, 0.981, 0.984, 0.987, 0.99, 0.993, 0.996, 0.998, 1, 1, 1, 1, 1, 1, 1, 1); }
+  .yw .ywE { color: var(--c); z-index: calc(1 - var(--d)); opacity: 0; transform: translateY(0); transition: transform .8s cubic-bezier(.2,.9,.3,1.1), opacity .25s; transition-timing-function: var(--sp-soft), ease-out; transition-delay: calc(var(--d) * 45ms + 180ms); }
+  .yw .ywWall.on .ywE { opacity: 1; transform: translateY(calc(var(--y) * .86em)); }
+  .yw .ywWall.r, .yw .ywDet.r { transform: none; filter: none; } .yw .ywDet.r { transition: opacity .35s .85s; } .yw .ywWall.r { position: absolute; inset: 0; transition: opacity .35s; }
+  .yw .ywH { z-index: 2; color: #b6ee7a; transition: transform .9s cubic-bezier(.55,-.12,.2,1) .26s; } .yw .ywH span { display: inline-block; transform: scale(.5); opacity: 0; transition: transform .75s cubic-bezier(.2,.9,.3,1.15), opacity .15s; transition-timing-function: var(--sp-pop), ease-out; } .yw .ywWall.on .ywH span { transform: none; opacity: 1; }
+  .yw:has(.ywDet.on) .ywH { transform: translateY(calc(-50cqh + max(98px, 17cqh))) scale(.56); }
+  /* the echoes fall back into the word, outermost first, before it moves up */
+  @container (min-width: 700px) { .yw:has(.ywDet.on) .ywH { transform: translateY(calc(-50cqh + max(98px, 17cqh))) scale(.31); } }
+  .yw:has(.ywDet.on) .ywWall .ywE { transform: translateY(0); opacity: 0; transition: transform .4s cubic-bezier(.6,-.1,.55,1), opacity .08s linear; transition-delay: calc((5 - min(var(--d), 5)) * 18ms), calc((5 - min(var(--d), 5)) * 18ms + 330ms); }
+  .yw:has(.ywDet.on) .kicker { transition: opacity .4s .7s; }
+  .yw .ywDet { position: absolute; left: 50%; width: min(100%, 560px); margin-left: calc(min(100%, 560px) / -2); top: max(142px, 25cqh); bottom: 62px; padding: 0 22px; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .yw .ywN { font-size: clamp(48px, 9.4cqh, 88px); line-height: 1; letter-spacing: -1.5px; background: none; color: var(--text); } .yw .rank { margin: 0; } .yw .rank .r { filter: none; } .yw .rank li { padding: 5px 0; } .yw .rank .v { font-size: 18px; color: var(--green); }
+  @container (max-height: 600px) { .yw .ywN { font-size: 44px; } .yw .rank li { padding: 2px 0; } .yw .rank .cov { width: 38px; height: 38px; } .yw .ywDet { bottom: 66px; } .ywC { width: 92%; margin: 0 auto; } }
+  .ywC { position: relative; aspect-ratio: 100 / 40; container-type: inline-size; }
+  .ywC > .r { transform: scale(.4) rotate(var(--t)); transition: transform .75s cubic-bezier(.2,.9,.3,1.15), opacity .2s; transition-timing-function: var(--sp-pop), ease-out; } .ywC > .r.on { transform: none; }
+  .ywC > .r { position: absolute; font-weight: 800; line-height: 1; white-space: nowrap; letter-spacing: -.02em; filter: none; font-size: calc(var(--s) * 1cqw); }
+  #shot .yw { width: 450px; height: 800px; margin: -56px -24px -64px; }
+  /* day you, night you */
+  .dn { container-type: size; overflow: hidden; text-align: left; --day: linear-gradient(168deg, #eaf7cd 0%, #b5dc8a 48%, #5cab78 100%); --night: linear-gradient(192deg, #070c24 0%, #121a49 55%, #2d3c8c 100%); }
+  .dnH { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; } .dnH.d { left: 0; background: var(--day); color: #0b2a1b; } .dnH.n { right: 0; background: var(--night); color: #e6eaff; }
+  .dnS { position: absolute; inset: 0; opacity: .75; background-image: radial-gradient(1px 1px at 18% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 72% 6%, #cfd8ff, transparent), radial-gradient(1px 1px at 88% 21%, #fff, transparent), radial-gradient(1px 1px at 41% 33%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 9% 47%, #fff, transparent), radial-gradient(1px 1px at 97% 64%, #fff, transparent), radial-gradient(1px 1px at 58% 71%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 24% 84%, #fff, transparent), radial-gradient(1px 1px at 80% 92%, #fff, transparent); }
+  .dnH .dnS { left: 50%; bottom: auto; height: 15cqh; }
+  .dnI { position: absolute; top: max(50px, 6cqh); bottom: max(172px, 23cqh); left: 50%; width: min(100%, 360px); transform: translateX(-50%); padding: 0 12px; }
+  .dnT { font-size: clamp(21px, 6cqw, 38px); font-weight: 900; letter-spacing: -.3px; line-height: 1; } .dnU { font-size: 12.5px; margin-top: 5px; opacity: .78; font-variant-numeric: tabular-nums; }
+  .dnL { flex: 1; min-height: 0; max-height: 440px; margin: 1.6cqh 0; display: grid; grid-template-rows: 1.5fr 1fr 1fr 1fr 1fr; align-items: center; }
+  .dnA { display: flex; align-items: center; gap: 9px; min-width: 0; } .dnA .cov { width: clamp(36px, 5.6cqh, 54px); height: clamp(36px, 5.6cqh, 54px); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+  .dnA > div:last-child { min-width: 0; } .dnA b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; line-height: 1.18; } .dnA span { display: block; font-size: 12.5px; opacity: .78; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .dnL > .r:first-child .cov { width: clamp(48px, 8.4cqh, 78px); height: clamp(48px, 8.4cqh, 78px); } .dnL > .r:first-child b { font-size: 15.5px; }
+  .dnF { height: 88px; border-top: 1px solid rgba(11,42,27,.22); padding-top: clamp(7px, 1.4cqh, 14px); } .dnH.n .dnF { border-color: rgba(230,234,255,.22); } .dnF .k { font-size: 12.5px; font-weight: 800; margin-bottom: 6px; }
+  .dnH.d .dnA.x .cov { box-shadow: 0 0 0 2.5px #0f6b3a; } .dnH.n .dnA.x .cov { box-shadow: 0 0 0 2.5px #8b95ff; }
+  .dn .r { filter: none; }
+  .dnW { position: absolute; z-index: 3; left: 0; right: 0; bottom: 60px; } .dnB { width: min(calc(100% - 24px), 520px); margin: 0 auto; background: #081019; color: var(--text); border-radius: 18px; padding: 11px 14px 12px; text-align: center; box-shadow: 0 12px 34px rgba(0,0,0,.4); }
+  .dnB .q { font-size: 14.5px; font-weight: 800; line-height: 1.2; } .dnX { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 10px; align-items: center; margin-top: 8px; font-weight: 900; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .dnX > div { display: flex; align-items: center; gap: 8px; min-width: 0; } .dnX > div:first-child { flex-direction: row-reverse; color: #b9e48a; } .dnX > div:last-child { color: #a9b3ff; }
+  .dnX u { flex: 1; height: 9px; position: relative; } .dnX u i { position: absolute; top: 0; bottom: 0; left: 0; width: var(--w); min-width: 3px; border-radius: 5px; background: #8b95ff; transform: scaleX(0); transform-origin: left; transition: transform 1s cubic-bezier(.2,.8,.2,1) .25s; } .dnX > div:first-child u i { left: auto; right: 0; transform-origin: right; background: #9bc95c; } .r.on .dnX u i { transform: none; }
+  @container (max-height: 610px) { .dnA .cov { width: 32px; height: 32px; } .dnL > .r:first-child .cov { width: 42px; height: 42px; } .dnL .dnA b { -webkit-line-clamp: 1; } .dnA b, .dnL > .r:first-child b { font-size: 13px; } .dnA span { font-size: 11.5px; margin: 0; } .dnF { height: 70px; } .dnF .dnA b { -webkit-line-clamp: 1; } .dnU { margin-top: 3px; } }
+  .dnL > .r { transform: translateX(calc(var(--v) * -26px)); transition: opacity .35s, transform .75s cubic-bezier(.2,.8,.2,1.04); transition-timing-function: ease-out, var(--sp-soft); transition-delay: calc(.42s + var(--i) * 45ms); } .dnL > .r.on { transform: none; } .dnR0 { --i: 0; } .dnR1 { --i: 1; } .dnR2 { --i: 2; } .dnR3 { --i: 3; } .dnR4 { --i: 4; }
+  /* the two doors: half a sun, half a moon */
+  .dnD.r { position: absolute; z-index: 5; top: 0; bottom: 0; width: 50%; overflow: hidden; opacity: 1; transform: none; transition: visibility 0s 1.5s; --z: min(62cqw, 40cqh); }
+  .dnD::before { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; width: 22px; opacity: 0; transition: opacity .25s; } .dnD.on::before { opacity: 1; } .dnD.d::before { right: 0; background: linear-gradient(90deg, transparent, rgba(11,42,27,.16)); } .dnD.n::before { left: 0; background: linear-gradient(270deg, transparent, rgba(0,0,0,.4)); }
+  @keyframes dnOpen { 0% { transform: none; animation-timing-function: cubic-bezier(.4,0,.6,1); } 13% { transform: translateX(calc(var(--v) * -2.2%)); animation-timing-function: cubic-bezier(.62,0,.16,1); } 100% { transform: translateX(calc(var(--v) * 102%)); } }
+  .dnD.d { --v: -1; } .dnD.n { --v: 1; } .dnD.on { animation: dnOpen 1.35s forwards; visibility: hidden; }
+  /* sun comes down, moon comes up, and they meet as one disc */
+  .dnK.r { position: absolute; } .dnO { transform: translateY(calc(var(--v) * 62cqh)) rotate(calc(var(--v) * 40deg)); transition: transform 1.1s cubic-bezier(.2,.8,.2,1.04); transition-timing-function: var(--sp-soft); } .dnK.on ~ .dnD .dnO { transform: none; }
+  .dnD p { opacity: 0; transform: translateY(14px); transition: opacity .4s .55s, transform .7s cubic-bezier(.2,.8,.2,1) .55s; } .dnK.on ~ .dnD p { opacity: 1; transform: none; }
+  /* what is behind trails the doors a little */
+  .dnH .dnG { height: 100%; transform: translateX(calc(var(--v) * -34px)); transition: transform .8s cubic-bezier(.2,.8,.2,1.04) .38s; transition-timing-function: var(--sp-soft); } .dnH.d { --v: -1; } .dnH.n { --v: 1; } .dn:has(.dnD.on) .dnG { transform: none; }
+  .dnG { display: flex; flex-direction: column; justify-content: space-between; }
+  .dnD.d { left: 0; background: linear-gradient(180deg, #d8f0b0 0%, #a4d377 60%, #6ab780 100%); color: #0b2a1b; } .dnD.n { right: 0; background: linear-gradient(180deg, #050919 0%, #0d1538 60%, #223078 100%); color: #e6eaff; }
+  
+  .dnO { position: absolute; top: 40%; width: var(--z); height: var(--z); margin-top: calc(var(--z) / -2); border-radius: 50%; }
+  .dnD.d .dnO { right: calc(var(--z) / -2); background: radial-gradient(circle, #ffffff 0%, #f6ffdc 45%, #e6f9ae 100%); box-shadow: 0 0 0 calc(var(--z) * .09) rgba(255,255,255,.28), 0 0 0 calc(var(--z) * .2) rgba(255,255,255,.18), 0 0 0 calc(var(--z) * .34) rgba(255,255,255,.1); }
+  .dnD.n .dnO { left: calc(var(--z) / -2); background: radial-gradient(circle at 62% 30%, #9aa5e4 0 6%, transparent 6.6%), radial-gradient(circle at 76% 55%, #a3aeea 0 9%, transparent 9.6%), radial-gradient(circle at 59% 74%, #9aa5e4 0 5%, transparent 5.6%), radial-gradient(circle at 87% 37%, #a3aeea 0 3.4%, transparent 4%), linear-gradient(100deg, #dfe5ff 40%, #aab5f2 100%); box-shadow: 0 0 70px rgba(150,165,255,.4); }
+  .dnD p { position: absolute; margin: 0; left: 0; right: 0; top: calc(40% + var(--z) * .5 + 9cqh); font-size: clamp(27px, 8.4cqw, 76px); font-weight: 900; letter-spacing: -.02em; line-height: 1; text-align: center; }
+  #shot .dn { width: 450px; height: 752px; margin: -56px -24px -16px; } #shot .dnD { display: none; } #shot .dnW { bottom: 14px; } #shot .dnI { bottom: 118px; }
+  @media (prefers-reduced-motion: reduce) { .yw .ywR, .yw .ywE, .yw .ywH span, .ywC > .r, .dnX u i, .dnO, .dnD p, .dnH .dnG, .dnL > .r { transition: none !important; } .yw .ywE, .yw .ywH span, .ywC > .r, .dnO, .dnD p, .dnH .dnG, .dnL > .r { transform: none; } .yw .ywDet.r, .yw .kicker, .dnL > .r { transition: opacity .3s !important; transition-delay: 0s !important; } .yw .ywWall:not(.on) .ywE { transform: none; } .dnD.r { transition: opacity .3s, visibility 0s .3s; } .dnD.on { animation: none; opacity: 0; } }
+</style>
+<script>
+let WB = null;   // { word: {...} | null, dn: {...} | null }
+async function wbLoad(plays) { WB = { word: null, dn: null }; try { WB.dn = wbDayNight(plays); } catch (e) { console.error(e); } try { WB.word = wbWord(plays, await wbCounts()); } catch (e) {} }
+// words.json holds only counts: { cds: { cd id: { track number: { word: times } } } }. Made by tools/words.mjs on its own branch; no file, no scene.
+async function wbCounts() {
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 6000), one = async (u) => { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error("http " + r.status); const j = await r.json(); if (!j || !j.cds) throw new Error("bad file"); return j.cds; };
+  try { return await Promise.any(["./words.json", "https://cdn.jsdelivr.net/gh/J48Gaming/m4v9t2kq7x@words/words.json", "https://raw.githubusercontent.com/J48Gaming/m4v9t2kq7x/words/words.json"].map(one)); } finally { clearTimeout(tm); }
+}
+function wbHeard(plays) {   // how often each track was heard: "cd|index" -> times. An album play counts every track he got to
+  const m = new Map(), by = {}; CDSL.forEach((c) => (by[c.id] = c));
+  plays.forEach((p) => { const c = by[p.cd]; if (!c) return; const add = (i) => m.set(p.cd + "|" + i, (m.get(p.cd + "|" + i) || 0) + 1);
+    if (p.track >= 0) return add(p.track);
+    const run = (Date.now() - p.t) / 1000, cut = p.stop && !(p.stop.tr >= 0) ? p.secs : Infinity, last = p.stop && p.stop.tr >= 0 ? p.stop.tr : c.tr.length - 1; let at = 0;
+    for (let i = 0; i <= last && i < c.tr.length && at < Math.min(cut, run); i++) { add(i); at += c.tr[i][1] || 0; } });
+  return m;
+}
+function wbWord(plays, counts) {
+  const tot = new Map(), by = new Map(), nm = (x) => String(x).toLowerCase().replace(/\(.*?\)|[^\p{L}\p{N}]+/gu, "");
+  for (const [k, n] of wbHeard(plays)) { const [cd, i] = k.split("|"), t = (counts[cd] || {})[+i + 1]; if (!t) continue;
+    for (const [w, c] of Object.entries(t)) { tot.set(w, (tot.get(w) || 0) + c * n); if (!by.has(w)) by.set(w, new Map()); const g = by.get(w), s = nm(al(cd)[0]) + "|" + nm(song(cd, +i)), o = g.get(s) || { cd, i: +i, n: 0, top: 0 }; o.n += c * n; if (c * n > o.top) { o.top = c * n; o.cd = cd; o.i = +i; } g.set(s, o); } }
+  const list = [...tot].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); if (list.length < 12 || list[0][1] < 10) return null;
+  return { w: list[0][0], n: list[0][1], songs: [...by.get(list[0][0]).values()].sort((a, b) => b.n - a.n).slice(0, 3), next: list.slice(1, 19) };
+}
+const wbFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+function wbMeasure(t, wt, sp) { const x = (wbMeasure.x = wbMeasure.x || document.createElement("canvas").getContext("2d")); x.font = wt + " 100px " + wbFont; return x.measureText(t).width / 100 + sp * [...t].length; }   // width in em
+function wbCloud(list, W, HH) {   // a loose cloud: biggest in the middle, the rest spiral out until they fit
+  const put = [], mx = list[0][1], mn = list[list.length - 1][1], out = [];
+  list.forEach(([w, n], k) => {
+    const s = 4.6 + 7.4 * Math.pow((n - mn) / Math.max(1, mx - mn), .8), bw = wbMeasure(w, 800, -.02) * s + 2.6, bh = s * 1.12 + 1.5;
+    for (let a = 0; a < 90; a += .16) { const r = a * .62, x = W / 2 + Math.cos(a + k * 2.4) * r * 1.9 - bw / 2, y = HH / 2 + Math.sin(a + k * 2.4) * r * .8 - bh / 2;
+      if (x < 0 || y < 0 || x + bw > W || y + bh > HH || put.some((q) => x < q[0] + q[2] && q[0] < x + bw && y < q[1] + q[3] && q[1] < y + bh)) continue;
+      put.push([x, y, bw, bh]); out.push([w, x + 1.3, y + .75, s, (n - mn) / Math.max(1, mx - mn)]); break; } });
+  return out;
+}
+function wbWordScene() {
+  const D = WB && WB.word; if (!D) return [];
+  const w = esc(D.w), fs = Math.min(94 / Math.max(.5, wbMeasure(D.w.toUpperCase(), 900, -.035) + .08), 70), col = ["#e3f2dc", "#a9d86b", "#6f9fb8"];
+  const echo = [...Array(24)].map((_, k) => { const y = (k % 2 ? -1 : 1) * (Math.floor(k / 2) + 1), d = Math.abs(y); return '<div class="ywR ywE" aria-hidden="true" style="--y:' + y + ";--d:" + d + ";--c:rgb(" + [[7, 66], [11, 118], [16, 142]].map(([a, b]) => Math.round(a + (b - a) * Math.max(.16, .84 - (d - 1) * .15))) + ')">' + w + "</div>"; }).join("");
+  return ['<section class="scene" style="height:340vh"><div class="stage wbs"><div class="inner yw" style="--fs:' + fs.toFixed(2) + '">' + R(.03, "Your most-heard word", "kicker") +
+    R(.14, echo + '<div class="ywR ywH"><span>' + w + "</span></div>", "ywWall") +
+    R(.44, '<div><div class="giant ywN" data-count="' + D.n + '">0</div><div class="say" style="font-size:20px;margin-top:5px">times ' + (INFO.final ? "this year" : "so far") + "</div></div>" +
+      '<ul class="rank">' + D.songs.map((s, i) => R(.52 + i * .06, "<li>" + cv(s.cd, "sm") + '<span class="m"><b>' + esc(song(s.cd, s.i)) + "</b><span>" + esc(al(s.cd)[0]) + '</span></span><span class="v">' + fmt(s.n) + "×</span></li>")).join("") + "</ul>" +
+      '<div class="ywC">' + wbCloud(D.next, 100, 40).map(([t, x, y, s], i) => '<div class="r pop" data-at="' + (.72 + i * .008).toFixed(3) + '" style="left:' + x.toFixed(2) + "%;top:" + (y / 40 * 100).toFixed(2) + "%;--s:" + s.toFixed(2) + ";--t:" + (i % 2 ? 1 : -1) * (5 + i * 3 % 7) + "deg;color:" + col[i < 3 ? 0 : i < 9 ? 1 : 2] + '">' + esc(t) + "</div>").join("") + "</div>", "ywDet") +
+    "</div></div></section>"];
+}
+function wbDayNight(plays) {
+  const HR = 36e5, D1 = 864e5, now = Date.now(), P = plays.filter((p) => p.t < now && p.secs > 0).sort((a, b) => a.t - b.t).map((p) => ({ cd: p.cd, a: p.t + 3 * HR, z: Math.min(now, p.t + p.secs * 1000) + 3 * HR })), hod = (x) => Math.floor(x / HR) % 24;
+  const slice = (p, f) => { for (let x = p.a; x < p.z;) { const e = Math.min(p.z, (Math.floor(x / HR) + 1) * HR); f(hod(x), (e - x) / 1000); x = e; } };
+  const hist = Array(24).fill(0); P.forEach((p) => slice(p, (h, s) => (hist[h] += s)));
+  // The night lasts until 6:00, or as late as 11:00 when that is where his listening really dies down (most of his nights run past 6:00)
+  const pk = Math.max(...hist), dawn = [6, 7, 8, 9, 10, 11].find((h) => hist[h] < pk * .05) || 6, dusk = 20;
+  const d = new Map(), n = new Map(), inc = (m, k, v) => m.set(k, (m.get(k) || 0) + v); P.forEach((p) => slice(p, (h, s) => inc(h >= dawn && h < dusk ? d : n, p.cd, s)));
+  const rank = (m) => [...m].sort((a, b) => b[1] - a[1]), sum = (m) => [...m.values()].reduce((a, x) => a + x, 0), dt = sum(d), nt = sum(n); if (d.size < 3 || n.size < 3 || dt < 3600 || nt < 3600) return null;
+  // one last CD per night (4 quiet hours after it, from 21:00 on) and one first CD per day; a day runs from dawn to dawn
+  const last = new Map(), first = new Map(), dayOf = (p) => Math.floor((p.a - dawn * HR) / D1); let end = -Infinity;
+  P.forEach((p, i) => { if (p.a - end >= 4 * HR && !first.has(dayOf(p))) first.set(dayOf(p), p.cd); end = Math.max(end, p.z);
+    const nx = P[i + 1] ? P[i + 1].a : now + 3 * HR, h = hod(end); if (nx - end >= 4 * HR && (h >= 21 || h < dawn || hod(p.a) < dawn)) last.set(dayOf(p), p.cd); });
+  const most = (m, by) => { const c = new Map(); m.forEach((cd) => inc(c, cd, 1)); const t = [...c].sort((a, b) => b[1] - a[1] || (by.get(b[0]) || 0) - (by.get(a[0]) || 0))[0]; return t && t[1] > 1 ? t : null; };
+  // biggest difference: the CD whose share of the day and share of the night are furthest apart
+  let gap = null; new Set([...d.keys(), ...n.keys()]).forEach((cd) => { const a = d.get(cd) || 0, b = n.get(cd) || 0, k = a / dt - b / nt; if ((k > 0) === (a > b) && (!gap || Math.abs(k) > Math.abs(gap.k))) gap = { cd, k, d: a, n: b }; });
+  return { dawn, dusk, dt, nt, d: rank(d).slice(0, 5), n: rank(n).slice(0, 5), first: most(first, d), last: most(last, n), gap };
+}
+function wbDayScene() {
+  const D = WB && WB.dn; if (!D) return [];
+  const T = (s) => (s >= 3600 ? hrs(Math.round(s / 360) / 10) : s >= 30 ? Math.max(1, Math.round(s / 60)) + " min" : "0"), G = D.gap;
+  const half = (k, name, from, to, tot, list, one, lb, unit) => '<div class="dnH ' + k + '">' + (k === "n" ? '<div class="dnS"></div>' : "") + '<div class="dnI"><div class="dnG"><div><div class="dnT">' + name + '</div><div class="dnU">' + from + ":00 to " + to + ":00 · " + T(tot) + '</div></div><div class="dnL">' +
+    list.map(([cd, s], i) => R(.36, '<div class="dnA' + (G && G.cd === cd ? " x" : "") + '">' + cv(cd) + "<div><b>" + esc(al(cd)[1]) + "</b><span>" + T(s) + "</span></div></div>", "dnR" + i)).join("") + "</div>" +
+    (one ? R(.62, '<div class="dnF"><div class="k">' + lb + '</div><div class="dnA">' + cv(one[0]) + "<div><b>" + esc(al(one[0])[1]) + "</b><span>" + one[1] + " " + unit + "</span></div></div></div>") : "") + "</div></div></div>";
+  const hi = G && Math.max(G.d, G.n), lo = G && Math.min(G.d, G.n), side = G && G.n > G.d ? "night" : "day", x = G && hi / Math.max(1, lo);
+  const line = G && (lo < 60 ? "only by " + side : x >= 1.95 ? Math.round(x) + "× more by " + side : "more by " + side);
+  return ['<section class="scene" style="height:340vh"><div class="stage wbs"><div class="inner dn">' +
+    half("d", "Day you", D.dawn, D.dusk, D.dt, D.d, D.first, "Started your days", "days") + half("n", "Night you", D.dusk, D.dawn, D.nt, D.n, D.last, "Ended your nights", "nights") +
+    (G ? R(.78, '<div class="dnB"><div class="q">' + esc(al(G.cd)[1]) + ", " + line + '</div><div class="dnX"><div>' + T(G.d) + '<u><i style="--w:' + (G.d / hi * 100).toFixed(1) + '%"></i></u></div>' + cv(G.cd, "sm") + "<div>" + T(G.n) + '<u><i style="--w:' + (G.n / hi * 100).toFixed(1) + '%"></i></u></div></div></div>', "dnW") : "") +
+    '<i class="r dnK" data-at=".13"></i><div class="r dnD d" data-at=".36"><div class="dnO"></div><p>Day you</p></div><div class="r dnD n" data-at=".36"><div class="dnS"></div><div class="dnO"></div><p>Night you</p></div>' +
+    "</div></div></section>"];
+}
+</script>
+<!-- ===== end of WORD + DAY/NIGHT SCENES ===== -->
 <script>
 let S = null;
 // IUST exam windows used by the "Exam season soundtrack" scene. Damascus dates, both ends included, a few study days before each exam period.
@@ -448,6 +592,7 @@ function build() {
   // 9. deep cuts
   H.push(scene(220, R(.03, '<div class="kicker">Deep cuts</div><div class="say">You don’t stop at the singles</div><div class="sub">Your most-played songs from the back half of an album</div>') + '<ul class="rank">' +
     S.deepCuts.map((x, i) => R(.2 + i * .1, '<li>' + cv(x[0], "sm") + '<span class="m"><b>' + esc(song(x[0], x[1])) + "</b><span>Track " + (x[1] + 1) + " of " + al(x[0])[4].length + " · " + esc(al(x[0])[1]) + '</span></span><span class="v">' + x[2] + "×</span></li>")).join("") + "</ul>"));
+  H.push(...wbWordScene());   // 9b. your most-heard word
   // 10. genres
   const g = S.genres;
   H.push(scene(240, R(.03, '<div class="kicker">Genres</div><div class="say">Mostly <span class="hl">' + esc(g[0][0]) + "</span></div>") + hbars(g, .15) +
@@ -460,6 +605,7 @@ function build() {
   const hc = S.hoursChart, hl = hc.findIndex((d) => d[0] === Math.max(...hc.map((x) => x[0])));
   H.push(scene(210, R(.03, '<div class="kicker">Peak hours</div><div class="say">Your golden hour is <span class="hl">' + hl + ":00</span></div>") +
     R(.15, chart("h", hc, [...Array(24)].map((_, i) => i), 6, (i) => i + ":00")) + R(.5, '<div class="sub">' + S.nightPct + "% of your listening happened after 10pm. Tap a bar.</div>"), true));
+  H.push(...wbDayScene());   // 12b. day you, night you
   const wc = S.weekChart, wl = wc.findIndex((d) => d[0] === Math.max(...wc.map((x) => x[0])));
   H.push(scene(200, R(.03, '<div class="kicker">Days of the week</div><div class="say">' + WD[wl] + "s are for CDs</div>") +
     R(.15, chart("w", wc, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], 1, (i) => WD[i])) + R(.5, '<div class="sub">' + S.weekendPct + "% happened Friday to Sunday.</div>")));
@@ -1110,6 +1256,7 @@ async function boot() {
   if (!S) return say("<h2>Nothing logged in " + Y + " yet</h2><p>Log a CD and come back. This page fills itself in.</p>");
   S.rd = rdData(plays, win);   // wrapA
   S.newCds = await loadArrivals(win);
+  await wbLoad(plays);
   { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
   try { S.rates = rateStats(plays); } catch (e) { S.rates = null; }
   try { build(); endBar(); }
