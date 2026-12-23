@@ -169,6 +169,179 @@
 <body>
 <div id="bgfx"><i class="b3"></i><i class="b1"></i><i class="b2"></i></div><div id="bar"></div><div class="tag" id="tag"></div><button id="snd" type="button"></button><button id="save" type="button">⤓ Save</button><div id="sheet"><div class="pane"><h4>Save your Wrapped</h4><button type="button" data-save="one"><b>This slide</b><span>One image, story size</span></button><button type="button" data-save="pdf"><b>Every slide as a PDF</b><span>One page per slide, portrait</span></button><button type="button" data-save="imgs"><b>Every slide as images</b><span>All of them, story size</span></button><button type="button" class="x" data-save="close">Cancel</button></div></div><div id="toast"></div><div id="shot"></div>
 <main id="app"></main>
+<!-- STRIPES-BEGIN: "Colour of your year", one stripe a day in the colour of the cover played most. Self-contained; hooked in by the stripeScene(plays, win) line in boot(). -->
+<style>
+  .cs .inner { width: calc(100% + 44px); max-width: none; margin: 0 -22px; }
+  .cs-h { padding: 0 22px; } .cs-h .say { max-width: 520px; margin: 0 auto; overflow-wrap: anywhere; }
+  .cs-art { position: relative; height: 52vh; height: 52svh; margin-top: 26px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+  .cs-art canvas { position: absolute; left: 0; top: -14px; width: 100%; height: calc(100% + 28px); display: block; }
+  .cs-g { position: absolute; inset: 0; visibility: hidden; } #shot .cs-g { visibility: visible; } #shot .cs-art { height: 430px; } #shot .cs-art canvas { display: none; }
+  .cs-h { transition: opacity .3s; } .cs-on .cs-h { opacity: 0; }
+  .cs-art .cs-tip { position: absolute; left: 0; bottom: calc(100% + 18px); z-index: 5; pointer-events: none; will-change: transform; }
+  .cs-tip > div { display: flex; gap: 11px; align-items: center; width: 224px; padding: 9px; text-align: left; background: #0b141b; border-radius: 13px; box-shadow: 0 14px 34px rgba(0,0,0,.55); opacity: 0; transform: translateY(8px) scale(.94); transform-origin: 50% 100%; transition: opacity .14s, transform .16s ease-in; }
+  .cs-tip.show > div { opacity: 1; transform: none; transition: opacity .12s, transform .42s cubic-bezier(.2,.9,.3,1.15); }
+  .cs-tip p { margin: 0; min-width: 0; flex: 1; } .cs-tip b, .cs-tip span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cs-tip b { font-size: 14px; } .cs-tip span { font-size: 13px; color: var(--muted); }
+  .cs-ax { display: flex; margin-top: 11px; color: var(--muted); font-size: 11px; } .cs-ax span { min-width: 0; text-align: center; }
+  .cs-save { transition: transform .3s cubic-bezier(.2,.9,.3,1.15); } .cs-save:active { transform: scale(.95); transition-duration: .08s; }
+  @media (max-height: 620px) { .cs-art { height: 42vh; height: 42svh; } }
+  @media (prefers-reduced-motion: reduce) { .cs-art canvas { transition: opacity .4s; } .cs-tip > div, .cs-tip.show > div { transform: none; transition: opacity .12s; } }
+</style>
+<script>
+// COLOUR-BEGIN (tools/colours.mjs runs this same part over every cover)
+const csMix = (x, a, b) => Math.max(a, Math.min(b, x));
+const csLin = (v) => (v /= 255) <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4), csGam = (v) => 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055);
+function csLab(r, g, b) {   // sRGB 0..255 -> OKLab, where equal steps look equal
+  r = csLin(r); g = csLin(g); b = csLin(b);
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+}
+function csRgb(L, C, h) {   // lightness, chroma, hue in degrees -> sRGB, easing the chroma down until the screen can show it
+  for (;; C -= .004) {
+    const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180), l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    const v = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+    if (C <= .004 || v.every((x) => x > -.002 && x < 1.002)) return v.map((x) => Math.round(csGam(csMix(x, 0, 1))));
+  }
+}
+const csHex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join(""), csUn = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function csPick(d) {   // cover pixels (RGBA) -> its most characteristic colours, best first: { L, C, h, s }
+  const bins = new Float64Array(36), px = []; let n = 0, mL = 0, ma = 0, mb = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const [L, a, b] = csLab(d[i], d[i + 1], d[i + 2]), C = Math.hypot(a, b); n++; mL += L; ma += a; mb += b;
+    const w = C * C * csMix((L - .18) / .16, 0, 1); if (C < .035 || !w) continue;   // vivid counts double, near-black counts for nothing
+    const h = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360; px.push([L, C, h, w]); bins[Math.floor(h / 10) % 36] += w;
+  }
+  if (!n) return [];
+  const out = [], sm = Array.from(bins, (_, i) => [1, 2, 3, 2, 1].reduce((t, k, j) => t + k * bins[(i + j + 34) % 36], 0)), gap = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+  for (let k = 0; k < 4; k++) {
+    const at = sm.indexOf(Math.max(...sm)), c = at * 10 + 5; let W = 0, V = 0, L = 0, C = 0, x = 0, y = 0;
+    for (const p of px) { if (gap(p[2], c) > 22) continue; const v = p[3] * p[1]; W += p[3]; V += v; L += p[0] * v; C += p[1] * v; x += Math.cos(p[2] * Math.PI / 180) * v; y += Math.sin(p[2] * Math.PI / 180) * v; }
+    const s = W / n; if (s < .0004 || (out.length && s < out[0].s * .1)) break;
+    const h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    // yellows and oranges turn to mud when dark, so they start lighter
+    const lo = h > 68 && h < 125 ? .76 : h > 42 && h <= 68 ? .66 : .54; out.push({ L: csMix(L / V, lo, .82), C: csMix(C / V * 1.06, .1, .2), h, s });
+    for (let i = 0; i < 36; i++) if (gap(i * 10 + 5, c) < 36) sm[i] = 0;
+  }
+  if (!out.length) { const t = Math.hypot(ma, mb) / n; out.push({ L: .62 + .18 * mL / n, C: t > .005 ? .035 : .018, h: t > .005 ? (Math.atan2(mb, ma) * 180 / Math.PI + 360) % 360 : 250, s: 1 }); }   // black and white covers become silver
+  return out;
+}
+function csOwn(id) { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return [0, 137, 275].map((k, i) => { const hue = (h + k) % 360; return { L: hue > 68 && hue < 125 ? .77 : .64, C: .13, h: hue, s: 1 - i * .1 }; }); }   // no cover to read: a colour of its own from the CD's id
+function csAssign(list, fixed) {   // [{ id, a: artist, c: csPick() }] -> { id: "#rrggbb" }: keeps every CD apart from the others, and CDs by one artist far apart
+  const out = { ...fixed }, done = list.filter((x) => out[x.id]).map((x) => ({ a: x.a, lab: csLab(...csUn(out[x.id])) })), SH = [[0, 0, 0], [.06, 0, .12], [-.06, 0, .12], [0, 11, .14], [0, -11, .14], [.12, 0, .3], [-.12, 0, .3], [.08, 16, .35], [-.08, -16, .35], [.08, -16, .35], [-.08, 16, .35]];
+  for (const x of list) {
+    if (out[x.id]) continue; let best = null;
+    for (const c of x.c) for (const [l, h, cost] of SH) {
+      const rgb = csRgb(csMix(c.L + l, .48, .86), c.C, c.h + h), lab = csLab(...rgb); let bad = cost + .6 * (1 - c.s / x.c[0].s);
+      for (const o of done) { const need = o.a === x.a ? .14 : .045, far = Math.hypot(lab[0] - o.lab[0], lab[1] - o.lab[1], lab[2] - o.lab[2]); if (far < need) bad += (1 - far / need) * (o.a === x.a ? 6 : 1.2); }
+      if (!best || bad < best.bad) best = { bad, rgb, lab };
+    }
+    out[x.id] = csHex(best.rgb); done.push({ a: x.a, lab: best.lab });
+  }
+  return out;
+}
+// COLOUR-END
+const CS = { quiet: [17, 21, 25], days: [], col: {}, blob: null };
+function csDays(plays, win) {   // the CD heard longest on each day of the window, Syria time; a play that runs past midnight counts on both days
+  const n = win.endDn - win.startDn + 1, by = Array.from({ length: n }, () => new Map());
+  for (const p of plays) for (let t = p.t + TZ, end = t + p.secs * 1000; t < end;) { const dn = Math.floor(t / DAYMS), to = Math.min(end, (dn + 1) * DAYMS), m = by[dn - win.startDn]; if (m) m.set(p.cd, (m.get(p.cd) || 0) + (to - t) / 1000); t = to; }
+  return by.map((m, i) => { let id = "", secs = 0; for (const [k, v] of m) if (v > secs) { id = k; secs = v; } return { dn: win.startDn + i, id, secs }; });
+}
+function csRead(src) {   // a cover's pixels, or null where the browser may not read them. "cv=2" asks for a fresh copy: the cached tile can't be used in a canvas
+  const one = (u) => new Promise((res) => { const im = new Image(), t = setTimeout(() => res(null), 7000); if (!/^data:/.test(u)) im.crossOrigin = "anonymous"; im.onerror = () => { clearTimeout(t); res(null); };
+    im.onload = () => { clearTimeout(t); try { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 64, 64); res(g.getImageData(0, 0, 64, 64).data); } catch (e) { res(null); } }; im.src = u; });
+  return !src ? Promise.resolve(null) : /^data:/.test(src) ? one(src) : one(src + (src.includes("?") ? "&" : "?") + "cv=2").then((d) => d || one(src));
+}
+async function csColours(ids) {   // colours.json first, then the cover itself, then the CD's own fallback colour
+  let file = {}; try { const r = await fetch("./colours.json"); if (r.ok) file = (await r.json()) || {}; } catch (e) {}
+  const known = {}; for (const id of ids) if (/^#[0-9a-f]{6}$/i.test(file[id])) known[id] = file[id];
+  const list = await Promise.all(ids.map(async (id) => { if (known[id]) return { id, a: al(id)[0], c: [] }; const d = await csRead(COV[id]), c = d ? csPick(d) : []; return { id, a: al(id)[0], c: c.length ? c : csOwn(id) }; }));
+  return csAssign(list, known);
+}
+function csPaint(W, H, wall) {   // the stripes as pixels: exact widths blended in linear light, a fine rib per day and slow light like hanging silk
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), im = g.createImageData(W, H), d = im.data, n = CS.days.length, w = W / n, cols = new Float32Array(W * 3), yc = new Float32Array(W);
+  const rgb = CS.days.map((x) => (x.id ? csUn(CS.col[x.id]) : CS.quiet).map(csLin));
+  for (let x = 0; x < W; x++) {
+    let i = Math.floor(x / w), a = x; const v = [0, 0, 0];
+    while (a < x + 1 - 1e-6 && i < n) { const b = Math.min(x + 1, (i + 1) * w), k = b - a, rib = w >= 2 ? 1.07 - .14 * csMix(((a + b) / 2 - i * w) / w, 0, 1) : 1; for (let q = 0; q < 3; q++) v[q] += rgb[i][q] * k * rib; a = b; i++; }
+    for (let q = 0; q < 3; q++) cols[x * 3 + q] = csGam(csMix(v[q], 0, 1)); yc[x] = .6 + .07 * Math.sin(x / W * 7.2 + .5) + .025 * Math.sin(x / W * 17 + 2);
+  }
+  let seed = 7;
+  for (let y = 0, o = 0; y < H; y++) {
+    const f = y / H, up = csMix(1 - f / .5, 0, 1), dn = csMix((f - .72) / .28, 0, 1), base = wall ? .95 - .42 * up * up * (3 - 2 * up) - .26 * dn * dn : .93 - .1 * Math.abs(f - .5);   // darker behind the clock and the two bottom buttons
+    for (let x = 0; x < W; x++, o += 4) {
+      const e = (f - yc[x]) / .2; seed = (seed * 1103515245 + 12345) & 0x7fffffff; const k = base + .13 / (1 + e * e), z = ((seed >> 16) & 255) / 255 - .5;   // under one level of grain, so the shading never bands
+      d[o] = cols[x * 3] * k + z + .5; d[o + 1] = cols[x * 3 + 1] * k + z + .5; d[o + 2] = cols[x * 3 + 2] * k + z + .5; d[o + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+const csWall = () => CS.blob || (CS.blob = new Promise((ok, no) => csPaint(1290, 2796, true).toBlob((b) => b ? ok(b) : no(new Error("no picture")), "image/png")));
+async function stripeScene(plays, win) {
+  const before = document.querySelector("#app .liner"); if (!before) return;   // the page is showing a message, not the Wrapped
+  CS.days = csDays(plays, win); const n = CS.days.length, tally = new Map(); CS.days.forEach((x) => { if (x.id) { const o = tally.get(x.id) || [0, 0]; o[0]++; o[1] += x.secs; tally.set(x.id, o); } });
+  const ids = CDSL.map((c) => c.id).filter((id) => tally.has(id)); if (!ids.length) return;
+  const top = [...tally].sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1])[0], months = []; CS.days.forEach((x) => { const m = new Date(x.dn * DAYMS).getUTCMonth(); if (!months.length || months[months.length - 1][0] !== m) months.push([m, 0]); months[months.length - 1][1]++; });
+  CS.col = csAssign(ids.map((id) => ({ id, a: al(id)[0], c: csOwn(id) })), {});
+  before.closest(".scene").insertAdjacentHTML("beforebegin", scene(230, '<div class="cs-h">' + R(.03, '<div class="kicker">Colour of your year</div><div class="say"><span class="cs-t">' + esc(al(top[0])[1]) + "</span> coloured " + top[1][0] + (top[1][0] === 1 ? " day" : " days") + "</div>") + "</div>" +
+    '<div class="cs-art" role="img" aria-label="One stripe for each day of the year, in the colour of the cover played most"><i class="cs-g"></i><canvas></canvas><div class="cs-tip"><div></div></div></div><div class="cs-ax">' + months.map(([m, k]) => '<span style="flex:' + k + ' 1 0">' + ML[m].slice(0, 3) + "</span>").join("") + "</div>" +
+    R(.3, '<button type="button" class="shuf cs-save">Save wallpaper</button>')));
+  const art = document.querySelector("#app .cs-art"), sc = art.closest(".scene"), cv2 = art.querySelector("canvas"), g = cv2.getContext("2d"), tip = art.querySelector(".cs-tip"), card = tip.firstChild, still = matchMedia("(prefers-reduced-motion: reduce)"); sc.classList.add("cs");
+  const live = csMix(todayDn() - CS.days[0].dn + 1, 1, n), SPAN = 2000 * Math.max(.45, live / n), wob = CS.days.map((_, i) => (Math.imul(i + 11, 2654435761) >>> 0) / 4294967296);   // the days so far take their turn; days still to come are just there
+  let pic = null, fan = null, dpr = 1, t0 = 0, state = "wait", raf = 0, last = 0, ready = false, seen = 0;   // wait -> run -> done
+  const F = { on: false, i: -1, x: 0, vx: 0, to: 0, a: 0, va: 0 };   // the finger: where the stripes open up (x) and how far (a), both on springs
+  const css = () => { let at = 0, s = ""; for (let i = 1; i <= n; i++) if (i === n || CS.days[i].id !== CS.days[at].id) { const c = CS.days[at].id ? CS.col[CS.days[at].id] : csHex(CS.quiet); s += "," + c + " " + (at / n * 100).toFixed(3) + "% " + (i / n * 100).toFixed(3) + "%"; at = i; }
+    art.querySelector(".cs-g").style.background = "linear-gradient(90deg" + s + ")"; sc.querySelector(".cs-t").style.color = CS.col[top[0]]; };
+  const size = () => { const cw = art.clientWidth, ch = art.clientHeight; if (!cw || !ch) return false; dpr = Math.min(3, devicePixelRatio || 1, 2600 / cw); pic = csPaint(Math.round(cw * dpr), Math.round(ch * dpr)); fan = null; cv2.width = pic.width; cv2.height = pic.height + Math.round(28 * dpr); return true; };
+  const pour = (i, t) => {   // how far stripe i has come down: a heavy start, then one small overshoot
+    const s = (t - (i < live ? SPAN * Math.pow(i / live, .82) + wob[i] * 70 : 0)) / 1000; if (s <= 0) return 0; const wn = 6.6 + wob[(i * 7) % n] * 1.3, a = .7 * wn, w = .714 * wn, e = Math.exp(-a * s); return e < .002 ? 1 : 1 - e * (Math.cos(w * s) + a / w * Math.sin(w * s)); };
+  const draw = (t) => {   // t = ms since the first stripe, or Infinity once painted
+    const W = pic.width, H = pic.height, top0 = Math.round(14 * dpr); g.clearRect(0, 0, cv2.width, cv2.height);
+    if (t === Infinity && F.a < .002) return g.drawImage(pic, 0, top0);
+    if (t < Infinity) {
+      for (let i = 0, x = 0; i < n; i++) { const x1 = Math.round((i + 1) * W / n), w = x1 - x, k = pour(i, t); if (w && k > 0) {
+          const h = k <= 1 ? H * k : H + Math.min(11 * dpr, (k - 1) * H * .7); if (k < 1) g.drawImage(pic, x, 0, w, Math.max(1, h), x, top0, w, h); else g.drawImage(pic, x, 0, w, H, x, top0, w, h);
+          if (k < 1 && CS.days[i].id) { const wet = 1 - k; g.fillStyle = "rgba(255,255,255," + (.3 * wet).toFixed(3) + ")"; g.fillRect(x, top0, w, h); const tl = Math.min(h, 26 * dpr); g.fillStyle = "rgba(255,255,255," + (.26 * Math.min(1, wet * 2.2)).toFixed(3) + ")"; g.fillRect(x, top0 + h - tl, w, tl); } }   // fresh colour is pale, and dries as it settles
+        x = x1; }
+      const s = (t - SPAN * .72) / 1500; if (s > 0 && s < 1) { const x = (s * 1.5 - .25) * W, b = W * .2, l = g.createLinearGradient(x - b, 0, x + b, H * .25); l.addColorStop(0, "rgba(255,255,255,0)"); l.addColorStop(.5, "rgba(255,255,255," + (.2 * Math.sin(s * Math.PI)).toFixed(3) + ")"); l.addColorStop(1, "rgba(255,255,255,0)"); g.globalCompositeOperation = "source-atop"; g.fillStyle = l; g.fillRect(0, 0, W, cv2.height); g.globalCompositeOperation = "source-over"; }   // one slow light across it
+      return;
+    }
+    // under the finger the stripes open like a fan, so one day out of a year can be seen and chosen; the rest dims
+    const A = F.a, f = F.x * dpr, one = W / n, D = Math.max(.6, 11 * dpr / one - 1) * A, RL = Math.max(1, Math.min(120 * dpr, f)), RR = Math.max(1, Math.min(120 * dpr, W - f)), at = (x) => { const u = x - f, r = u < 0 ? RL : RR, q = Math.abs(u) / r; return q >= 1 ? x : f + Math.sign(u) * r * q * (1 + D) / (1 + D * q); };
+    let hot = null; if (!fan) fan = csPaint(n * 4, H);   // the same picture with whole pixels per day, so an opened stripe has clean edges
+    for (let i = 0, a = at(0); i < n; i++) { const b = at((i + 1) * one), x = Math.round(a), w = Math.round(b) - x, z = ((a + b) / 2 - f) / (24 * dpr), up = 11 * dpr * A * Math.exp(-z * z), sx = i * 4, sw = 4; a = b; if (w <= 0) continue;
+      if (i === F.i) hot = [sx, sw, x, w, up]; g.drawImage(fan, sx, 0, sw, H, x, top0 - up, w, H + up * 2); }
+    g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(5,8,12," + csMix(.42 * A, 0, .5).toFixed(3) + ")"; g.fillRect(0, 0, W, cv2.height); g.globalCompositeOperation = "source-over";
+    if (hot) { const [sx, sw, x, w, up] = hot; g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 16 * dpr * csMix(A, 0, 1); g.shadowOffsetY = 5 * dpr * A; g.drawImage(fan, sx, 0, sw, H, x, top0 - up, w, H + up * 2); g.restore(); g.fillStyle = "rgba(255,255,255," + csMix(.3 * A, 0, .4).toFixed(3) + ")"; g.fillRect(x, top0 - up, Math.max(1, Math.round(dpr)), H + up * 2); }
+  };
+  const go = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+  const place = () => { const W = art.clientWidth, hw = 112 + 8; tip.style.transform = "translateX(" + (csMix(F.x, hw, W - hw) - 112).toFixed(1) + "px)"; };
+  function tick(now) {
+    raf = 0; if (!pic) return;
+    if (state === "run") { if (!t0) t0 = now; const t = now - t0; if (t >= SPAN + 1500) { state = "done"; painted(); } draw(state === "done" ? Infinity : t); if (state === "run") raf = requestAnimationFrame(tick); return; }
+    let dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now; const goal = F.on ? 1 : 0;
+    if (still.matches) { F.a = goal; F.x = F.to; F.va = F.vx = 0; }
+    else for (; dt > 0; dt -= .008) { const h = Math.min(dt, .008), ka = F.on ? 300 : 420; F.va += ((goal - F.a) * ka - F.va * (F.on ? 23 : 38)) * h; F.a += F.va * h; F.vx += ((F.to - F.x) * 1700 - F.vx * 78) * h; F.x += F.vx * h; }
+    const rest = Math.abs(goal - F.a) < .002 && Math.abs(F.va) < .02 && Math.abs(F.to - F.x) < .1 && Math.abs(F.vx) < 2; if (rest) { F.a = goal; F.x = F.to; F.va = F.vx = 0; }
+    draw(Infinity); place(); if (!rest) raf = requestAnimationFrame(tick);
+  }
+  const painted = () => { setTimeout(() => { if (pic && !fan) fan = csPaint(n * 4, pic.height); }, 60); const prep = () => (F.on || raf ? setTimeout(prep, 500) : csWall().catch(() => {})); setTimeout(prep, 500); };   // the wallpaper is ready before he taps, so the phone's share sheet can open straight away
+  const finish = () => { cancelAnimationFrame(raf); raf = 0; state = "done"; draw(Infinity); painted(); };
+  const start = () => { if (state !== "wait" || (!pic && !size())) return; if (still.matches) { cv2.style.opacity = 0; finish(); requestAnimationFrame(() => requestAnimationFrame(() => (cv2.style.opacity = 1))); return; } state = "run"; t0 = 0; go(); };
+  new IntersectionObserver((es) => { seen = es[es.length - 1].intersectionRatio; if (seen >= .55 && ready) start(); else if (!seen) { hide(); if (state === "run") finish(); } }, { threshold: [0, .55] }).observe(art);
+  const hide = () => { if (!F.on) return; F.on = false; tip.classList.remove("show"); sc.classList.remove("cs-on"); if (seen) go(); else { F.a = F.va = 0; if (pic && state === "done") draw(Infinity); } };
+  const show = (e) => {
+    if (state !== "done") return; const r = art.getBoundingClientRect(), x = csMix(e.clientX - r.left, 0, r.width - .01), i = Math.floor(x / r.width * n), d = CS.days[i]; if (d.dn > todayDn()) return hide();
+    if (F.a < .02) { F.x = x; F.vx = 0; } F.to = x; F.on = true;
+    if (F.i !== i || !card.firstChild) { F.i = i; const dt = new Date(d.dn * DAYMS); card.innerHTML = (d.id ? cv(d.id, "md") : "") + "<p><b>" + WD[(d.dn + 3) % 7].slice(0, 3) + " " + dt.getUTCDate() + " " + ML[dt.getUTCMonth()] + "</b><span>" + (d.id ? esc(al(d.id)[1]) + "</span><span>" + (d.secs >= 3600 ? hrs(Math.round(d.secs / 360) / 10) : Math.max(1, Math.round(d.secs / 60)) + " min") : "Quiet day") + "</span></p>"; }
+    place(); tip.classList.add("show"); sc.classList.add("cs-on"); go(); };
+  art.addEventListener("pointerdown", show); art.addEventListener("pointermove", show); art.addEventListener("pointercancel", hide); art.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  document.addEventListener("pointerdown", (e) => { if (!art.contains(e.target)) hide(); }, { passive: true });
+  sc.querySelector(".cs-save").onclick = async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { await give([[await csWall(), Y + "-colours.png"]]); } catch (x) { CS.blob = null; toast("Couldn’t save the picture", 3000); } b.disabled = false; };
+  let rw = 0, was = ""; addEventListener("resize", () => { clearTimeout(rw); rw = setTimeout(() => { const k = art.clientWidth + "x" + art.clientHeight; if (!pic || k === was) return; was = k; hide(); if (size() && state === "done") draw(Infinity); }, 200); });
+  css(); onScroll(); CS.col = await csColours(ids); ready = true; css(); if (seen >= .55) start();
+}
+</script>
+<!-- STRIPES-END -->
 <script>
 let S = null;
 // IUST exam windows used by the "Exam season soundtrack" scene. Damascus dates, both ends included, a few study days before each exam period.
@@ -887,6 +1060,7 @@ async function boot() {
   { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
   try { build(); endBar(); }
   catch (e) { console.error(e); say("<h2>Not enough plays yet</h2><p>So far: " + fmt(plays.length) + " plays across " + S.daysListened + " day" + (S.daysListened === 1 ? "" : "s") + ". The Wrapped needs some songs and a few sessions to fill in. Keep logging.</p>"); }
+  stripeScene(plays, win);   // the "Colour of your year" scene (STRIPES block)
 }
 boot();
 </script>
