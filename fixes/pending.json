@@ -1,4 +1,6 @@
 [
- { "message_id": "1584611737703817339", "action": "delete" },
- { "message_id": "1584630679189196833", "action": "delete" }
+ { "message_id": "1585286667315712001", "action": "set_field", "field": "Length", "value": "35:02" },
+ { "message_id": "1585286667315712001", "action": "remove_field", "field": "Paused" },
+ { "message_id": "1585286667315712001", "action": "set_field", "field": "Full length", "value": "54:00" },
+ { "message_id": "1585286667315712001", "action": "set_field", "field": "Stopped", "value": "⏹ 16:58 · after track 5, Disposable Heroes" }
 ]

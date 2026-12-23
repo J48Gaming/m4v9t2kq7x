@@ -27,6 +27,7 @@ for (const [id, list] of byMsg) {
   const m = await g.json(), e = m.embeds[0], fields = e.fields || [];
   for (const f of list) {
     if (f.action === "set_timestamp") e.timestamp = f.timestamp;
+    if (f.action === "remove_field") { const at = fields.findIndex((x) => x.name === f.field); if (at >= 0) fields.splice(at, 1); }
     if (f.action === "set_field") {
       const at = fields.findIndex((x) => x.name === f.field);
       if (at >= 0) fields[at].value = f.value;

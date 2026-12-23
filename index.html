@@ -1214,7 +1214,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v71";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v72";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1766,12 +1766,18 @@ async function refreshSyncedLast() {
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
-    syncedLast = { shuffle: f.Shuffle ? f.Shuffle.replace(/^🔀\s*/u, "") : "", pause: parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? postTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
+    syncedLast = { shuffle: f.Shuffle ? f.Shuffle.replace(/^🔀\s*/u, "") : "", stopped: !!f.Stopped, pause: f.Stopped ? { since: 0, off: (parsePause(f.Paused) || { off: 0 }).off } : parsePause(f.Paused) || undefined, id: (e.footer && e.footer.text) || m.id, kind: song ? "song" : "album", cd: c.id, artist, title: album, song: song ? postTitle(e.title) : "", secs: lenS(f.Length), t: new Date(e.timestamp || m.timestamp).getTime(), thumb: (e.thumbnail && e.thumbnail.url) || "" };
+    if (f.Stopped) endedElsewhere(syncedLast, f.Stopped);
     drawNP();
   } catch (e) {}
 }
 let syncTried = false; setTimeout(() => refreshSyncedLast().finally(() => { syncTried = true; tickQueue(); }), 300); setInterval(() => { if (!document.hidden) refreshSyncedLast(); }, 45000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSyncedLast(); });
+function endedElsewhere(x, txt) {   // Discord says this play was stopped (on another device, or corrected later): this device's own copy and pause end too
+  const sm = stoppedMap(); if (!sm[x.id]) { sm[x.id] = { secs: x.secs, at: Date.now() }; store.set("cdlog-stopped", JSON.stringify(sm)); }
+  const l = plays.find((p) => p.id === x.id); if (l && (!l.stopped || (l.pause && l.pause.since))) { if (!l.stopped) { l.fullSecs = l.fullSecs || l.secs; l.secs = x.secs; l.stopped = txt.replace(/^⏹\s*/u, ""); } l.pause = x.pause; saveLog(); }
+  try { qReload(); if (Q.pause && Q.pause.pid === x.id && Q.pause.since) { Q.pause = null; qSave(); } if (Q.now && Q.now.id === x.id && Q.now.secs !== x.secs) shareNow(null); } catch (e) {}
+}
 function pauseOf(p) {   // { since: ms or 0, off: ms } — how long this play has been paused
   if (Q.pause && Q.pause.pid === p.id) return { since: Q.pause.since || 0, off: Q.pause.off || 0 };
   if (syncedLast && syncedLast.id === p.id && syncedLast.pause) return { since: syncedLast.pause.since || 0, off: syncedLast.pause.off || 0 };   // what Discord says: the same on every device
@@ -1791,7 +1797,7 @@ function nowPlaying() {
   const useSynced = syncedLast && !plays.some((x) => x.id === syncedLast.id) && !(qn && qn.at > syncedAt && qn.id !== syncedLast.id);
   const useShared = qn && qn.id && !plays.some((x) => x.id === qn.id) && !(useSynced && syncedLast.id === qn.id);
   const now = Date.now(), cand = plays.concat(useSynced ? [syncedLast] : [], useShared ? [qn] : []), p = cand.reduce((a, x) => (x.t <= now && (!a || npOrder(x, now) > npOrder(a, now)) ? x : a), null);
-  if (!p) return null; const st = stoppedMap()[p.id], len = st ? st.secs : (p.secs || Math.round((p.mins || 0) * 60) || 0);
+  if (!p || (syncedLast && syncedLast.stopped && syncedLast.id === p.id)) return null; const st = stoppedMap()[p.id], len = st ? st.secs : (p.secs || Math.round((p.mins || 0) * 60) || 0);
   const pz = pauseOf(p), gone = now - p.t - pz.off - (pz.since ? now - pz.since : 0);
   return len && gone < len * 1000 ? { p, len, el: Math.max(0, Math.floor(gone / 1000)), paused: !!pz.since } : null;
 }
