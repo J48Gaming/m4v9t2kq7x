@@ -3355,6 +3355,235 @@ setTimeout(qSync, 3000); setInterval(() => { if (!document.hidden) qSync(); }, 3
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { qShare().catch(() => {}).then(() => refreshSyncedLast()).catch(() => {}).then(tickQueue); } });   // catch up on the shared queue and Discord first, then move the queue
 window.addEventListener("focus", () => { tickQueue(); qShare(); });
 </script>
+<!-- ===== SEASONS (snow and the others, New Year, Tame Impala) ===== -->
+<style id="seasoncss">
+/* ===== seasons, New Year, Tame Impala: every layer here is drawn beside or above the covers and never takes a tap ===== */
+  #sz { position: relative; height: 0; pointer-events: none; }
+  #sz .c { position: absolute; z-index: 5; transition: transform .18s; } #sz .c.hv { transform: translateY(-2px); } #sz .c.dn { transform: scale(.95); transition: transform .09s ease-out; }
+  #sz .c svg { position: absolute; overflow: visible; display: block; transform-origin: 50% var(--o, 20px); }
+  #sz canvas.fx { position: absolute; z-index: 6; }
+  .sz-rim { stroke: none; } @media (prefers-color-scheme: light) { .sz-rim { stroke: rgba(104,134,166,.55); stroke-width: .9; } }
+  #szf { position: fixed; top: 0; right: 0; bottom: 0; left: var(--side); z-index: 7; overflow: hidden; pointer-events: none; contain: strict; opacity: 0; transition: opacity 1.4s; }
+  #szf.on { opacity: 1; } body.sheeting #szf, body.drawer #szf { opacity: 0; transition-duration: .25s; }
+  #szf i { position: absolute; top: 0; left: var(--x); width: var(--s); height: var(--s); margin-top: calc(var(--s) * -1.5); opacity: var(--a); animation: szFall var(--d) linear var(--w) infinite; will-change: transform; }
+  #szf i b { display: block; width: 100%; height: 100%; animation: szSway var(--q) ease-in-out var(--w) infinite alternate; }
+  #szf i b s { display: block; width: 100%; height: 100%; background: center / contain no-repeat; }
+  #szf.off *, body.sheeting #szf *, body.drawer #szf * { animation-play-state: paused; }
+  @keyframes szFall { 0% { transform: translate3d(0, 0, 0); } 22% { transform: translate3d(calc(var(--dx) * .1), 27vh, 0); } 48% { transform: translate3d(calc(var(--dx) * .58), 52vh, 0); } 74% { transform: translate3d(calc(var(--dx) * .7), 84vh, 0); } 100% { transform: translate3d(var(--dx), 112vh, 0); } }
+  @keyframes szSway { from { transform: translateX(calc(var(--k) * -1)); } to { transform: translateX(var(--k)); } }
+  .tile .sz-au { position: absolute; left: 6px; bottom: 6px; width: 16px; height: 16px; z-index: 2; pointer-events: none; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.55);
+    background: radial-gradient(circle, #2a2008 0 13%, #fff2c0 14% 19%, transparent 20%), conic-gradient(from 20deg, #a8741a, #ffe9a3 12%, #d9a53a 25%, #8f6114 42%, #f7d77c 58%, #c58d28 72%, #fff0b8 84%, #a8741a); }
+  #ny { position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; contain: strict; }
+  #ny .dim { position: absolute; inset: 0; background: #050907; opacity: 0; } #ny canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ny .yr { position: absolute; left: 0; right: 0; top: 40%; margin-top: -.62em; display: flex; justify-content: center; color: #f7faf7; font: 100 min(37vw, 46vh)/1.24 "SF Pro Display", -apple-system, "Helvetica Neue", "Segoe UI Light", "Segoe UI", Roboto, sans-serif; letter-spacing: -.035em; font-variant-numeric: lining-nums; }
+  #ny .yr span { display: block; opacity: 0; }
+</style>
+<script id="seasonjs">
+// ===== seasons on the shelf, New Year =====
+// Everything runs on Syria time (GMT+3) whatever the device is set to. Nothing here runs before a tap has been logged.
+(function () { try {
+  const Z = 3 * 3600e3, DAY = 864e5, NS = "http://www.w3.org/2000/svg", calmQ = matchMedia("(prefers-reduced-motion: reduce)"), calm = () => calmQ.matches;
+  const at = (y, m, d, z) => Date.UTC(y, m - 1, d) - (z == null ? Z : z), yearOf = (t) => new Date(t + Z).getUTCFullYear(), cl = (x, a, b) => Math.max(a, Math.min(b, x)), f1 = (x) => x.toFixed(1);
+  const seedOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+  const rng = (h) => () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const wavy = (r, a, b, c) => { const p = [r() * 6.28, r() * 6.28, r() * 6.28], q = [a * (.8 + r() * .5), b * (.8 + r() * .5), c * (.8 + r() * .5)]; return (u) => .55 * Math.sin(u * q[0] * 6.28 + p[0]) + .3 * Math.sin(u * q[1] * 6.28 + p[1]) + .15 * Math.sin(u * q[2] * 6.28 + p[2]); };
+  const curve = (P, shut) => { let d = "M" + f1(P[0][0]) + " " + f1(P[0][1]); const n = P.length, g = (i) => shut ? P[(i + n) % n] : P[cl(i, 0, n - 1)];   // a soft line through the points
+    for (let i = 0; i < (shut ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), e = g(i + 2); d += "C" + f1(b[0] + (c[0] - a[0]) / 6) + " " + f1(b[1] + (c[1] - a[1]) / 6) + " " + f1(c[0] - (e[0] - b[0]) / 6) + " " + f1(c[1] - (e[1] - b[1]) / 6) + " " + f1(c[0]) + " " + f1(c[1]); } return d + (shut ? "Z" : ""); };
+  const dot = (stops, n) => { const c = document.createElement("canvas"); c.width = c.height = n || 32; const g = c.getContext("2d"), h = c.width / 2, q = g.createRadialGradient(h, h, 0, h, h, h); stops.forEach((s) => q.addColorStop(s[0], s[1])); g.fillStyle = q; g.fillRect(0, 0, c.width, c.width); return c; };
+
+  // ---------- the looks. draw: what lies on one cover, h px deep. bits: the few pieces in the air ----------
+  const KINDS = {
+    winter: { from: [12, 20], to: [1, 7], days: 4, depth: [.03, .098, 5.5], n: [14, 20],
+      draw(w, h, r) {
+        const n = Math.max(12, Math.round(w / 8)), hill = wavy(r, .9, 2.1, 4.3), lobe = wavy(r, 1.7, 3.4, 6.1), ov = .6 + h * .06, top = [], low = [], rim = [], us = [0, .008, .03]; for (let i = 1; i < n; i++) if (i / n > .05 && i / n < .95) us.push(i / n); us.push(.97, .992, 1);
+        for (const u of us) { const v = 2 * u - 1, e = Math.pow(1 - Math.pow(Math.abs(v), 9), .5), x = -ov + u * (w + 2 * ov); top.push([x, -h * (.66 + .34 * hill(u)) * e - .3]);
+          const b = (h * (.13 + .4 * Math.pow(cl(.5 + .55 * lobe(u), 0, 1), 1.7)) + .9) * e; low.push([x, b]); rim.push([x, b - (.7 + b * .16) * e]); }
+        const all = top.concat(low.slice().reverse()), lit = top.concat(rim.slice().reverse()); let dents = "";
+        for (let k = 0; k < 3; k++) { const i = 3 + Math.floor(r() * (us.length - 6)), m = (top[i][1] + rim[i][1]) / 2; dents += `<ellipse cx="${f1(top[i][0])}" cy="${f1(m + h * .1)}" rx="${f1(w * (.05 + r() * .07))}" ry="${f1(h * .13)}" fill="url(#szd)"/>`; }
+        for (let k = 0; k < 2 + h * .45; k++) { const i = 2 + Math.floor(r() * (us.length - 4)), z = .35 + r() * .75; dents += `<circle cx="${f1(low[i][0] + r() * 9 - 4)}" cy="${f1(low[i][1] + 1.6 + r() * r() * (4 + h * .6))}" r="${z.toFixed(2)}" fill="#fff" opacity="${(.5 + r() * .45).toFixed(2)}"/>`; }   // a few crumbs clinging to the cover
+        return { top, low, svg: `<path d="${curve(all, 1)}" transform="translate(0 ${f1(1.4 + h * .08)})" fill="rgba(8,16,26,.3)"/><path class="sz-rim" d="${curve(all, 1)}" fill="#b6c9dd"/><path d="${curve(lit, 1)}" fill="url(#szw)"/>${h > 5 ? dents : ""}` };
+      },
+      bit(i, r) { const near = i % 5 === 0, s = near ? 9 + r() * 4 : 3 + r() * 3.4; return { s, a: near ? .5 : .55 + r() * .4, d: (near ? 9 : 13) + r() * 6, k: 8 + r() * 14, q: 2.4 + r() * 2.2, bg: near ? "radial-gradient(circle, rgba(255,255,255,.95), rgba(236,244,252,.5) 45%, rgba(236,244,252,0) 72%)" : "radial-gradient(circle, #fff 30%, rgba(240,247,255,.75) 50%, rgba(240,247,255,0) 72%)" }; },
+      dust: () => dot([[0, "rgba(255,255,255,1)"], [.4, "rgba(246,250,255,.8)"], [1, "rgba(235,244,253,0)"]]), clump: ["#fff", "#e6eff8", "#b6c9dd"], g: 1900 },
+  };
+  function season(t) { for (const id in KINDS) { const k = KINDS[id], y0 = yearOf(t); for (const y of [y0 - 1, y0]) { const start = at(y, k.from[0], k.from[1]), end = at(y + (k.to[0] < k.from[0] ? 1 : 0), k.to[0], k.to[1]), gone = end + k.days * DAY; if (t >= start && t < gone) return { id, k, start, end, gone }; } } return null; }
+
+  // ---------- when each CD was last played (this device, the synced log, the queue) ----------
+  const LSK = "cdlog-season", S = Object.assign({ last: {}, first: null, extra: {} }, readJ(LSK, {})), on = () => store.get("cdlog-seasons") !== "0", keep = () => store.set(LSK, JSON.stringify(S));
+  let rowsAt = 0, rowsNow = [];
+  const idOf = {}; CDS.forEach((c) => { idOf[norm(c.a + c.t)] = c.id; });
+  async function pull(force) {
+    if (!force && Date.now() - rowsAt < 10 * 60e3 && Date.now() >= rowsAt) return; rowsAt = Date.now(); let rows; try { rows = await loadStats(); } catch (e) { rowsAt = 0; return; }
+    rowsNow = rows.map((p) => ({ id: idOf[norm(p.artist + p.album)], t: p.t, secs: p.secs || 0 })).filter((p) => p.id && p.t);
+    const m = {}; let first = null; const y = at(yearOf(Date.now()), 1, 1); rowsNow.forEach((p) => { if (p.t > Date.now()) return; m[p.id] = Math.max(m[p.id] || 0, p.t); if (p.t >= y && (!first || p.t < first.t)) first = { id: p.id, t: p.t }; });
+    S.last = m; S.first = first; keep(); }
+  const lastOf = (id) => { let t = S.last[id] || 0; const now = Date.now(); plays.forEach((p) => { if (p.cd === id && p.t > t && p.t <= now) t = p.t; }); if (syncedLast && syncedLast.cd === id && syncedLast.t > t && !removedMids().has(syncedLast.id)) t = syncedLast.t; return t; };
+
+  // ---------- what lies on the covers ----------
+  const grid = $("grid"), host = document.createElement("div"); host.id = "sz"; host.setAttribute("aria-hidden", "true"); grid.before(host);
+  host.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="szw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f7fafd"/><stop offset="1" stop-color="#dbe6f1"/></linearGradient><radialGradient id="szd"><stop offset="0" stop-color="#b9cbdf" stop-opacity=".55"/><stop offset="1" stop-color="#b9cbdf" stop-opacity="0"/></radialGradient></defs></svg>`;
+  const caps = {}, busy = {}; let cur = null, geo = [];
+  function measure() { const ox = host.offsetLeft, oy = host.offsetTop; geo = [...grid.querySelectorAll(".tile")].map((t) => ({ t, id: t.dataset.id, x: t.offsetLeft - ox, y: t.offsetTop - oy, w: t.offsetWidth, h: t.offsetHeight })); }
+  const under = (g) => geo.reduce((b, o) => (o.w && Math.abs(o.x - g.x) < 3 && o.y > g.y + 3 && (!b || o.y < b.y) ? o : b), null);
+  function depth(id, now, noExtra) {   // share of the cover's width
+    if (!cur) return 0; const k = cur.k, r = rng(seedOf(id + cur.id)), a = r(), b = r(), last = lastOf(id), end = Math.min(now, cur.end), days = (end - Math.max(cur.start - 1.1 * DAY, last)) / DAY; let f = days < .4 ? 0 : (k.depth[0] + k.depth[1] * (1 - Math.exp(-(days - .4) / k.depth[2]))) * (.78 + .44 * a);
+    const x = S.extra[id]; if (!noExtra && x && x.t > last && x.t >= cur.start) f = Math.min(.15, f + x.a);
+    if (now > cur.end) f *= Math.pow(cl(1 - (now - cur.end) / (cur.gone - cur.end) * (1 + .4 * b), 0, 1), .8); return f; }
+  let drawN = 0;
+  function draw(how) {   // a few covers per frame, so a tap never waits for it
+    const me = ++drawN, now = Date.now(); if (!cur || !on()) { for (const id in caps) { caps[id].el.remove(); delete caps[id]; } return; }
+    measure(); const todo = geo.filter((g) => !busy[g.id]); const step = () => { if (me !== drawN) return; todo.splice(0, 8).forEach((g) => { if (!busy[g.id]) cap(g, now, how); }); if (todo.length) requestAnimationFrame(step); }; step(); }
+  function cap(g, now, how) {
+    const f = g.w ? depth(g.id, now) : 0, h = Math.round(f * Math.min(g.w, 190) * 2) / 2; let c = caps[g.id];
+    if (h < 1) { if (c) { c.el.remove(); delete caps[g.id]; } return; }
+    const key = cur.id + "|" + g.w + "|" + h; if (!c) { const el = document.createElement("div"); el.className = "c"; el.dataset.id = g.id; host.appendChild(el); c = caps[g.id] = { el, key: "" }; if (!how) how = "in"; }
+    if (c.g && c.g.x === g.x && c.g.y === g.y && c.key === key) return; c.g = g; c.h = h; c.el.style.cssText = `left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px`;
+    if (c.key === key) return; c.key = key; c.shape = cur.k.draw(g.w, h, rng(seedOf(cur.id + g.id)), g.id); c.el.innerHTML = `<svg width="${g.w}" height="20" viewBox="0 -20 ${g.w} 20" style="top:-20px;left:0">${c.shape.svg}</svg>`;
+    if (calm()) return; const s = c.el.firstChild;
+    if (how === "in") s.animate([{ opacity: 0, transform: "translateY(-5px)" }, { opacity: 1, transform: "none" }], { duration: 700, delay: Math.random() * 260, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    else if (how === "land") s.animate([{ transform: "scale(1, .55)" }, { transform: "scale(1, 1.16)", offset: .34 }, { transform: "scale(1, .95)", offset: .64 }, { transform: "none" }], { duration: 480, easing: "ease-out" }); }
+
+  // ---------- played: it slides off, breaks up and lands on the cover below ----------
+  function played(id, x) {
+    if (!cur || !on()) return; const c = caps[id]; if (!c || busy[id]) { draw(); return; } busy[id] = 1; let n = 0;
+    const go = () => { const t = c.g.t, r = t.getBoundingClientRect(), see = !document.hidden && !openSheet && !document.body.classList.contains("drawer") && r.width && r.bottom > 30 && r.top < innerHeight - 30;
+      if (!see && !calm() && n++ < 900) { setTimeout(go, 400); return; } measure(); const g = geo.find((o) => o.id === id); if (!g || !caps[id]) { delete busy[id]; return; }
+      const b = under(g), land = () => { if (b) { const l = lastOf(b.id), e = S.extra[b.id]; S.extra[b.id] = { a: Math.min(.045, (e && e.t > l ? e.a : 0) + c.h / Math.max(1, Math.min(g.w, 190)) * .4), t: Date.now(), from: id }; keep(); if (!busy[b.id]) cap(b, Date.now(), "land"); } }, end = () => { delete busy[id]; draw(); };
+      if (!see || calm()) { c.el.remove(); delete caps[id]; land(); end(); return; }
+      slide(c, g, b, x, land, end); };
+    go(); }
+  let puff = {};
+  function slide(c, g, b, tapX, land, end) {
+    const k = cur.k, R = Math.random, dpr = Math.min(2, devicePixelRatio || 1), kx = g.w / 122, padX = g.w * .28, up = 34, drop = b ? b.y - g.y : g.h * 1.25, H = up + drop + 26, W = g.w + padX * 2, cv = document.createElement("canvas"); cv.className = "fx"; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `left:${g.x - padX}px;top:${g.y - up}px;width:${W}px;height:${H}px`;
+    const q = cv.getContext("2d"), T = c.shape.top, L = c.shape.low, n = T.length - 1, side = tapX != null ? tapX : .5; puff[cur.id] = puff[cur.id] || k.dust(); const spr = puff[cur.id];
+    const bits = [], P = []; let i = 0; while (i < n) { let j = Math.min(n, i + (i < 2 ? 3 : 1 + Math.floor(R() * 2.4))); if (n - j < 3) j = n; const pts = [], cut = (m, z) => { const a = T[m], e = L[m]; return [a[0] + (R() - .5) * 5, a[1] + (e[1] - a[1]) * z]; }, j0 = i;
+      for (let m = i; m <= j; m++) pts.push(T[m]); if (j < n) pts.push(cut(j, .3), cut(j, .62)); for (let m = j; m >= i; m--) pts.push(L[m]); if (i > 0) pts.push(cut(i, .7), cut(i, .36));
+      const cx = (T[i][0] + T[j][0]) / 2, m = (i + j) >> 1, cy = (T[m][1] + L[m][1]) / 2, p = new Path2D(curve(pts.map((o) => [o[0] - cx, o[1] - cy]), 1)), far = Math.abs(cx / g.w - side);
+      bits.push({ p, x: cx, y: cy, w: T[j][0] - T[i][0], h: L[m][1] - T[m][1], x0: cx, y0: cy, vx: (cx / g.w - side) * 26 * kx + (R() - .5) * 22, vy: 0, a: 0, va: (R() - .5) * 3.4, t0: .1 + far * .17 + R() * .045, hit: 0, k: .62 + R() * .3 }); i = j;
+      for (let z = 0; z < 3; z++) { const s = (1 + R() * R() * 3.4) * Math.min(1.5, .6 + c.h / 14) * kx, m2 = 5 + Math.floor(R() * 3), a0 = R() * 6, u = R(), o = bits[bits.length - 1]; bits.push({ p: new Path2D(curve(Array.from({ length: m2 }, (_, v) => { const w = s * (.7 + R() * .5); return [Math.cos(a0 + v / m2 * 6.283) * w, Math.sin(a0 + v / m2 * 6.283) * w * .85]; }), 1)), x: cx + (u - .5) * o.w, y: L[m][1] * R(), w: s * 2, h: s * 2, vx: (cx / g.w - side) * 40 * kx + (R() - .5) * 60 * kx, vy: -R() * 40 * kx, a: 0, va: (R() - .5) * 9, t0: o.t0 + R() * .1, hit: 0, k: 1, mini: 1 }); } }
+    const mist = (x, y, n, v, up0) => { for (let z = 0; z < n; z++) { const a = R() * 6.28, s = v * (.25 + R() * .9); P.push({ x: x + (R() - .5) * 14 * kx, y: y + (R() - .5) * 3, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .5 - up0 * (.4 + R() * .8), r: (1.1 + R() * R() * 4.6) * kx, l: 0, d: .34 + R() * .42, o: .55 + R() * .45 }); } };
+    host.appendChild(cv); let t0 = 0, last = 0, landed = false, hid = false; const G = k.g * kx, floor = b ? drop - ((caps[b.id] || {}).h || 0) * .55 : 1e4;
+    const frame = (now) => {
+      if (!t0) { t0 = last = now; c.el.firstChild.animate([{ transform: "none" }, { transform: "translateY(-2px) rotate(" + (side - .5) * 1.6 + "deg)" }], { duration: 95, easing: "ease-out", fill: "forwards" }); } const t = (now - t0) / 1000, dt = Math.min(.034, (now - last) / 1000); last = now; q.setTransform(dpr, 0, 0, dpr, padX * dpr, up * dpr); q.clearRect(-padX, -up, W, H);
+      if (t < .095) { requestAnimationFrame(frame); return; } let live = 0; const lift = t < .2 ? 2 * (1 - (t - .095) / .105) : 0;
+      bits.forEach((o) => { if (o.hit > .16 || o.y > drop + 40) return; live++; if (o.mini && t < o.t0) return;
+        if (t > o.t0 && !o.hit) { const s = t - o.t0; o.vy += G * dt * cl(s / .12, .25, 1); o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.va * dt; if (!o.mini) { if (R() < dt * 60) mist(o.x + (R() - .5) * o.w, o.y - o.h * .3, 1, 22 * kx, 6); }
+          if (o.y + o.h * .2 > floor) { o.y = floor - o.h * .2; o.hit = .001; if (!landed) { landed = true; land(); } mist(o.x, floor - 1, o.mini ? 1 : 6, 70 * kx, 66 * kx); if (!o.mini) P.push({ x: o.x, y: floor - 3, vx: o.vx * .6, vy: -26 * kx, r: 9 * kx, l: 0, d: .5, o: .38 }); } }
+        else if (o.hit) o.hit += dt;
+        const z = o.hit ? cl(o.hit / .16, 0, 1) : 0, st = o.hit ? 1 - z * .75 : 1, wear = o.t0 < t ? 1 - (1 - o.k) * cl(o.y / Math.min(drop, 400), 0, 1) : 1, al = (1 - z * z) * (b ? 1 : cl(1 - (o.y - drop * .72) / (drop * .3), 0, 1));
+        q.save(); q.globalAlpha = al; q.translate(o.x, o.y - lift); q.rotate(o.a); q.scale((1 + z * .22) * wear, st * wear); q.fillStyle = k.clump[2]; q.fill(o.p); q.translate(0, -1 - o.h * .07); q.scale(.985, .9); const gr = q.createLinearGradient(0, -o.h / 2, 0, o.h / 2); gr.addColorStop(0, k.clump[0]); gr.addColorStop(1, k.clump[1]); q.fillStyle = gr; q.fill(o.p); q.restore(); });
+      for (let z = P.length - 1; z >= 0; z--) { const p = P[z]; p.l += dt; if (p.l > p.d) { P.splice(z, 1); continue; } const dr = Math.pow(.05, dt); p.vx *= dr; p.vy = p.vy * dr + 150 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const u = p.l / p.d, rr = p.r * (1 + u * 1.1); q.globalAlpha = p.o * (1 - u) * Math.min(1, u * 8 + .3); q.drawImage(spr, p.x - rr, p.y - rr, rr * 2, rr * 2); } q.globalAlpha = 1;
+      if (!hid) { hid = true; c.el.remove(); delete caps[g.id]; }
+      if ((live || P.length) && t < 3) requestAnimationFrame(frame); else { cv.remove(); if (!landed) land(); end(); } };
+    requestAnimationFrame(frame); }
+
+  // ---------- a few pieces in the air: only while you are here, resting after 20 seconds without a touch ----------
+  const air = document.createElement("div"); air.id = "szf"; air.setAttribute("aria-hidden", "true"); document.body.appendChild(air); let airKind = "", idleT = 0, awakeAt = 0;
+  function airDraw() {
+    const want = cur && on() && !calm() && Date.now() < cur.end ? cur.id : ""; if (want === airKind) return; airKind = want; air.textContent = ""; air.classList.remove("on"); if (!want) { air.classList.add("off"); return; }
+    const r = Math.random, n = cur.k.n[innerWidth >= 900 ? 1 : 0]; for (let i = 0; i < n; i++) { const o = cur.k.bit(i, r), e = document.createElement("i"), b = document.createElement("b"), s = document.createElement("s"); e.style.cssText = `--x:${f1((i + r()) / n * 104 - 4)}%;--s:${f1(o.s)}px;--a:${o.a.toFixed(2)};--d:${f1(o.d)}s;--w:${f1(-r() * o.d)}s;--k:${f1(o.k)}px;--q:${f1(o.q)}s;--dx:${f1(-30 + r() * 80)}px`; s.style.cssText = "background-image:" + o.bg + (o.css ? ";" + o.css : ""); b.appendChild(s); e.appendChild(b); air.appendChild(e); } wake(); }
+  const rest = () => { const left = awakeAt + 20000 - performance.now(); if (left > 50) { idleT = setTimeout(rest, left); return; } idleT = 0; air.classList.remove("on"); setTimeout(() => { if (!idleT) air.classList.add("off"); }, 1500); dropsOff(); };
+  function wake() { awakeAt = performance.now(); if (idleT || !cur || !on() || calm()) return; air.classList.remove("off"); if (airKind) air.classList.add("on"); idleT = setTimeout(rest, 20000); dropsOn(); }
+  ["pointerdown", "scroll", "keydown", "pointermove"].forEach((e) => addEventListener(e, () => { awakeAt = performance.now(); if (!idleT) setTimeout(wake, 0); }, { passive: true }));
+
+  // ---------- the end of the season: it thins out over a few days, and snow drips while it does ----------
+  let dropT = 0; const dropsOff = () => { clearInterval(dropT); dropT = 0; }, dropsOn = () => { if (!dropT && cur && cur.id === "winter" && Date.now() >= cur.end) dropT = setInterval(drip, 900); };
+  function drip() {
+    if (document.hidden || openSheet || !cur || !on() || calm()) return; const vis = Object.values(caps).filter((c) => { const y = c.g.t.getBoundingClientRect(); return y.top > 40 && y.bottom < innerHeight; }); const c = vis[Math.floor(Math.random() * vis.length)]; if (!c) return;
+    const L = c.shape.low; let m = L[2 + Math.floor(Math.random() * (L.length - 4))]; L.forEach((o) => { if (Math.abs(o[0] - m[0]) < c.g.w * .12 && o[1] > m[1]) m = o; });
+    const e = document.createElementNS(NS, "svg"), h = c.g.h * (.55 + Math.random() * .35); e.setAttribute("width", 6); e.setAttribute("height", 9); e.setAttribute("viewBox", "0 0 6 9"); e.style.cssText = `position:absolute;left:${m[0] - 3}px;top:${m[1] - 2}px;transform-origin:50% 0`; e.innerHTML = `<path d="M3 .4C3.5 2.6 5 4 5 5.9A2 2 0 0 1 1 5.9C1 4 2.5 2.6 3 .4Z" fill="rgba(206,226,244,.92)" stroke="rgba(60,90,120,.4)" stroke-width=".4"/><circle cx="2.3" cy="5.7" r=".55" fill="#fff"/>`; c.el.appendChild(e);
+    const a = e.animate([{ transform: "scale(.2)", opacity: 0, easing: "ease-out" }, { transform: "scale(.9, 1)", opacity: 1, offset: .5, easing: "ease-in" }, { transform: "translateY(2px) scale(.9, 1.25)", opacity: 1, offset: .62, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translateY(${h}px) scale(.75, 1.4)`, opacity: .85, offset: .97 }, { transform: `translateY(${h}px) scale(1.6, .2)`, opacity: 0 }], { duration: 1700 }); a.onfinish = a.oncancel = () => e.remove(); }
+
+  // ---------- the first CD of the year keeps a small gold mark until the end of January ----------
+  function gold() {
+    const now = Date.now(), y = yearOf(now); let id = "", t = 1e15; if (now < at(y, 2, 1)) { if (S.first && S.first.t >= at(y, 1, 1) && S.first.t <= now) { id = S.first.id; t = S.first.t; } plays.forEach((p) => { if (p.t >= at(y, 1, 1) && p.t <= now && p.t < t && byId[p.cd]) { t = p.t; id = p.cd; } }); }
+    const el = document.querySelector("#grid .sz-au"); if (el && el.parentNode.dataset.id === id) return; if (el) el.remove(); if (!id) return; const tile = grid.querySelector('.tile[data-id="' + id + '"]'); if (!tile) return;
+    const e = document.createElement("div"); e.className = "sz-au"; tile.appendChild(e); if (!calm() && now - t < 60e3) e.animate([{ transform: "scale(0) rotate(-200deg)", opacity: 0 }, { transform: "scale(1.35) rotate(20deg)", opacity: 1, offset: .55 }, { transform: "scale(.94) rotate(-4deg)", offset: .8 }, { transform: "none" }], { duration: 760, delay: 650, easing: "ease-out", fill: "backwards" }); }
+
+  // ---------- the switch, and keeping up with the date ----------
+  const sw = document.createElement("button"); sw.type = "button"; sw.className = "mi"; sw.id = "mSeason"; sw.hidden = true; sw.innerHTML = "<div><b>Seasons</b><span></span></div>"; $("mDust").after(sw);
+  sw.addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-seasons", on() ? "0" : "1"); tick(); });
+  const extras = [];
+  function tick() { try {
+    cur = season(Date.now()); sw.hidden = !cur; sw.querySelector("span").textContent = on() ? "on" : "off"; sw.setAttribute("aria-pressed", on()); airDraw(); draw(); gold(); if (cur && on()) wake(); else { dropsOff(); air.classList.remove("on"); } extras.forEach((f) => f()); } catch (e) {} }
+  async function look(force) { tick(); if (cur || new Date(Date.now() + Z).getUTCMonth() === 0) { await pull(force); tick(); } }
+  const after = (f) => setTimeout(() => { try { f(); } catch (e) {} }, 0); let downAt = null;
+  addPlay = (function (f) { return function (c) { const r = f.apply(this, arguments), x = downAt && downAt.id === c.id && Date.now() - downAt.t < 1500 ? downAt.x : null; after(() => { played(c.id, x); gold(); }); return r; }; })(addPlay);
+  addSong = (function (f) { return function (c) { const r = f.apply(this, arguments); after(() => { played(c.id); gold(); }); return r; }; })(addSong);
+  removePlay = (function (f) { return function (id) { const p = plays.find((x) => x.id === id), r = f.apply(this, arguments); after(() => { if (p) { for (const b in S.extra) if (S.extra[b].from === p.cd && S.extra[b].t >= p.t) delete S.extra[b]; if (S.last[p.cd] === p.t) delete S.last[p.cd]; if (S.first && S.first.t === p.t) S.first = null; keep(); } draw(); gold(); look(true); }); return r; }; })(removePlay);
+  const capAt = (e) => { const t = e.target.closest && e.target.closest("#grid .tile"); return t && caps[t.dataset.id]; }; let dn = null, hv = null;   // the snow moves with the cover you press or point at
+  grid.addEventListener("pointerdown", (e) => { const t = e.target.closest(".tile"); if (!t) return; const r = t.getBoundingClientRect(); downAt = { id: t.dataset.id, x: (e.clientX - r.left) / r.width, t: Date.now() }; const c = caps[t.dataset.id]; if (c) { dn = c.el; dn.classList.add("dn"); } }, { passive: true });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((n) => addEventListener(n, () => { if (dn) { dn.classList.remove("dn"); dn = null; } }, { passive: true }));
+  if (matchMedia("(hover: hover)").matches) grid.addEventListener("pointerover", (e) => { const c = capAt(e), el = c && c.el; if (el !== hv) { if (hv) hv.classList.remove("hv"); hv = el; if (el) el.classList.add("hv"); } }, { passive: true }), grid.addEventListener("pointerleave", () => { if (hv) hv.classList.remove("hv"); hv = null; });
+  let reT = 0; const re = () => { if (!reT) reT = requestAnimationFrame(() => { reT = 0; if (cur && on()) draw(); extras.forEach((f) => f()); }); };
+  new ResizeObserver(re).observe(grid); new MutationObserver((l) => { if (l.some((m) => m.type === "childList" ? m.target === grid : m.attributeName === "hidden" || m.target.style.order !== (m.target.szO || ""))) { grid.querySelectorAll(".tile").forEach((t) => { t.szO = t.style.order; }); re(); } }).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] });
+  setTimeout(() => look(), 900); setInterval(() => { if (!document.hidden) look(); }, 60e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); }); if (calmQ.addEventListener) calmQ.addEventListener("change", () => { airKind = "?"; tick(); });
+  window.SEASON = { season, depth, caps, tick, look, played, S, state: () => ({ cur: cur && cur.id, caps: Object.keys(caps).length, air: air.className, bits: air.children.length, busy: Object.keys(busy) }) };
+
+  // ---------- New Year: about 25 seconds of fireworks at midnight in Syria, once per device, only if a server agrees it is midnight ----------
+  const NYK = "cdlog-ny"; let nyT = 0, nyOff = null, nyShells = null, nyOn = false;
+  async function clockOff() {   // ms this device's clock is ahead of the real time, or null when nobody could tell
+    const a = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000); try { const r = await fetch("./manifest.webmanifest?clock=" + a, { method: "HEAD", cache: "no-store", signal: ac.signal }), b = Date.now(), d = Date.parse(r.headers.get("date") || ""), age = +r.headers.get("age") || 0; if (!d || age > 30 || b - a > 8000) return null; const o = (a + b) / 2 - (d + 500); return Math.abs(o) < 1500 ? 0 : o; } catch (e) { return null; } finally { clearTimeout(to); } }
+  async function shells(mid) {   // the covers played in December and how much each was played
+    await Promise.race([pull(true), sleep(5000)]); const w = {}, a = at(yearOf(mid) - 1, 12, 1), seen = new Set(); rowsNow.concat(plays.map((p) => ({ id: p.cd, t: p.t, secs: p.secs || 0 }))).forEach((p) => { const k = p.id + "|" + Math.round(p.t / 1000); if (p.t < a || p.t >= mid || !byId[p.id] || seen.has(k)) return; seen.add(k); w[p.id] = (w[p.id] || 0) + p.secs; });
+    const ids = Object.keys(w).sort((x, y) => w[y] - w[x]).slice(0, 16), mx = w[ids[0]] || 1; const out = await Promise.all(ids.map(async (id) => { const c = byId[id], s = coverSrc(c) || (c.c ? big(c.c) : ""), t = await Promise.race([coverTint(s), sleep(4000)]); let q = t && t.ac; if (!q) { const h = hue(c.a) / 60, x = Math.round(255 * (1 - Math.abs(h % 2 - 1))), z = 60; q = [[255, x, z], [x, 255, z], [z, 255, x], [z, x, 255], [x, z, 255], [255, z, x]][Math.floor(h) % 6]; }
+      const m = Math.max(...q, 1); return { id, c: q.map((v) => Math.round(v / m * 255 * .9 + 25)), k: Math.sqrt(w[id] / mx) }; }));
+    return out.length ? out : [{ c: [120, 220, 150], k: 1 }, { c: [240, 246, 240], k: .7 }, { c: [90, 170, 220], k: .6 }]; }
+  async function nyTick() {
+    clearTimeout(nyT); const now = Date.now(), y = yearOf(now + 30 * 60e3), mid = at(y, 1, 1), again = (ms) => { clearTimeout(nyT); nyT = setTimeout(nyTick, cl(ms, 40, 10 * 60e3)); }; if (nyOn) return; if (now < mid - 15 * 60e3 || now > mid + 25 * 60e3) return again(now < mid ? mid - 15 * 60e3 - now : 10 * 60e3); if (+store.get(NYK) >= y) return;
+    if (!nyShells || nyShells.y !== y) { nyShells = { y, p: shells(mid) }; } const sig = performance.now() - now; if (!nyOff || Math.abs(nyOff.sig - sig) > 1500 || performance.now() - nyOff.at > 5 * 60e3) { const o = await clockOff(); if (o == null) { nyOff = null; return again(12000); } nyOff = { o, at: performance.now(), sig: performance.now() - Date.now() }; }
+    const real = Date.now() - nyOff.o, left = mid - real; if (left <= -10 * 60e3) return; if (left > 0) return again(left > 30000 ? Math.min(left - 20000, 60000) : left > 1500 ? left - 1000 : left); if (document.hidden) return;   // looked at again when the page is
+    const list = await nyShells.p; if (document.hidden || nyOn) return; const once = () => { if (+store.get(NYK) >= y) return false; store.set(NYK, String(y)); return store.get(NYK) === String(y); }, mine = navigator.locks ? await navigator.locks.request(NYK, async () => once()) : once(); if (mine) newYear(y, list); }
+  function newYear(y, list, seed) {
+    nyOn = true; if (+store.get("cdlog-tour-last") < Date.now()) store.set("cdlog-tour-last", String(Date.now()));   // no quiz popping up in the middle of it
+    const box = document.createElement("div"); box.id = "ny"; box.setAttribute("aria-hidden", "true"); box.innerHTML = `<div class="dim"></div><canvas></canvas><div class="yr">${[...String(y)].map((d) => "<span>" + d + "</span>").join("")}</div>`; document.body.appendChild(box); const cv = box.querySelector("canvas"), dim = box.firstChild, dg = [...box.querySelectorAll(".yr span")], q = cv.getContext("2d"), R = seed == null ? Math.random : rng(seed), LEN = 25;
+    let W = 0, H = 0, k = 1; const size = () => { W = innerWidth; H = innerHeight; k = Math.min(2, devicePixelRatio || 1, Math.sqrt(2.6e6 / (W * H))); cv.width = Math.round(W * k); cv.height = Math.round(H * k); }; size(); addEventListener("resize", size); const U = () => Math.min(W, H * .72);
+    const done = () => { removeEventListener("resize", size); box.remove(); nyOn = false; };
+    const still = calm(); dim.animate([{ opacity: 0 }, { opacity: .8 }], { duration: still ? 500 : 900, fill: "forwards", easing: "ease-out" });
+    dg.forEach((s, i) => s.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(.34em) scale(.94)" }, { opacity: 1, transform: "translateY(-.018em) scale(1.004)", offset: .62 }, { opacity: 1, transform: "none" }], { duration: still ? 500 : 1500, delay: still ? 0 : 260 + i * 110, fill: "both", easing: "cubic-bezier(.16,.8,.24,1)" }));
+    const leave = (ms) => { dim.animate([{ opacity: .8 }, { opacity: 0 }], { duration: ms, fill: "forwards", easing: "ease-in-out" }); dg.forEach((s, i) => s.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: still ? "none" : "translateY(-.12em)" }], { duration: ms * .7, delay: still ? 0 : i * 60, fill: "both", easing: "ease-in" })); };
+
+    // one shell = a list of sparks sharing a colour ramp, drawn in eight brightness steps
+    const ramp = (c, tail) => { const a = []; for (let i = 0; i < 9; i++) { const u = i / 8, hot = cl(1 - u * 5.2, 0, 1) * .92, v = c.map((x) => Math.round(x + (255 - x) * hot)), t = cl((u - .55) / .45, 0, 1), z = v.map((x, j) => Math.round(x + (tail[j] - x) * t * .7)); a.push("rgba(" + z + "," + (u < .5 ? 1 : cl(1.9 - u * 1.8, .08, 1)).toFixed(2) + ")"); } return a; };
+    const halo = (c) => dot([[0, "rgba(255,255,255,.95)"], [.08, "rgba(" + c.map((x) => Math.round(x * .5 + 128)) + ",.7)"], [.3, "rgba(" + c + ",.24)"], [1, "rgba(" + c + ",0)"]], 128), glow = {};
+    const rockets = [], fires = [], GOLD = [255, 206, 122], ash = [150, 66, 34]; let stars = 0;
+    const spark = dot([[0, "rgba(255,250,235,1)"], [.35, "rgba(255,214,140,.65)"], [1, "rgba(255,180,90,0)"]], 24);
+    function fire(x, y, s, type) {
+      const c = s.c, rad = U() * (.24 + .25 * s.k) * (s.big || 1), S0 = [], add = (vx, vy, o) => { if (stars > 2200) return; stars++; S0.push(Object.assign({ x, y, px: x, py: y, vx, vy, d: 1.5 + R() * .5, w: 2 }, o)); }, key = c.join(); glow[key] = glow[key] || halo(c); const D = type === "willow" ? 2.9 : 2.3, V = rad * D;
+      const n = Math.round(cl(rad * 1.05, 80, 230)); const F = { x, y, t: 0, rad, S: S0, D, g: type === "willow" ? 74 : 52, type, gl: glow[key], r: [ramp(type === "willow" ? c.map((v, i) => Math.round(v * .45 + GOLD[i] * .55)) : c, ash), ramp(c.map((v) => Math.round(v * .45 + 140)), [120, 120, 130])], crackle: type === "crackle" || s.big > 1.1 };
+      if (type === "ring") { const tilt = R() * 3.14, sq = .32 + R() * .4, m = Math.round(n * .55), ct = Math.cos(tilt), st = Math.sin(tilt); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + R() * .03, u = Math.cos(a) * V * 1.06, v = Math.sin(a) * V * 1.06 * sq; add(u * ct - v * st, u * st + v * ct, { z: 1, d: 1.7 + R() * .25 }); } }
+      const m = type === "ring" ? Math.round(n * .5) : n, full = type === "ring" ? .5 : 1; for (let i = 0; i < m; i++) { const z = 1 - 2 * (i + .5) / m, a = i * 2.39996 + R() * .25, q0 = Math.sqrt(1 - z * z), sp = V * full * (.93 + R() * .1); add(Math.cos(a) * q0 * sp, z * sp, type === "willow" ? { d: 2.6 + R() * 1.1, w: 1.6 } : { z: 0 }); }
+      if (type !== "willow" && type !== "ring") for (let i = 0; i < n * .3; i++) { const a = R() * 6.283, sp = V * .42 * Math.sqrt(R()); add(Math.cos(a) * sp, Math.sin(a) * sp, { z: 1, d: 1 + R() * .5, w: 1.4 }); }
+      fires.push(F); }
+    const launch = (o) => { const x1 = o.x * W, y1 = o.y * H, T = .95 + R() * .25, y0 = H + 12, x0 = x1 + (R() - .5) * W * .22; rockets.push({ x0, y0, x1, y1, T, t: 0, s: o.s, type: o.type, b: (R() - .5) * W * .05, px: x0, py: y0 }); };
+    // the programme: loose and uneven, small ones first, a breath, then the finale with the most played covers
+    const Q = list.slice().sort((a, b) => a.k - b.k), top = list.slice().sort((a, b) => b.k - a.k), pick = (i) => Q[i % Q.length], P = [], kinds = ["peony", "ring", "crackle", "peony", "willow", "peony", "ring", "crackle"]; let t = 0, side = R() < .5 ? 0 : 1;
+    [0, .32, .5].forEach((d, i) => P.push({ t: d, x: [.5, .22, .8][i], y: [.2, .34, .3][i], s: top[i % top.length], type: i ? "peony" : "crackle" })); t = 2.4;
+    for (let i = 0; t < 16.2; i++) { side = 1 - side; P.push({ t, x: (side ? .56 : .12) + R() * .32, y: .13 + R() * R() * .42, s: pick(i), type: kinds[i % kinds.length] }); if (i % 4 === 2) P.push({ t: t + .16, x: (side ? .14 : .6) + R() * .24, y: .2 + R() * .3, s: pick(i + 5), type: "peony" }); t += .55 + R() * .75 + (i % 5 === 4 ? .5 : 0); }
+    for (let i = 0; i < 9; i++) P.push({ t: 17.3 + i * .27 + R() * .1, x: .12 + ((i * .38) % .76), y: .14 + R() * .34, s: Object.assign({}, top[i % top.length], { big: .95 }), type: i % 3 === 1 ? "ring" : i % 3 === 2 ? "crackle" : "peony" });
+    P.push({ t: 20.5, x: .5, y: .27, s: Object.assign({}, top[0], { k: 1, big: 1.45 }), type: "willow" }, { t: 20.56, x: .5, y: .27, s: Object.assign({}, top[0], { k: 1, big: 1.05 }), type: "crackle", hold: 1 }); P.sort((a, b) => a.t - b.t);
+
+    let clockT = 0, last = 0, out = false;
+    function step(dt) {
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-out"; q.globalAlpha = 1; q.fillStyle = "rgba(0,0,0," + (1 - Math.pow(.895, dt * 60)).toFixed(3) + ")"; q.fillRect(0, 0, cv.width, cv.height); q.setTransform(k, 0, 0, k, 0, 0); q.globalCompositeOperation = "lighter"; q.lineCap = "round";
+      while (P.length && P[0].t <= clockT) launch(P.shift());
+      for (let i = rockets.length - 1; i >= 0; i--) { const o = rockets[i]; o.t += dt; const u = Math.min(1, o.t / o.T), e = 1 - Math.pow(1 - u, 2.1), x = o.x0 + (o.x1 - o.x0) * e + Math.sin(u * 3.14) * o.b, y = o.y0 + (o.y1 - o.y0) * e; q.globalAlpha = .9 - u * .45; q.strokeStyle = "rgb(255,214,150)"; q.lineWidth = 2 - u * .8; q.beginPath(); q.moveTo(o.px, o.py); q.lineTo(x, y); q.stroke(); q.globalAlpha = 1; q.drawImage(spark, x - 5, y - 5, 10, 10);
+        if (R() < dt * 55) { const z = 1.5 + R() * 2.5; q.globalAlpha = .7; q.drawImage(spark, x + (R() - .5) * 8 - z, y + 6 + R() * 16 - z, z * 2, z * 2); } o.px = x; o.py = y; if (u >= 1) { rockets.splice(i, 1); fire(x, y, o.s, o.type); } }
+      for (let i = fires.length - 1; i >= 0; i--) { const F = fires[i]; F.t += dt;
+        if (F.t < .3) { const u = F.t / .3, z = F.rad * (F.t <= dt * 1.5 ? 1.7 : 1.35 + u * .5); q.globalAlpha = F.t <= dt * 1.5 ? 1 : .34 * (1 - u); q.drawImage(F.gl, F.x - z, F.y - z, z * 2, z * 2); }
+        const drag = Math.exp(-F.D * dt), g = F.g * dt * (F.t > .25 ? 1 : .3), B = [[], []]; let live = 0;
+        F.S.forEach((p) => { if (p.x === null) return; const u = F.t / p.d; if (u >= 1) { p.x = null; stars--; return; } live++; p.vx *= drag; p.vy = p.vy * drag + g; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; if (u > .7 && R() < .32) return; const s = Math.min(8, Math.floor(u * 9)), z = p.z || 0; (B[z][s] = B[z][s] || []).push(p); if (F.crackle && u > .6 && R() < dt * 2.6) { const c = 2.5 + R() * 4; q.globalAlpha = .95; q.drawImage(spark, p.x + (R() - .5) * 10 - c, p.y + (R() - .5) * 10 - c, c * 2, c * 2); } });
+        q.globalAlpha = 1; B.forEach((b, z) => b.forEach((l, s) => { if (!l) return; q.strokeStyle = F.r[z][s]; q.lineWidth = (l[0].w || 1.6) * (s < 2 ? 1.35 : 1.1 - s * .05); q.beginPath(); l.forEach((p) => { q.moveTo(p.px, p.py); q.lineTo(p.x + .01, p.y); }); q.stroke(); })); if (!live) fires.splice(i, 1); }
+      q.globalAlpha = 1; }
+    if (still) {   // no movement: a still picture of the sky
+      q.setTransform(k, 0, 0, k, 0, 0); q.globalCompositeOperation = "lighter"; [[.24, .2], [.76, .17], [.5, .72], [.16, .62], [.86, .66]].forEach((p, i) => { const s = top[i % top.length], r = U() * (.13 + .1 * s.k), g = halo(s.c), x = p[0] * W, y = p[1] * H; q.globalAlpha = .3; q.drawImage(g, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6); q.strokeStyle = "rgb(" + s.c + ")"; q.lineWidth = 1.5; for (let j = 0; j < 90; j++) { const z = 1 - 2 * (j + .5) / 90, a = j * 2.4, u = Math.sqrt(1 - z * z); q.globalAlpha = .85; q.beginPath(); q.moveTo(x + Math.cos(a) * u * r * .72, y + z * r * .72); q.lineTo(x + Math.cos(a) * u * r, y + z * r + 3); q.stroke(); } });
+      cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); setTimeout(() => { leave(600); cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }); setTimeout(done, 650); }, 9000); return; }
+    const began = Date.now(), frame = (now) => { if (Date.now() - began > 12 * 60e3) return done(); const dt = last ? Math.min(.034, (now - last) / 1000) : .016; last = now; clockT += dt; step(dt); if (!out && clockT > 22.6) { out = true; leave(2200); } if (clockT < LEN) requestAnimationFrame(frame); else done(); }; requestAnimationFrame(frame); }
+  setTimeout(nyTick, 1200); document.addEventListener("visibilitychange", () => { if (!document.hidden) nyTick(); }); addEventListener("online", nyTick);
+  Object.assign(window.SEASON, { newYear, nyTick, clockOff });
+} catch (e) { console.warn("season", e); } })();
+</script>
+<!-- ===== end SEASONS ===== -->
 <script id="v42lookjs">
 // v42 look: when a sheet opens the page sinks back towards the middle of what is on screen (not the top of the page)
 (function () { try {
