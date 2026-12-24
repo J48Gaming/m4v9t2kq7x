@@ -1214,7 +1214,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v77";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v78";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1896,7 +1896,10 @@ const reqCover = (c) => coverSrc(c) || (c.c ? big(c.c) : "") || ((store.get("cdl
 function reqDismiss(e, el) {
   reqGone.add(e.id); if (reqOpen === e.id) reqOpen = null;
   if (el) { el.classList.add("gone"); setTimeout(drawReqs, 250); } else drawReqs();
-  boardEdit((l) => l.map((x) => (x.id === e.id ? Object.assign({}, x, { x: true }) : x))).then((r) => { if (!r) { reqGone.delete(e.id); drawReqs(); } });
+  boardEdit((l) => l.map((x) => (x.id === e.id ? Object.assign({}, x, { x: true }) : x))).then(async (r) => {
+    if (!r) { reqGone.delete(e.id); drawReqs(); return; }
+    await sleep(5000); try { const v = await boardGet(); if (v && v.some((x) => x.id === e.id && !x.x)) await boardEdit((l) => l.map((x) => (x.id === e.id ? Object.assign({}, x, { x: true }) : x))); } catch (err) {}   // a friend wrote at the same moment and undid it: once more
+  });
 }
 function drawReqs() {
   const box = $("reqs"), row = box.querySelector(".rqrow"), now = Date.now();
@@ -2483,7 +2486,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = t.list[t.i] ? "during track " + (t.i + 1) + ", " + t.list[t.i][0] : "";
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
-  try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
+  try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0) { Q.items[k].end = when.getTime(); qSave(); } if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
   try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
@@ -2507,7 +2510,8 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   if (!quiet) { $("plStop").disabled = false; $("plStop").textContent = "Stop"; hidePlayer(); }
   drawNP();
   if (!quiet) showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
-  if (!ok) { const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
+  if (!ok) { try { qReload(); const it = Q.items.find((x) => x.pid === p.id); if (it && it.end) { delete it.end; qSave(); } } catch (e) {}
+    const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
 }
 let stopArmed = null;
 $("plStop").addEventListener("click", () => {
@@ -3652,7 +3656,7 @@ const QKEY = "cdlog-queue-v1", MAXQ = 5;
 let Q = { items: [] };
 (function () { const q = readJ(QKEY, null); if (q && Array.isArray(q.items)) Q = q; })();
 const qSecs = (it) => (byId[it.cd] ? byId[it.cd].sec : 0);
-const qEnd = (it) => it.at + qSecs(it) * 1000;
+const qEnd = (it) => (it.pid && it.end) || it.at + qSecs(it) * 1000 + (it.pid && Q.pause && Q.pause.pid === it.pid ? Q.pause.off || 0 : 0);   // a stopped CD ends when it was stopped, a paused one that much later
 const qEff = (i) => (Q.items[i + 1] && Q.items[i + 1].pid ? Q.items[i + 1].at : qEnd(Q.items[i]));   // a skipped-ahead CD ends when the next one starts
 const qRunning = () => Q.items.length > 0 && Q.items[0].at != null;
 const qCommit = () => { Q.rev = Date.now(); store.set(QKEY, JSON.stringify(Q)); qDirty = true; store.set("cdlog-qdirty", "1"); };   // every change gets a newer revision; the newest one wins on every device
@@ -3735,7 +3739,7 @@ function qStart() {
   if (!Q.items.length) return;
   const start = qTimeVal();
   Q.shuffle = $("qShuf").checked && Q.items.length > 1;
-  Q.items.forEach((it) => { it.pid = null; delete it.forced; }); qChain(0, start);
+  Q.items.forEach((it) => { it.pid = null; delete it.forced; delete it.end; }); qChain(0, start);
   if (!(Q.pause && Q.pause.since)) Q.items.forEach((it) => { if (it.at < Date.now() - 60000) it.forced = 1; });   // "Log from" an earlier time: he asked for the past, so tickQueue may post it there
   qSave(); tickQueue();
 }
@@ -3909,7 +3913,7 @@ $("qSkip").addEventListener("click", () => {
   const i = Q.items.findIndex((it) => !it.pid);
   if (i < 0) { showToast("Nothing left in the queue", false); return; }
   const n = nowPlaying(), mine = n && i > 0 && Q.items[i - 1].pid === n.p.id;
-  if (mine && n.paused) { stopPlay(n); qReload(); if (Q.items[i]) { Q.items[i].forced = 1; qSave(); } return; }   // the paused CD ends here and the next one starts in 5 seconds
+  if (mine && n.paused) { stopPlay(n); return; }   // the paused CD ends here and the next one starts in 5 seconds
   Q.items[i].forced = 1; qChain(i, Date.now()); qSave(); tickQueue();
   if (mine && Q.items[i] && Q.items[i].pid) { n.when = new Date(); skipStop(n, 0); }
 });
