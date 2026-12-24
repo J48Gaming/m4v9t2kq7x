@@ -109,6 +109,8 @@
   .bento { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; width: 100%; margin-top: 12px; text-align: left; }
   .bx { background: var(--card); border: 1px solid rgba(255,255,255,.07); border-radius: 16px; padding: 11px 12px; min-width: 0; }
   .bento > .w2 { grid-column: span 2; } .bento > .r > .bx { height: 100%; }
+  .ciT { perspective: 900px; } .ciW { position: relative; width: min(46vw, 190px); aspect-ratio: 1; margin: 6px auto 14px; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 1s cubic-bezier(.3,.7,.25,1.05) .45s; } .ciT.on .ciW { transform: none; }
+  .ciW > * { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 12px; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .ciB { transform: rotateY(180deg); background: #14532d; color: #f1fbf4; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; }
   .bx .lb { color: var(--muted); font-size: 12.5px; } .bx .lb b { color: var(--text); }
   .bx .bn { font-size: 30px; font-weight: 900; line-height: 1; color: var(--green); }
   .cal { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 1.5px; margin: 8px 0 6px; }
@@ -884,12 +886,18 @@ function build() {
         (gs.song ? R(.32, '<div class="fact"><div><b>' + esc(gsn) + (psg === 50 ? " ✅" : psg ? " · close" : " ✗") + '</b><span>your guess for song of the year · it was ' + esc(song(S.topSongs[0][0], S.topSongs[0][1])) + '</span></div></div>') : "") + "</div>"));
     }
   } catch (e) {}
+  // 24b. Called it: how often the page knew his next CD (skipped under 3)
+  if (S.called && S.called.hits >= 3 && S.called.top) { const C = S.called, t = C.top;
+    H.push(scene(230, R(.03, '<div class="kicker">Called it</div>') + R(.12, '<div class="ciW"><div class="ciB">Called it</div>' + cv(t[0]) + "</div>", "ciT") +
+      R(.34, '<div class="giant" data-count="' + C.hits + '">0</div><div class="say">times the page knew your next CD, out of ' + fmt(C.total) + "</div>") +
+      R(.56, '<div class="bx" style="margin-top:14px;text-align:left"><div class="lb">Easiest to guess</div><div class="rh"><div><span class="tt">' + esc(al(t[0])[1]) + '</span><span class="lb">' + esc(al(t[0])[0]) + '</span></div><div class="bn" style="margin-left:auto">' + t[1] + "×</div></div></div>")));
+  }
   // 25. album tournament: the ranking you built by picking favourites, next to what you actually played most
   try {
-    const votes = JSON.parse(lsGet("cdlog-tour") || "[]"), el = {};
+    const V = S.votes, votes = V.pairs, el = {};
     votes.forEach(([w, l]) => { const ra = el[w] || 1000, rb = el[l] || 1000, ea = 1 / (1 + Math.pow(10, (rb - ra) / 400)); el[w] = ra + 32 * (1 - ea); el[l] = rb - 32 * (1 - ea); });
     const rank = Object.entries(el).filter(([id]) => S.cd[id]).sort((x, y) => y[1] - x[1]).slice(0, 5);
-    if (votes.length >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + votes.length + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
+    if (V.n >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + V.n + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
   } catch (e) {}
   // 27. moods you tagged in the player
   if (S.moods && S.moods.reduce((a, m) => a + m[1].n, 0) >= 5) {
@@ -1326,9 +1334,57 @@ async function getSync(u, ms) { const c = new AbortController(), tm = setTimeout
 async function fetchSynced(raw) { try { return await Promise.any([getSync("./plays.json", 8000), getSync(raw, 8000)]); } catch (e) { return await getSync(SYNC_CDN, 8000); } }
 async function fromSynced(win) {   // plays.json is kept up to date by a GitHub Action that reads #music-log-27 (Discord won't let a web page read it directly)
   const j = await fetchSynced(DATA), sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, byAT = {}; CDSL.forEach((c) => { byAT[nrm(c.a) + "|" + nrm(c.t)] = c; });
-  const seen = new Set(), plays = [], miss = [];
-  for (const m of j.messages || []) { const p = parseMsg(m, byAT); if (!p) continue; if (p.miss) { miss.push(p.miss); continue; } if (p.t < sMs || p.t >= eMs || seen.has(p.id)) continue; seen.add(p.id); plays.push(p); }
-  return { plays, miss, updated: j.updated };
+  const seen = new Set(), plays = [], miss = [], all = [];
+  for (const m of j.messages || []) { const p = parseMsg(m, byAT); if (!p) continue; if (p.miss) { miss.push(p.miss); continue; } all.push(p); if (p.t < sMs || p.t >= eMs || seen.has(p.id)) continue; seen.add(p.id); plays.push(p); }
+  return { plays, miss, all, updated: j.updated };
+}
+// ---------- Called it: the same counting as on the main page (copied from index.html, keep them identical) ----------
+/* called-it core: needs nothing else, so wrapped.html can use it as it is.
+   Rows: { id, t, cd (or artist + album), song / kind / track }, any order. One guess per play, made from the plays before it only, so every device counts the same. */
+const CALLED_FROM = Date.UTC(2026, 11, 23, 21);   // 24 Dec 2026, 00:00 in Syria: plays from before the guesses existed don't count
+function calledItRun(rows, from, to) {
+  const H = 36e5, D = 864e5, TZ = 3 * H, seen = new Set(), log = [];
+  for (const r of rows) {
+    const id = r.id || "", cd = r.cd || (r.album ? r.artist + "|" + r.album : ""), m = /^[ps]([0-9a-z]{8})|-([0-9a-z]{8})$/.exec(id); if (!cd || (id && seen.has(id))) continue; seen.add(id);
+    log.push({ id, cd, song: r.kind === "song" || !!r.song || r.track >= 0 && r.kind !== "album" && r.song === undefined, t: m ? parseInt(m[1] || m[2], 36) : r.t });   // the id keeps the first time, whatever is edited later
+  }
+  log.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  const cds = new Map(), after = new Map(), list = []; let total = 0, prev = null;
+  const guess = () => {   // what follows this CD counts most; then this time of day, this weekday, the last 7 days and being overdue
+    const T = prev.t, h = Math.floor((T + H + TZ) / H) % 24, wd = Math.floor((T + H + TZ) / D) % 7, next = after.get(prev.cd); let best = null, bs = -1;
+    for (const [cd, o] of cds) {
+      if (cd === prev.cd) continue;
+      let s = 10 * ((next && next.get(cd)) || 0) + o.wd[wd] + o.hr[h];
+      for (let k = o.ts.length - 1; k >= 0 && T - o.ts[k] < 7 * D; k--) s++;
+      const n = o.ts.length, last = o.ts[n - 1]; if (n > 1 && (T - last) * (n - 1) > last - o.ts[0]) s++;
+      if (s > bs || (s === bs && last > best.last)) { bs = s; best = { cd, last }; }
+    }
+    return best && best.cd;
+  };
+  for (const r of log) {
+    if (prev && !r.song && /^p[0-9a-z]+$/.test(r.id) && r.t >= from && r.t < to) { const g = guess(); if (g) { total++; if (g === r.cd) list.push(r.id); } }   // his own taps only: not the queue, Pick 5 or a friend's request
+    if (!r.song) {
+      if (prev) { const n = after.get(prev.cd) || new Map(); n.set(r.cd, (n.get(r.cd) || 0) + 1); after.set(prev.cd, n); }
+      const o = cds.get(r.cd) || { hr: new Array(24).fill(0), wd: new Array(7).fill(0), ts: [] }; cds.set(r.cd, o);
+      o.ts.push(r.t); for (let k = 22; k < 27; k++) o.hr[(Math.floor((r.t + TZ) / H) + k) % 24]++;   // that hour, give or take two
+      o.wd[Math.floor((r.t + TZ) / D) % 7]++;
+    }
+    prev = r;
+  }
+  return { hits: list.length, total, list, next: prev && guess(), after: prev && prev.id };
+}
+function calledItStats(rows, from, to) { const r = calledItRun(rows, from == null ? CALLED_FROM : from, to == null ? Infinity : to); return { hits: r.hits, total: r.total, list: r.list }; }
+/* called-it core: end */
+function calledStats(all, win) {   // how often the page knew his next CD, and which CD it knew best
+  const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, r = calledItStats(all, Math.max(CALLED_FROM, sMs), eMs), by = {}, cd = new Map(all.map((p) => [p.id, p.cd]));
+  r.list.forEach((id) => { const c = cd.get(id); if (c) by[c] = (by[c] || 0) + 1; });
+  return { hits: r.hits, total: r.total, top: Object.entries(by).sort((a, b) => b[1] - a[1])[0] || null };
+}
+function albumVotes(win) {   // album quiz answers: [winner, loser] pairs. New ones are in the shared queue state; the old key counts only if it was never moved there
+  const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, read = (k) => { try { return JSON.parse(lsGet(k) || "null"); } catch (e) { return null; } };
+  const q = read("cdlog-queue-v1"), old = lsGet("cdlog-tour-moved") ? [] : read("cdlog-tour") || [];
+  const v = ((q && q.votes) || []).filter((x) => Array.isArray(x) && x[0] === "a" && Array.isArray(x[2])).concat(old.map((x) => ["a", x[0], [x[1]], x[2]])).filter((x) => !x[3] || (x[3] >= sMs && x[3] < eMs)).sort((a, b) => (a[3] || 0) - (b[3] || 0));
+  return { n: v.length, pairs: v.flatMap((x) => x[2].map((l) => [x[1], l])) };
 }
 function fromLocal(win) {   // this device's own copy of the log (used only if Discord can't be read)
   let a = []; try { a = JSON.parse(lsGet("cdlog-plays-v1") || "[]"); } catch (e) {} const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ;
@@ -1413,9 +1469,9 @@ async function boot() {
   say("<h2>Reading your log…</h2><p>Loading every play from #music-log-27.</p>");
   try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDSL = JSON.parse(m[1]); CDSL.forEach((c) => { if (c.c) COV[c.id] = c.c.replace(/\/\d+x\d+bb\./, "/300x300bb."); }); }
   catch (e) { return say("<h2>Couldn't load the CD list</h2><p>Open this page from your CD Log site and try again.</p>"); }
-  let plays = null, miss = [], why = "";
+  let plays = null, all = null, miss = [], why = "";
   try {
-    const r = await fromSynced(win); plays = r.plays; miss = r.miss; const seen = new Set(plays.map((p) => p.id));
+    const r = await fromSynced(win); plays = r.plays; all = r.all; miss = r.miss; const seen = new Set(plays.map((p) => p.id));
     fromLocal(win).forEach((p) => { if (!seen.has(p.id) && Date.now() - p.t < 30 * 60e3) { plays.push(p); seen.add(p.id); } });   // plays from the last half hour that haven't been synced yet
     INFO.source = "synced from #music-log-27 (all devices)" + (r.updated ? ", updated " + new Date(r.updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
     lsSet("cdlog-wcache2-" + Y, JSON.stringify({ saved: Date.now(), year: Y, plays }));
@@ -1431,6 +1487,7 @@ async function boot() {
   S.rd = rdData(plays, win);   // wrapA
   S.newCds = await loadArrivals(win);
   await wbLoad(plays);
+  S.votes = albumVotes(win); try { S.called = calledStats(all || plays, win); } catch (e) { S.called = null; }
   { const mm = new Map(); plays.forEach((p) => { if (!p.mood) return; const o = mm.get(p.mood) || { n: 0, cds: new Map() }; o.n++; o.cds.set(p.cd, (o.cds.get(p.cd) || 0) + 1); mm.set(p.mood, o); }); S.moods = [...mm.entries()].sort((a, b) => b[1].n - a[1].n); }
   try { S.rates = rateStats(plays); } catch (e) { S.rates = null; }
   try { build(); endBar(); }

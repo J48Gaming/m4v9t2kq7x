@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
-  actions: read
+  actions: write   # to start the recaps
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -42,6 +42,10 @@ jobs:
         run: |
           [ -f data/plays.json ] || exit 0
           PREV=/tmp/prev.json STATE=data/state.json node scripts/post.mjs after-sync data/plays.json arrivals.json index.html || true
+      - name: Start the recaps that are due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/due.mjs || true
       - name: Sync health check
         if: github.event_name == 'schedule'
         env:
