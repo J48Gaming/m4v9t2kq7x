@@ -1,7 +1,7 @@
 import asyncio, json, time, hashlib, re, sys
 from playwright.async_api import async_playwright
 R='/home/claude/m4v9t2kq7x/'; MAIN=open(R+'index.html',encoding='utf-8').read(); FR=open(R+'friends.html',encoding='utf-8').read()
-data=json.load(open('/tmp/pm5.json'))
+data=json.load(open(R+'plays.json'))
 FH="1584544332705308794"; MH="1578013577615376386"
 store={"live1":{"id":"live1","embeds":[{"footer":{"text":"now:{\"none\":true,\"at\":1}"}}]},
        "board1":{"id":"board1","content":"Requests board","embeds":[{"description":"board:[]"}]}}
@@ -102,7 +102,7 @@ async def main():
     # independent score check
     exp=await fr.evaluate("""(ids) => { const t0 = Date.now() - 60*864e5, tot = {}; plays.filter(p => !p.song && p.t >= t0).forEach(p => { const c = cdOf(p.artist, p.album); if (c) tot[c.id] = (tot[c.id]||0) + p.secs; });
        const r = Object.keys(tot).sort((a,b) => tot[b]-tot[a]); return [Math.round(100*ids.map(id => { const k = r.indexOf(id); return k<0?0:k<5?1:k<15?.6:.3; }).reduce((a,b)=>a+b,0)/5), r.slice(0,6)]; }""", picks)
-    check("score formula", exp[0]==m, exp); print("   match", m, "top:", exp[1][:5])
+    check("score formula", exp[0]==m, exp); print("   match", m)
     await fr.evaluate("() => document.getElementById('chg').scrollIntoView({block:'center'})"); await fr.wait_for_timeout(300); await fr.screenshot(path="/tmp/req_chg_done.png")
     nt=len(tells); await fr.click("#chgGo"); await fr.wait_for_timeout(2500)
     check("blend ping", len(tells)==nt+1 and "filled your changer" in tells[-1]["embeds"][0]["title"] and str(m)+"% match" in tells[-1]["embeds"][0]["title"], tells[-1:])

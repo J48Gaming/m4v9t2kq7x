@@ -12,7 +12,7 @@ async def main():
     b=await launch(p)
     # 1. covers are identical with the season on and off
     for w,h,sch in ((390,844,'dark'),(1280,800,'dark'),(390,844,'light')):
-      im=[]; pg=await page(b,'2026-12-23T14:00:00+03:00',w,h,sch); await pg.clock.run_for(4000); await pg.evaluate("document.querySelectorAll('#toast').forEach(e=>e.remove())")
+      im=[]; pg=await page(b,'2026-12-23T14:00:00+03:00',w,h,sch); await pg.clock.run_for(4000); await pg.wait_for_timeout(2500); await pg.evaluate("document.querySelectorAll('#toast').forEach(e=>e.remove())")
       for v in ('visible','hidden'):
         await pg.evaluate("v=>{document.getElementById('sz').style.visibility=v}",v); bx=await pg.evaluate("(()=>{const r=document.querySelector('#grid').getBoundingClientRect();return [r.x,r.y,r.width]})()")
         await pg.screenshot(path='/tmp/s/z.png'); i=Image.open('/tmp/s/z.png').convert('RGB'); i.load(); im.append(i.crop((int(bx[0]),int(bx[1])+1,int(bx[0]+bx[2]),int(bx[1])+360)))
