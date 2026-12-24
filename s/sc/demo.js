@@ -1,0 +1,1 @@
+SC["demo"] = { cd: "x", song: /^x/i, back(g, W, H, u, k) { k.sky(g, W, H, [[0, "#0a1020"], [.7, "#27324f"], [1, "#46506e"]]); g.fillStyle = "#0b0f18"; g.fillRect(0, H - 30 * u, W, 30 * u); }, move(g, W, H, u, k, t, p) { k.glow(g, W * .3, H * .6 + Math.sin(t) * 4 * u, 40 * u, "#ffcf80", .6); } };

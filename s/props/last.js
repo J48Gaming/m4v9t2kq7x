@@ -1,0 +1,3 @@
+// Yellow (Coldplay): five real, warm yellow stars, only there when it is dark; they shine while the song plays
+P["song-yellow"] = (g, k, t, on = 0) => { const a = k.lt ? 0 : Math.max(0, Math.min(1, k.night * 1.3 - .25)); if (a < .02) return; [[-11, 1, 1], [-4, -5, .75], [2, 2, 1.25], [9, -4, .8], [13, 4, .65]].forEach((s, i) => { const f = .7 + .3 * Math.sin(t * (1.1 + i * .23) + i * 2), z = s[2] * (on ? 1.5 : 1); k.glow(s[0], s[1], 6 * z, "#ffd257", a * f * (on ? .75 : .42)); g.fillStyle = k.lit("#ffe9a0", a * f); g.beginPath(); g.arc(s[0], s[1], .75 * z, 0, 7); g.fill(); }); };
+P["song-yellow"].sky = true;

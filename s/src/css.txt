@@ -1,0 +1,28 @@
+<style id="seasoncss">
+/* ===== the season: one small landscape between the search bar and the shelf. Nothing is ever drawn on a cover ===== */
+  #mDust { display: none !important; }
+  #sz { position: relative; z-index: 0; height: 124px; margin: -4px -8px 0; cursor: default; -webkit-tap-highlight-color: transparent; animation: szIn .9s ease-out both; } #sz[hidden] { display: none; }
+  @keyframes szIn { from { opacity: 0; } }
+  #sz .v { position: absolute; left: 0; right: 0; top: -58px; bottom: 0; pointer-events: none; overflow: hidden; }
+  #sz canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #sz .tr { transform-origin: var(--tx, 70%) var(--ty, 90%); animation: szSway 5.5s ease-in-out infinite alternate; } #sz.off .tr { animation-play-state: paused; }
+  @keyframes szSway { from { transform: skewX(-.75deg); } to { transform: skewX(.85deg); } }
+  #sz .win { position: absolute; z-index: 1; border-radius: .5px; background: #ffd27a; opacity: 0; transition: opacity 1.6s ease; box-shadow: 0 0 7px 2px rgba(255,190,90,.55), 0 0 22px 6px rgba(255,170,70,.22); } #sz.lit .win { opacity: 1; } #sz .win::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 46%, rgba(70,40,20,.75) 46% 54%, transparent 54%), linear-gradient(transparent 44%, rgba(70,40,20,.75) 44% 56%, transparent 56%); }
+  #sz .sb, #sz .sm { opacity: 0; transition: opacity 1.4s ease; z-index: 2; } #sz.song .sb, #sz.song .sm { opacity: 1; } #sz .bk, #sz .tr, #sz .fx, #sz .cl, #sz .win { transition: opacity 1.4s ease; } #sz.song .bk, #sz.song .tr, #sz.song .fx, #sz.song .cl, #sz.song.lit .win, #sz.song .win { opacity: 0 !important; }
+  #sz .cl { position: absolute; left: 0; background-size: 100% 100%; animation: szCl 120s linear -40s infinite; } #sz .cl.b { animation-duration: 175s; animation-delay: -110s; } #sz.off .cl { animation-play-state: paused; }
+  @keyframes szCl { from { transform: translateX(-120px); } to { transform: translateX(var(--w)); } }
+  #reqs { position: relative; z-index: 1; }
+  @media (min-width: 900px) { #sz { height: 172px; margin: -4px -32px 0; } #sz .v { top: -76px; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
+  .tile.ta.has img { animation: szTa var(--td, 13s) ease-in-out infinite alternate; } .szrest .tile.ta.has img { animation-play-state: paused; }
+  @keyframes szTa { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(var(--th, 0deg)) saturate(var(--ts, 1)); } }
+  @media (prefers-reduced-motion: reduce) { #sz, #sz .tr, #sz .cl, .tile.ta.has img { animation: none; } }
+  .tile .sz-au { position: absolute; left: 6px; bottom: 6px; width: 16px; height: 16px; z-index: 2; pointer-events: none; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.55);
+    background: radial-gradient(circle, #2a2008 0 13%, #fff2c0 14% 19%, transparent 20%), conic-gradient(from 20deg, #a8741a, #ffe9a3 12%, #d9a53a 25%, #8f6114 42%, #f7d77c 58%, #c58d28 72%, #fff0b8 84%, #a8741a); }
+  #ny { position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; contain: strict; }
+  #ny .dim { position: absolute; inset: 0; background: #050907; opacity: 0; } #ny canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ny .yr { position: absolute; left: 0; right: 0; top: 40%; margin-top: -.62em; display: flex; justify-content: center; color: #f7faf7; font: 100 min(37vw, 46vh)/1.24 "SF Pro Display", -apple-system, "Helvetica Neue", "Segoe UI Light", "Segoe UI", Roboto, sans-serif; letter-spacing: -.035em; font-variant-numeric: lining-nums; }
+  #ny .yr span { display: block; opacity: 0; }
+</style>
+<script id="seasonjs">
+// ===== the season above the shelf, New Year =====
+// Everything runs on Syria time (GMT+3) whatever the device is set to.

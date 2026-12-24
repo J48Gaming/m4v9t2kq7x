@@ -1,0 +1,6 @@
+# what stays in the scene, and how big (1 = as drawn)
+KEEP={'pink-floyd-delicate-sound-of-thunder':.62,'black-sabbath-13':.5,'sting-brand-new-day':.5,'ac-dc-iron-man-2':.9,'eagles-hotel-california':.42,'gary-moore-still-got-the-blues':.42,'bruno-mars-doo-wops-hooligans':.55,'michael-jackson-invincible':.42,'limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water':.55,'green-day-american-idiot':.7,
+'pink-floyd-atom-heart-mother':.52,'queen-greatest-hits':.42,'britney-spears-baby-one-more-time-single':.72,'red-hot-chili-peppers-by-the-way':.6,'aerosmith-devil-s-got-a-new-disguise':.6,'rihanna-good-girl-gone-bad-reloaded':.5,'savatage-dead-winter-dead':.72,'red-hot-chili-peppers-unlimited-love':.75,'pink-floyd-the-wall':.6,
+'nirvana-mtv-unplugged-in-new-york':.45,'coldplay-parachutes':.6,'radiohead-in-rainbows':1.1,'shania-twain-come-on-over':.5,'tame-impala-deadbeat':.5,'arcane-league-of-legends-season-2-soundtrack':.55,'the-weeknd-the-highlights':.6,
+'fav-wind-of-change':.6,'fav-music':.4,'fav-hoop':.7,'fav-paint-blue':.55,'fav-canvas':.5,
+'song-posthumous':.85,'top-8':.9,'song-city-of-stars':1,'song-ennemie':.8,'song-yellow':1,'top-7':1,'life-fox':.8,'life-rabbit':.85,'life-deer':.85,'life-cat':.7,'life-hedgehog':.8,'life-train':1,'life-balloon':1,'life-boat':1,'life-snowman':.8,'life-scarecrow':.85}

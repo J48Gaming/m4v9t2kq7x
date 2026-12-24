@@ -1,0 +1,1 @@
+P["demo-lamp"] = (g, k, t) => { g.strokeStyle = k.T("#3a4046"); g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -30); g.quadraticCurveTo(0, -35, 5, -35); g.stroke(); k.glow(6, -33, 16, "#ffd27a", .35 + .5 * k.night); g.fillStyle = k.lit("#ffe0a0"); g.beginPath(); g.arc(6, -33, 2, 0, 7); g.fill(); };
