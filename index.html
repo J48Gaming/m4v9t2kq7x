@@ -255,7 +255,9 @@
   #main { max-width: 640px; margin: 0 auto; padding: 0 8px 40px; }
   #top { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 8px 0 2px; margin-bottom: 6px; }
   #top .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  #top #find { margin: 0; flex: 1; min-width: 0; }
+  @media (max-width: 899px) { #top { display: flex; gap: 8px; align-items: stretch; } #top .bar { margin: 0 0 6px; align-items: stretch; } #top #np { flex: 1; min-width: 0; } #top #mbtn { height: auto; min-height: 44px; }
+    #np .npt > span { padding-right: 104px; } #top #np small { position: absolute; right: 32px; top: 28px; } }
+  /* the time sits on the artist line, so the title keeps the full width */
   #mbtn { flex: none; width: 44px; height: 42px; padding: 0; border-radius: 12px; font-size: 20px; line-height: 1; background: var(--panel); border: 1px solid var(--line); }
   #np { position: static; margin: 0 0 6px; }
   /* side menu (drawer on phones, fixed sidebar on laptops) */
@@ -269,6 +271,9 @@
   .sidehead { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 12px; }
   .sidehead b { font-size: 19px; letter-spacing: -.01em; } .sidehead b i { font-style: normal; color: var(--accent-hi); }
   #sideX { border: 0; background: none; color: var(--muted); font-size: 20px; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; }
+  #side #find { margin: 0 0 12px; }
+  #fres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } #fres button { position: relative; aspect-ratio: 1 / 1; padding: 6px; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; font: inherit; font-size: 11px; font-weight: 600; color: #fff; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #fres img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; } #side.finding > :not(.sidehead, #find, #fres) { display: none; }
   .sideprim { display: grid; gap: 8px; margin: 0 0 8px; }
   .sideprim button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 14px; padding: 14px 16px; font: inherit; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; background: var(--accent); color: var(--accent-ink); box-shadow: none; margin: 0; }
   .sideprim button:active { transform: scale(.98); }
@@ -314,7 +319,7 @@
     .sheet { left: var(--side); max-width: 680px; border-radius: 20px 20px 0 0; }
     #toast { left: calc(var(--side) + 12px); }
     #np { max-width: 680px; margin: 0 auto 6px; }
-    #top .bar { max-width: 680px; margin: 0 auto 8px; }
+    #top .bar { display: none; }
   }
   /* ===== v31: track wheel + motion ===== */
   #plImg { width: min(60vw, 30vh, 300px); }
@@ -653,9 +658,9 @@
 </head>
 <body>
 <div id="dscrim"></div>
-<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><button type="button" class="mi" id="mQuiz"><div><b>Quick quiz</b><span>one-tap questions, as many as you like</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
+<nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"><div id="fres" hidden></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><button type="button" class="mi" id="mQuiz"><div><b>Quick quiz</b><span>one-tap questions, as many as you like</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
 <main id="main">
-<div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div><div class="nptr"><em></em><u></u></div><div class="npbar nps"><i></i></div></div><small></small></div></div>
+<div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div><div class="nptr"><em></em><u></u></div><div class="npbar nps"><i></i></div></div><small></small></div></div>
 <div id="reqs" hidden><div class="rqh">Requests</div><div class="rqrow"></div></div>
 <div id="grid" class="grid"></div>
 <div id="foot"><div id="pend" hidden></div></div>
@@ -1143,11 +1148,23 @@ function findCDs(text) {
   return CDS.map((c) => { let s = Math.max(...cands.map((x) => fz(x, c))); if (by.length > 1 && fz(by[1], { t: c.a, a: "" }) >= 75) s += 8; return { c, s }; }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
 }
 $("find").addEventListener("input", () => {
-  const q = $("find").value.trim(), tiles = document.querySelectorAll("#grid .tile");
+  const typed = $("find").value.trim(), q = wide() ? typed : "", tiles = document.querySelectorAll("#grid .tile"); foundCovers(wide() ? "" : typed);   // a laptop filters the shelf; on a phone the menu covers it, so the matches show in the menu
   if (!q) { tiles.forEach((t) => { t.hidden = false; t.style.order = ""; }); return; }
   const sc = {}; for (const c of CDS) sc[c.id] = fz(q, c);
   tiles.forEach((t) => { const s = sc[t.dataset.id] || 0; t.hidden = s < 50; t.style.order = String(100 - s); });
 });
+let foundHold = null, foundHeld = false;
+function foundCovers(q) {   // the matching covers inside the menu: tap and hold do the same as on the shelf
+  const box = $("fres"); box.textContent = ""; box.hidden = !q; $("side").classList.toggle("finding", !!q); if (!q) return;
+  CDS.map((c) => ({ c, s: fz(q, c) })).filter((x) => x.s >= 50).sort((a, b) => b.s - a.s).forEach(({ c }) => {
+    const tile = document.querySelector('#grid .tile[data-id="' + c.id + '"]'), b = document.createElement("button"), im = new Image(); b.type = "button"; b.setAttribute("aria-label", c.a + " – " + c.t); b.style.background = tile.style.background; b.textContent = c.t;
+    im.alt = ""; im.draggable = false; im.onerror = () => im.remove(); const src = tile.querySelector("img").currentSrc || coverSrc(c); if (src) { im.src = src; b.appendChild(im); }
+    b.addEventListener("pointerdown", () => { foundHeld = false; clearTimeout(foundHold); foundHold = setTimeout(() => { foundHeld = true; closeDrawer(); openSongs(c); }, 420); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((t) => b.addEventListener(t, () => clearTimeout(foundHold))); b.addEventListener("contextmenu", (e) => e.preventDefault());
+    b.addEventListener("click", (e) => { e.stopPropagation(); clearTimeout(foundHold); if (foundHeld) { foundHeld = false; return; } closeDrawer(); tile.scrollIntoView({ block: "center" }); logAlbum(c.id, tile); });
+    box.appendChild(b); });
+}
+$("find").addEventListener("keydown", (e) => { if (e.key === "Enter") $("find").blur(); });
 $("find").addEventListener("keydown", (e) => { if (e.key === "Escape") { $("find").value = ""; $("find").dispatchEvent(new Event("input")); $("find").blur(); } });
 
 // ---------- "I played this earlier": log a whole CD at a past time ----------
@@ -1182,8 +1199,8 @@ function siriCmd() {
   const arg = (P.get(cmd) || "").trim(); P.delete(cmd); history.replaceState(null, "", u.pathname + (P.toString() ? "?" + P : "") + u.hash);
   const k = "cdlog-siri:" + cmd + ":" + arg, last = +store.get("cdlog-siri-last-t") || 0; if (store.get("cdlog-siri-last") === k && Date.now() - last < 15000) return; store.set("cdlog-siri-last", k); store.set("cdlog-siri-last-t", String(Date.now()));
   setTimeout(() => {
-    if (cmd === "log") return arg ? siriLog(arg) : $("find").focus();
-    if (cmd === "find") { $("find").value = arg; $("find").dispatchEvent(new Event("input")); return; }
+    if (cmd === "log") { if (arg) return siriLog(arg); openDrawer(); return $("find").focus(); }
+    if (cmd === "find") { openDrawer(); $("find").value = arg; $("find").dispatchEvent(new Event("input")); return; }
     if (cmd === "earlier") { const l = findCDs(arg); if (l[0]) { openSongs(l[0].c); $("ssEarly").click(); } return; }
     if (cmd === "pause" || cmd === "resume") { const n = nowPlaying(); if (!n) return showToast("Nothing is playing", false); if (n.paused === (cmd === "resume")) togglePause(); else showToast(n.paused ? "Already paused" : "Already playing", false); return; }
     if (cmd === "stop") { if (!nowPlaying()) return showToast("Nothing is playing", false); openPlayer(); return; }
@@ -1214,7 +1231,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v79";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v80";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1776,9 +1793,9 @@ async function openStats() {   // like Rotation: a 10 second wait before the num
 }
 // ---------- the "⋯" menu keeps the main screen clean: Today, Stats and the backup tools live in here ----------
 const viaMenu = (fn) => () => { hideSheet(); setTimeout(fn, 230); };
-const wide = () => matchMedia("(min-width: 900px)").matches;
+const wide = () => matchMedia("(min-width: 900px)").matches; matchMedia("(min-width: 900px)").addEventListener("change", () => $("find").dispatchEvent(new Event("input")));
 function openDrawer() { if (wide()) return; hideSheet(); document.body.classList.add("drawer"); $("mbtn").setAttribute("aria-expanded", "true"); }
-function closeDrawer() { document.body.classList.remove("drawer"); $("mbtn").setAttribute("aria-expanded", "false"); }
+function closeDrawer() { if (!wide() && $("find").value) { $("find").value = ""; $("find").dispatchEvent(new Event("input")); } if (!wide()) $("find").blur(); document.body.classList.remove("drawer"); $("mbtn").setAttribute("aria-expanded", "false"); }
 $("mbtn").addEventListener("click", openDrawer);
 $("sideX").addEventListener("click", closeDrawer);
 $("dscrim").addEventListener("click", closeDrawer);
@@ -4035,7 +4052,7 @@ $("grid").addEventListener("pointerdown", (e) => {   // a ripple where the cover
   const t = e.target.closest(".tile"); if (!t) return; const r = t.getBoundingClientRect(), s = document.createElement("span");
   s.className = "rip"; s.style.left = (e.clientX - r.left) + "px"; s.style.top = (e.clientY - r.top) + "px"; t.appendChild(s); setTimeout(() => s.remove(), 650);
 });
-$("find").addEventListener("input", () => $("grid").classList.toggle("filtering", !!$("find").value.trim()));
+$("find").addEventListener("input", () => $("grid").classList.toggle("filtering", wide() && !!$("find").value.trim()));
 drawLoaded(); siriCmd(); infoLink(infoHash);
 // ---------- home-screen app: works offline, keeps covers on the phone; the app has its own storage on iPhone, so settings are handed over once ----------
 const isApp = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
