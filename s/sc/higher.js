@@ -1,33 +1,42 @@
 {
   // lengths in units of u: the scene scales the canvas first
   let S = null;
-  const make = (w, h, q, f) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const g = c.getContext("2d"); g.scale(q, q); f(g); return c; };
+  const make = (w, h, q, f, cpu) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const g = c.getContext("2d", cpu ? { willReadFrequently: true } : undefined); g.scale(q, q); f(g); return c; };
   const poly = (g, c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.fill(); };
   // [lit rim, light, body, shade, deep] before dawn and in the open light
   const DUSK = ["#c08496", "#80587f", "#5b3e6c", "#432d58", "#2d1d42"], GOLD = ["#fffbe9", "#ffe3b4", "#f8bd90", "#d98b8c", "#9a5f86"];
   // repeat a seamless tile far enough that one single draw covers the screen at any drift: no joint to be seen
   const twice = (a, T, q, w) => { const c = document.createElement("canvas"), n = Math.round(T * q); c.width = Math.ceil((T + w) * q); c.height = a.height; const g = c.getContext("2d"); g.drawImage(a, 0, 0, n, a.height, 0, 0, n, a.height); g.drawImage(a, 0, 0, n, a.height, n, 0, n, a.height); return c; };
+  const puff = (k, z, m, dep, C) => make(2.5, 2.1, z, (g) => { const e = g.createLinearGradient(1.8, .1, .9, 1.75);
+    e.addColorStop(0, k.mix(C[0], C[1], m * .9 + dep * .1, .98)); e.addColorStop(.28, k.mix(C[1], C[2], .15 + m * .6, .9)); e.addColorStop(.62, k.mix(C[2], C[3], m * .8, .5)); e.addColorStop(1, k.mix(C[2], C[3], m, 0));
+    g.fillStyle = e; g.beginPath(); g.ellipse(1.25, 1.05, 1.2, 1, 0, 0, 7); g.fill(); }, 1);
+  const swell = (g, k, R, c, a) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, k.col(c, a)); q.addColorStop(.5, k.col(c, a * .5)); q.addColorStop(1, k.col(c, 0)); g.fillStyle = q; g.fillRect(-R, -R, R * 2, R * 2); };
+  // the same cloud before dawn: every tone of the golden one is looked up in the dark row, by its green value
+  const darken = (a) => { const n = (h, i) => parseInt(h.slice(i, i + 2), 16), T = new Uint32Array(256);
+    for (let v = 0; v < 256; v++) { let i = 0; while (i < 3 && v < n(GOLD[i + 1], 3)) i++; const p = n(GOLD[i], 3), q = n(GOLD[i + 1], 3), f = Math.max(0, Math.min(1, (p - v) / (p - q))), m = (j) => Math.round(n(DUSK[i], j) + (n(DUSK[i + 1], j) - n(DUSK[i], j)) * f); T[v] = m(1) | m(3) << 8 | m(5) << 16; }
+    const d = a.getContext("2d").getImageData(0, 0, a.width, a.height), b = new Uint32Array(d.data.buffer); for (let i = 0; i < b.length; i++) { const v = b[i]; if (v) b[i] = (v & 0xff000000) | T[v >> 8 & 255]; }
+    const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").putImageData(d, 0, 0); return c; };
   // a seamless strip of heaped cloud, light from the upper right. Rows of heaps from back to front, each heap built of puffs.
   const cloud = (k, w, o, C) => make(w + 2, o.h, o.q, (g) => {
-    const r = k.rng(o.seed), rows = o.rows;
+    const r = k.rng(o.seed), rows = o.rows, LV = 7, body = g.createRadialGradient(0, 0, 0, 0, 0, 1); [[0, 1], [.33, .62], [.6, .4], [.9, .06], [1, 0]].forEach((v) => body.addColorStop(v[0], k.col(C[2], v[1])));
     for (let j = 0; j < rows; j++) {
-      const dep = j / rows, y0 = o.top + j * (o.h - o.top) * .62 / rows, hs = [];
+      const dep = j / rows, sp = [32, 10].map((z) => Array.from({ length: LV }, (_, i) => puff(k, z, i / (LV - 1), dep, C))), y0 = o.top + j * (o.h - o.top) * .62 / rows, hs = [];
       for (let x = r() * 30; x < w - 12; x += o.size * (.75 + r() * 1.15)) hs.push([x, o.size * (.5 + r() * .75), .35 + r() * r() * .95]);
-      const q = g.createLinearGradient(0, y0 - 6, 0, y0 + o.h * .45); q.addColorStop(0, k.col(C[2], .0)); q.addColorStop(.25, k.mix(C[2], C[3], dep, .9)); q.addColorStop(1, k.mix(C[3], C[4], dep, .95)); g.fillStyle = q; g.fillRect(0, y0 - 6, w + 2, o.h);
+      const q = g.createLinearGradient(0, y0 - 6, 0, y0 + o.h * .45); q.addColorStop(0, k.col(C[2], .0)); q.addColorStop(.25, k.mix(C[2], C[3], dep, .9)); q.addColorStop(1, k.mix(C[3], C[4], dep, .95)); g.fillStyle = q; g.fillRect(0, y0 - 6, w + 2, j < rows - 1 ? o.h * .3 + 6 : o.h);
       hs.forEach((h) => { // a soft body first, then puffs with a crisp lit crown whose lower left side dissolves
-        const P = [], n = Math.round((12 + h[1] * .8) * (.7 + h[2] * .5)), hh = h[2] * o.lift;
-        for (const d of [-w, 0, w]) { const x = h[0] + d; if (x + h[1] < 0 || x - h[1] > w + 2) continue; g.save(); g.translate(x, y0 + 6 - hh * .3); g.scale(h[1] * .92, hh * .62 + 5); k.glow(g, 0, 0, 1, C[2], 1, false); k.glow(g, 0, 0, .9, C[2], 1, false); g.restore(); }
-        for (let i = 0; i < n; i++) { const a = r() * 2 - 1, up = Math.pow(1 - a * a, .8) * hh, v = i < n * .5 ? .82 + r() * .18 : r() * .9; P.push([h[0] + a * h[1], y0 + 5 - up * v, (1.7 + (1 - Math.abs(a)) * 3.4 * h[2] + r() * r() * 4.4 + (1 - v) * 2) * o.puff]); }
+        const P = [], n = Math.round((11 + h[1] * .6) * (.7 + h[2] * .5)), hh = h[2] * o.lift;
+        for (const d of [-w, 0, w]) { const x = h[0] + d; if (x + h[1] < 0 || x - h[1] > w + 2) continue; g.save(); g.translate(x, y0 + 6 - hh * .3); g.scale(h[1] * .92, hh * .62 + 5); g.fillStyle = body; g.fillRect(-1, -1, 2, 2); g.restore(); }
+        for (let i = 0; i < n; i++) { const a = r() * 2 - 1, up = Math.pow(1 - a * a, .8) * hh, v = i < n * .5 ? .82 + r() * .18 : r() * .9; P.push([h[0] + a * h[1], y0 + 5 - up * v, (1.7 + (1 - Math.abs(a)) * 3.4 * h[2] + r() * r() * 4.4 + (1 - v) * 2.2) * o.puff * 1.06]); }
         P.sort((a, b) => a[1] - b[1]);
         P.forEach((b) => { const m = k.cl((b[1] - y0 + hh * .95) / (hh + 7), 0, 1);
           for (const d of [-w, 0, w]) { const x = b[0] + d, y = b[1], R = b[2]; if (x + R * 1.5 < 0 || x - R * 1.5 > w + 2) continue;
-            const e = g.createLinearGradient(x + R * .55, y - R * .95, x - R * .35, y + R * .7);
-            e.addColorStop(0, k.mix(C[0], C[1], m * .9 + dep * .1, .98)); e.addColorStop(.28, k.mix(C[1], C[2], .15 + m * .6, .9)); e.addColorStop(.62, k.mix(C[2], C[3], m * .8, .5)); e.addColorStop(1, k.mix(C[2], C[3], m, 0));
-            g.fillStyle = e; g.beginPath(); g.ellipse(x, y, R * 1.2, R, 0, 0, 7); g.fill(); } });
+            g.drawImage(sp[R * o.q > 12 ? 0 : 1][Math.round(m * (LV - 1))], x - R * 1.25, y - R * 1.05, R * 2.5, R * 2.1); } });
       });
     }
+    // broad drifts of light and shadow over the heaps, so the deck is no even carpet
+    g.globalCompositeOperation = "source-atop"; for (let i = 0, n = Math.round(w / 48); i < n; i++) { const x = (i + r() * .9) / n * w, y = o.top + (.1 + r() * .8) * (o.h - o.top) * .75, R = o.size * (.9 + r() * .9); for (const d of [-w, 0, w]) { if (x + d + R * 1.7 < 0 || x + d - R * 1.7 > w + 2) continue; g.save(); g.translate(x + d, y); g.scale(1.7, .62); swell(g, k, R, i % 2 ? C[1] : C[3], i % 2 ? .32 : .5); g.restore(); } }
     g.globalCompositeOperation = "destination-out"; const f = g.createLinearGradient(0, o.h * o.fade, 0, o.h); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, o.h * o.fade, w + 2, o.h);
-  });
+  }, 1);
   // thin veil that slides in front of the balloon
   const veil = (k, w) => make(w + 2, 110, 1, (g) => { const r = k.rng(77); for (let i = 0; i < 60; i++) { const x = r() * w, y = 55 + (r() - .5) * 46, R = 14 + r() * 26, c = r() < .5 ? "#ffd9b4" : "#eda795"; for (const d of [-w, 0, w]) { g.save(); g.translate(x + d, y); g.scale(2.2, .55); k.glow(g, 0, 0, R, c, .3, false); g.restore(); } } });
   // one mountain: shadow face left, lit face right, snow ribs
@@ -94,13 +103,14 @@
   const mini = (k, a, b) => make(16, 22, 4 * k.u, (g) => { g.translate(8, 8); g.save(); g.scale(.3, .3); outline(g); g.clip(); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(-24 + i * 8, -30, 8.2, 70); } g.drawImage(S.day, -25, -26, 50, 60); g.restore(); g.fillStyle = "#4d2a48"; g.fillRect(-1.2, 12, 2.4, 1.9); g.fillRect(-1.2, 9.5, .25, 3); g.fillRect(.95, 9.5, .25, 3); });
   const get = (W, H, u, k) => { const key = W + "|" + H + "|" + u; if (S && S.key === key) return S; const w = W / u, h = H / u, bx = Math.round(w * (w > 500 ? .32 : .35)), r = k.rng(3);
     S = { key, w, h, bx, sx: w * (w > 500 ? .62 : .69), T: w + 60, day: shade(k, 1), night: shade(k, 0), bk: [basket(k, 0), basket(k, 1)] };
-    const L = [{ seed: 4, h: 56, top: 14, rows: 3, size: 15, lift: 10, puff: .55, fade: .55, q: 1.6 * u }, { seed: 21, h: 88, top: 36, rows: 3, size: 30, lift: 24, puff: 1, fade: .55, q: 1.25 * u }, { seed: 9, h: 184, top: 54, rows: 5, size: 46, lift: 34, puff: 1.5, fade: .72, q: 1.2 * u }];
-    S.cl = L.map((o) => ({ h: o.h, top: o.top, d: twice(cloud(k, S.T, o, DUSK), S.T, o.q, w), g: twice(cloud(k, S.T, o, GOLD), S.T, o.q, w) })); S.veil = twice(veil(k, S.T), S.T, 1, w);
+    const L = [{ seed: 4, h: 56, top: 14, rows: 3, size: 15, lift: 10, puff: .55, fade: .55, q: 1.6 * u }, { seed: 21, h: 88, top: 36, rows: 3, size: 30, lift: 24, puff: 1, fade: .55, q: 1.1 * u }, { seed: 9, h: 184, top: 54, rows: 5, size: 46, lift: 34, puff: 1.5, fade: .72, q: 1.05 * u }];
+    S.cl = L.map((o) => { const a = cloud(k, S.T, o, GOLD); return { h: o.h, top: o.top, d: twice(darken(a), S.T, o.q, w), g: twice(a, S.T, o.q, w) }; }); S.veil = twice(veil(k, S.T), S.T, 1, w);
     S.r0 = range(k, w, { dark: "#4b3160", lit: "#7c5278", snow: "#c98b94", snowD: "#6a4a78", fd: "#6b4775", fl: "#8a5d82", fs: "#b57d90", haze: "#8d5c80" }, 0);
     S.r1 = range(k, w, { dark: "#8f5c86", lit: "#dc9187", snow: "#fff0d0", snowD: "#b98aa8", fd: "#d59a9c", fl: "#eeb69c", fs: "#ffe2bd", haze: "#ffd3a4" }, 1);
     S.rb = {}; S.val = valley(k, w, bx); S.stars = Array.from({ length: Math.round(w / 6) }, () => [r() * w, 14 + r() * r() * 62, .35 + r() * .6, r() * 6]);
     S.rays = make(300, 300, 1, (g) => { g.translate(150, 150); for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + r() * .25, b = .035 + r() * .07, q = g.createRadialGradient(0, 0, 14, 0, 0, 148); q.addColorStop(0, "rgba(255,238,196,.34)"); q.addColorStop(1, "rgba(255,226,170,0)"); g.fillStyle = q; for (const m of [1, .6, .3]) { g.globalAlpha = .45; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 150, a - b * m, a + b * m); g.fill(); } } });
     S.sun = make(280, 280, 1, (g) => { k.glow(g, 140, 140, 140, "#ffcf8c", .8, false); k.glow(g, 140, 140, 60, "#fff0cc", .9, false); });
+    S.shd = make(60, 60, 1, (g) => { g.translate(30, 30); swell(g, k, 30, "#7d3f72", 1); });
     S.warm = make(80, 80, 2, (g) => k.glow(g, 40, 40, 40, "#ffb45e", 1, false));
     S.cir = make(w, 60, 1.5 * u, (g) => { for (let i = 0; i < w / 26; i++) { const x = r() * w, y = 8 + r() * 44, l = 24 + r() * 50; for (let j = 0; j < 5; j++) { const q = g.createLinearGradient(x - l, 0, x + l, 0); q.addColorStop(0, "rgba(255,240,214,0)"); q.addColorStop(.6, "rgba(255,240,214,.34)"); q.addColorStop(1, "rgba(255,240,214,0)"); g.strokeStyle = q; g.lineWidth = .5 + r() * 1.3; g.beginPath(); g.moveTo(x - l, y + j * 1.8 + 3); g.quadraticCurveTo(x, y + j * 1.5 - 3, x + l, y + j * 1.1 - 4); g.stroke(); } } });
     S.mini = [mini(k, "#ffe0a8", "#c2566e"), mini(k, "#f7f0dc", "#e8965a"), mini(k, "#ffc573", "#83467c")];
@@ -126,11 +136,11 @@
       if (day > 0) for (const d of [1, -1]) { g.save(); g.translate(s.sx, sy); g.rotate(t * .012 * d + d); g.globalAlpha = day * (.55 + .2 * Math.sin(t * .4 * d)); g.drawImage(s.rays, -170, -170, 340, 340); g.restore(); }
       g.globalAlpha = 1; g.fillStyle = k.mix("#ffd9a0", "#fffdf2", day); g.beginPath(); g.arc(s.sx, sy, 11.5, 0, 7); g.fill();
       // mountains
-      const my = lerp(52, 72); const N = Math.round(day * 96); g.drawImage(blend(s.rb, s.r0, s.r1, N), 0, my, w, 130);
+      const my = lerp(52, 72); const N = (i) => Math.floor(day * 96 + i * .25); g.drawImage(blend(s.rb, s.r0, s.r1, N(0)), 0, my, w, 130);
       // valley sinks away under haze
       const vy = 90 + c * 105; if (vy < 184) g.drawImage(s.val, 0, vy, w, 120);
       const hz = k.cl(c * 2.6, 0, 1); if (hz > 0) { const q = g.createLinearGradient(0, 105, 0, 182); q.addColorStop(0, k.mix("#8d5c80", "#ffd3a4", day, 0)); q.addColorStop(.5, k.mix("#6d4574", "#eda68f", day, hz * .8)); q.addColorStop(1, k.mix("#3d2650", "#b87089", day, hz)); g.fillStyle = q; g.fillRect(0, 105, w, 80); }
-      const deck = (i, y, x, a) => { const o = s.cl[i], y1 = y - o.top; if (y1 + o.h > 0) lay(g, blend(o, o.d, o.g, N), s.T, x, y1, o.h, a); };
+      const deck = (i, y, x, a) => { const o = s.cl[i], y1 = y - o.top; if (y1 + o.h > 0) lay(g, blend(o, o.d, o.g, N(i + 1)), s.T, x, y1, o.h, a); };
       const bob = (n) => Math.sin(t * .35 + n) * 1.2;
       deck(0, lerp(82, 121), t * .5, .55 + .45 * k.ease(c * 2));
       // small balloons far off
@@ -139,10 +149,13 @@
       deck(1, lerp(20, 141) + bob(1), t * 1.3 + 40, .5 + .5 * k.ease(c * 1.8));
       // geese
       const fl = k.ease((P - .3) / .2); if (fl > 0) { const span = w + 160, gx = w + 50 - ((t * 7) % span), gy = 50 + Math.sin(t * .2) * 5; g.strokeStyle = k.mix("#4a2c58", "#8b5273", day, fl * .9); g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 9; i++) { const j = Math.ceil(i / 2), sd = i % 2 ? 1 : -.55, x = gx + j * 6.5, y = gy + j * 2.7 * sd, f = Math.sin(t * 5 - j * .8 + i) * 1.6; g.moveTo(x - 1, y - 1.2 - f); g.quadraticCurveTo(x + .3, y - .6, x + .4, y); g.quadraticCurveTo(x + 1.2, y - .8, x + 3.2, y - .8 - f); } g.stroke(); }
-      deck(2, soon(-104, 163) + bob(2.4), t * 2.6 + 90, .96);
+      const y2 = -104 + 230 * k.ease((P - .1) / .36) + 37 * k.ease(P);
+      deck(2, y2 + bob(2.4), t * 2.6 + 90, .97);
+      // the hidden sun warms the crest it is about to clear
+      const bl = k.cl(1 - Math.abs(y2 - sy + 6) / 70, 0, 1); if (bl > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = .4 * k.ease(bl); g.drawImage(s.warm, s.sx - 170, sy - 105, 340, 220); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
       // balloon
       const sway = Math.sin(t * .42), bx = s.bx + sway * 2.4 + Math.sin(t * .17) * 2, by = lerp(102, 78) + Math.sin(t * .55) * 1.8, x4 = (t * 78 / 60 / 4), f4 = x4 - Math.floor(x4), burn = k.ease(f4 / .1) * (1 - k.ease((f4 - .32) / .3)), nt = 1 - day;
-      if (day > .4) { const a = (day - .4) * .42, yy = 171 + bob(2.4) * .6; g.fillStyle = k.col("#8c4a78", a * .55); g.beginPath(); g.ellipse(bx - 34, yy, 24, 4.2, -.06, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx - 33, yy, 17, 2.8, -.06, 0, 7); g.fill(); }
+      if (day > .5) { g.globalAlpha = (day - .5) * .9; g.drawImage(s.shd, bx - 66, 153 + bob(2.4) * .6, 58, 15); g.globalAlpha = 1; }
       g.globalCompositeOperation = "lighter"; g.globalAlpha = (.18 + .3 * burn) * (.35 + .65 * nt); g.drawImage(s.warm, bx - 58, by - 52, 116, 116); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
       g.save(); g.translate(bx, by - 23); g.rotate(sway * .022); g.translate(0, 23); g.scale(1.12, 1.12);
       envelope(g, t * .05); if (nt > 0) { g.globalAlpha = nt; g.drawImage(s.night, -25, -26, 50, 60); g.globalAlpha = 1; }

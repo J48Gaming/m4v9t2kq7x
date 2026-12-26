@@ -3,7 +3,7 @@
   let S = null;
   const BPM = 123, GY = 87, CT = 95, CF = 147, CB = 160, TAU = Math.PI * 2;
   const make = (w, h, q, f) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const g = c.getContext("2d"); g.scale(q, q); f(g); return { c, w, h }; };
-  const put = (g, s, x, y, a) => { if (a <= .004) return; g.globalAlpha = Math.min(1, a); g.drawImage(s.c, x, y, s.w, s.h); g.globalAlpha = 1; };
+  const put = (g, s, x, y, a, w, h) => { if (a <= .004) return; g.globalAlpha = Math.min(1, a); g.drawImage(s.c, x, y, w || s.w, h || w || s.h); g.globalAlpha = 1; };
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const RR = (g, c, x, y, w, h, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const EL = (g, c, x, y, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
@@ -63,9 +63,10 @@
     g.fillStyle = c[0]; g.beginPath(); g.moveTo(sx - 3, sy + .8); g.quadraticCurveTo(sx - 2.6, sy - .7, sx, sy - .6); g.quadraticCurveTo(sx + 2.6, sy - .7, sx + 3, sy + .8); g.quadraticCurveTo(hx + 1.7, hy - 4, hx + 2.3, hy + .6);
     if (c[2]) { const fl = -sway * 1.4 * da - st * .4 * wk; g.quadraticCurveTo(hx + 4 + fl, hy + 3, hx + 4.2 + fl, hy + 5.4); g.quadraticCurveTo(hx + fl, hy + 6.4, hx - 4.2 + fl, hy + 5.4); g.quadraticCurveTo(hx - 4 + fl, hy + 3, hx - 2.3, hy + .6); } else g.lineTo(hx - 2.3, hy + .6);
     g.quadraticCurveTo(hx - 1.7, hy - 4, sx - 3, sy + .8); g.fill();
-    const X = sx * 1.1 + f * .4 * wk, Y = sy - 4.6; g.fillStyle = skin; g.beginPath(); g.ellipse(X, Y, 2.15, 2.65, 0, 0, 7); g.fill();
+    g.strokeStyle = "rgba(255,214,236,.62)"; g.lineWidth = .55; g.beginPath(); g.moveTo(hx + ly * 2, hy - 1); g.quadraticCurveTo(hx + ly * 1.5, hy - 4, sx + ly * 2.8, sy + .8); g.stroke();
+    const X = 0, Y = -2.6; g.translate(sx * 1.1 + f * .4 * wk, sy - 2); g.rotate(sway * .07 * da); g.scale(1.24, 1.2); g.fillStyle = skin; g.beginPath(); g.ellipse(X, Y, 2.15, 2.65, 0, 0, 7); g.fill();
     g.fillStyle = hair; g.beginPath(); if (hr === 1) g.arc(X, Y - 1.1, 3.5, 2.6, 6.85); else { g.ellipse(X - f * .4 * wk, Y - .8, 2.5, 2.4, 0, Math.PI * .93, TAU + .22); if (hr === 0) { g.moveTo(X + 1.4, Y - 3.6); g.arc(X, Y - 3.7, 1.5, 0, 7); } if (hr === 4) { g.moveTo(X - 1, Y - 2); g.quadraticCurveTo(X - f * 5 + sway * da, Y - 2, X - f * 4 + sway * 1.6 * da, Y + 3.4); g.quadraticCurveTo(X - f * 3, Y, X - f * 1.4, Y - .4); } } g.fill();
-    g.strokeStyle = "rgba(255,214,236,.62)"; g.lineWidth = .55; g.beginPath(); g.moveTo(hx + ly * 2, hy - 1); g.quadraticCurveTo(hx + ly * 1.5, hy - 4, sx + ly * 2.8, sy + .8); g.moveTo(X + ly * (hr === 1 ? 3.3 : 2.3), Y - .4); g.quadraticCurveTo(X + ly * (hr === 1 ? 3.4 : 2.4), Y - (hr === 1 ? 3.6 : 2.7), X + ly * .9, Y - (hr === 1 ? 4.3 : 2.9)); g.stroke(); g.restore(); };
+    g.strokeStyle = "rgba(255,214,236,.62)"; g.lineWidth = .5; g.beginPath(); g.moveTo(X + ly * (hr === 1 ? 3.3 : 2.3), Y - .4); g.quadraticCurveTo(X + ly * (hr === 1 ? 3.4 : 2.4), Y - (hr === 1 ? 3.6 : 2.7), X + ly * .9, Y - (hr === 1 ? 4.3 : 2.9)); g.stroke(); g.restore(); };
 
   // ---------- fixed picture ----------
   const cellarRoom = (g, k, x, w, a, b, seed) => { R(g, "#1b1230", x - 4, 91, w + 8, CB + 4 - 91); bricks(g, k, x, CT, x + w, CF, a, b, seed); g.fillStyle = LG(g, 0, CT, 0, CF, [[0, "rgba(14,8,30,.72)"], [.45, "rgba(14,8,30,.12)"], [1, "rgba(14,8,30,.45)"]]); g.fillRect(x, CT, w, CF - CT); R(g, "#2a1b3d", x, CF, w, CB - CF); };
@@ -111,6 +112,8 @@
     k.glow(g, 175, 60, 120, "#ffca70", .34); k.glow(g, 85, 56, 50, "#ffca70", .2);
     // stairwell behind the swung open shelf
     g.fillStyle = LG(g, 284, 0, 351, 0, [[0, "#3a1f4c"], [1, "#2b1840"]]); g.fillRect(284, 38.6, 67, 57); for (let y = 42; y < 95; y += 4) for (let x = 285 + (y % 8 ? 4 : 0); x < 349; x += 9) R(g, "rgba(150,70,130,.2)", x, y, 7.6, 3);
+    [[303, 57, 10, 12, 0], [320, 66, 11, 9, 1], [337, 76, 9, 13, 2]].forEach((v) => { const [x, y, a, b, n] = v; R(g, "rgba(12,4,26,.5)", x - a / 2 + 1, y - b / 2 + 1.4, a, b); R(g, "#d08a58", x - a / 2, y - b / 2, a, b); R(g, ["#3f2a66", "#2c5a66", "#6a2a58"][n], x - a / 2 + 1, y - b / 2 + 1, a - 2, b - 2); if (n === 1) { EL(g, "#ffc85e", x + 1.6, y - .6, 1.7, 1.7); PG(g, "#7fdcc0", [x - 4.5, y + 3.5, x - 1.5, y, x + 1, y + 2, x + 4.5, y + 3.5]); } else { EL(g, n ? "#ffc85e" : "#ef5b98", x, y - 1, 2.3, 2.3); R(g, "#fff0d8", x - .25, y + 1.2, .5, 3.2); } });
+    g.strokeStyle = "#160d28"; g.lineWidth = .5; g.beginPath(); g.moveTo(285, 42); g.quadraticCurveTo(302, 53, 318, 42); g.quadraticCurveTo(335, 53, 350, 42); g.stroke(); for (let i = 0; i < 10; i++) { const m = ((i % 5) + .5) / 5, x = 285 + (i > 4 ? 33 : 0) + m * 33, y = 42 + 22 * m * (1 - m); k.glow(g, x, y + 1, 7, "#ffc070", .5); EL(g, "#ffe6b0", x, y + 1, .8, 1); }
     // cellar walls
     cellarRoom(g, k, 25, 348, "#4a2358", "#83396f", 31); R(g, "#1b1230", 47, 87, 242, 8);
     R(g, "#2b1840", 289, 87, 59, 9); bricks(g, k, 289, 87, 348, 95, "#371c48", "#4e2658", 6); 
@@ -139,7 +142,7 @@
 
   // ---------- sprites ----------
   const build = (W, H, u, k) => {
-    const w = W / u, ox = offset(w), q = Math.min(4, u * 2.4), r = k.rng(12), s = { key: W + "|" + H + "|" + u, w, h: H / u, ox };
+    const w = W / u, ox = offset(w), q = Math.min(4.2, u * 3), r = k.rng(12), s = { key: W + "|" + H + "|" + u, w, h: H / u, ox };
     const gl = (h, a) => make(64, 64, 1.5, (g) => k.glow(g, 32, 32, 32, h, a, false)); s.pink = gl("#ff4fa0", 1); s.mint = gl("#4fe6c4", 1); s.gold = gl("#ffc866", 1); s.white = gl("#ffe8f4", 1);
     const beam = (c) => make(40, 76, q, (g) => { g.fillStyle = LG(g, 0, 0, 0, 74, [[0, k.col(c, .75)], [.5, k.col(c, .26)], [1, k.col(c, 0)]]); [[1, .5], [.72, .45], [.45, .5]].forEach((v) => { g.globalAlpha = v[1]; g.beginPath(); g.moveTo(19, 0); g.lineTo(21, 0); g.lineTo(20 + 18 * v[0], 76); g.lineTo(20 - 18 * v[0], 76); g.fill(); }); }); s.beams = [beam("#ff5aa8"), beam("#5ff0d0"), beam("#ffc866"), beam("#b480ff")];
     const ray = (c) => make(5, 34, q, (g) => { g.fillStyle = LG(g, 0, 0, 0, 34, [[0, k.col(c, 0)], [.7, k.col(c, .4)], [1, k.col(c, 1)]]); g.beginPath(); g.moveTo(0, 0); g.lineTo(5, 0); g.lineTo(3, 34); g.lineTo(2, 34); g.fill(); }); s.rays = [ray("#ff62ac"), ray("#7df2d6")];
@@ -153,18 +156,18 @@
     s.dark = make(348, 66, 1, (g) => { g.fillStyle = LG(g, 0, 0, 348, 0, [[0, "rgba(22,10,48,.9)"], [.1, "rgba(22,10,48,.72)"], [.4, "rgba(22,10,48,.5)"], [.75, "rgba(22,10,48,.75)"], [1, "rgba(22,10,48,.95)"]]); g.fillRect(0, 0, 348, 66); });
     s.desk = make(44, 26, q, (g) => { R(g, "#1d1232", 4, 7, 34, 17); g.fillStyle = LG(g, 0, 7, 0, 24, [[0, "#8d3a80"], [1, "#3a1c54"]]); g.fillRect(5, 8.4, 32, 15); for (let i = 0; i < 5; i++) PG(g, i % 2 ? "rgba(127,230,200,.55)" : "rgba(255,190,110,.6)", [8 + i * 5.6, 21.6, 10.4 + i * 5.6, 10.4, 12.8 + i * 5.6, 21.6]); R(g, "#ffb0cf", 3, 6.6, 36, 1.2); [11, 31].forEach((x) => { EL(g, "#120c24", x, 5.8, 5.6, 1.3); EL(g, "#6a4a86", x, 5.6, 1.8, .5); }); R(g, "#2c2145", 18.4, 4.4, 5.4, 2.2); });
     // dawn: everything but the houses
-    s.dawn = make(w, 88, Math.max(1.5, u), (g) => { g.translate(ox, 0); street(g, k, -ox, w - ox); g.globalCompositeOperation = "source-out"; g.fillStyle = LG(g, 0, 10, 0, 88, [[0, "#3a3a7c"], [.4, "#8a62a4"], [.72, "#ee8f9c"], [1, "#ffd09a"]]); g.fillRect(-ox, 0, w, 88); });
+    s.dawn = make(w, 88, Math.min(3, u * 2), (g) => { g.translate(ox, 0); street(g, k, -ox, w - ox); g.globalCompositeOperation = "source-out"; g.fillStyle = LG(g, 0, 10, 0, 88, [[0, "#3a3a7c"], [.4, "#8a62a4"], [.72, "#ee8f9c"], [1, "#ffd09a"]]); g.fillRect(-ox, 0, w, 88); });
     s.cat = make(14, 10, q, (g) => { g.fillStyle = "#2a1830"; g.beginPath(); g.ellipse(7.4, 7, 5, 2.8, 0, 0, 7); g.fill(); EL(g, "#2a1830", 3.4, 6, 2.2, 1.9); PG(g, "#2a1830", [1.6, 5, 1.9, 2.8, 3.2, 4.4]); PG(g, "#2a1830", [3.6, 4.4, 5, 2.9, 5.2, 5.2]); g.strokeStyle = "rgba(255,205,130,.7)"; g.lineWidth = .5; g.beginPath(); g.ellipse(7.6, 7, 4.8, 2.6, 0, 3.7, 5.9); g.stroke(); });
     // guests: place on the floor, share of the song when they arrive there
-    const rows = [[150, .9], [154, .98], [158.6, 1.06]], G = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const n = G.length; G.push({ x: 112 + i * 22 + [0, 14.5, 7][j] + (r() - .5) * 5, y: rows[j][0] + (r() - .5), z: rows[j][1], id: n }); }
-    // evenly thick at any time: a fixed order that jumps about the floor
-    const ord = [11, 3, 17, 14, 6, 0, 20, 9, 22, 4, 12, 18, 1, 15, 7, 10, 23, 5, 16, 13, 2, 21, 8, 19]; ord.forEach((g, n) => { const v = G[g]; v.keep = n === 18; v.at = n < 4 ? -1 : .06 + (n - 4) * .0405; const a = v.keep ? 168 : -ox - 12, P = [[a, v.keep ? 84.6 : 86.4], [286, 86.4], [342, 155.6], [v.x, v.y]]; let L = 0; v.seg = P.slice(1).map((b, i) => { const l = Math.hypot(b[0] - P[i][0], b[1] - P[i][1]), o = { a: P[i], b, s: L, l }; L += l; return o; }); v.L = L; v.dur = L / 8200; });
+    // small groups with floor between them; the last number is the order of arrival
+    const G = [[131, 150.4, 1.06, 5, 6], [174, 150, 1.06, 9, 1], [197, 150.6, 1.06, 3, 9], [242, 150.2, 1.06, 12, 4], [289, 150.4, 1.06, 6, 11], [142, 154.4, 1.17, 14, 8], [186, 154, 1.17, 1, 5], [230, 154.6, 1.17, 8, 2], [276, 154.2, 1.17, 10, 7], [118, 158.4, 1.28, 2, 3], [162, 158.8, 1.28, 13, 10], [209, 158.6, 1.28, 11, 0], [255, 158.4, 1.28, 7, 12]].map((v) => ({ x: v[0], y: v[1], z: v[2], id: v[3], n: v[4] }));
+    G.forEach((v) => { v.keep = v.n === 9; v.at = v.n < 4 ? -1 : .1 + (v.n - 4) * .098; const a = v.keep ? 168 : -ox - 12, P = [[a, v.keep ? 84.6 : 86.4], [286, 86.4], [342, 155.6], [v.x, v.y]]; let L = 0; v.seg = P.slice(1).map((b, i) => { const l = Math.hypot(b[0] - P[i][0], b[1] - P[i][1]), o = { a: P[i], b, s: L, l }; L += l; return o; }); v.L = L; v.dur = L / 8200; });
     s.guests = G.sort((a, b) => a.y - b.y); return s; };
 
   const move = (g, W, H, u, k, t, p) => {
     if (!S || S.key !== W + "|" + H + "|" + u) S = build(W, H, u, k); const s = S, { cl, ease } = k, bt = t * BPM / 60, B = k.beat(t, BPM), fr = bt - Math.floor(bt);
     const kick = Math.exp(-fr * 5) * Math.min(1, fr * 14), slow = .5 + .5 * Math.cos(Math.PI * bt);   // slow: one swell every two beats, used for light
-    const full = ease((p + .02) / .8), dim = ease((p - .56) / .2), shop = 1 - dim, dawn = ease((p - .74) / .24), end = s.w - s.ox;
+    const full = ease((p + .02) / .8), dim = ease((p - .56) / .2), shop = 1 - dim * .62, dawn = ease((p - .74) / .24), end = s.w - s.ox;
     g.save(); g.scale(u, u); g.translate(s.ox, 0); g.lineCap = "round";
     if (dawn > 0) { g.globalAlpha = dawn * .95; g.drawImage(s.dawn.c, -s.ox, 0, s.w, 88); g.globalAlpha = 1; }
     // neighbours upstairs wake up one by one
@@ -173,15 +176,18 @@
     // ---- shop
     g.globalCompositeOperation = "source-over"; const amp = .35 + full * .75;
     for (const j of s.jars) { const o = Math.sin(j.n * 2.3), y = -Math.max(0, kick) * amp * (.7 + .5 * o), x = Math.sin(bt * TAU * 3 + j.n) * kick * .35 * amp; g.drawImage(j.s.c, j.x + x, j.y + y, 40, 14); }
-    const where = (v) => { const d = cl(1 - (v.at - p) / v.dur, 0, 1) * v.L; for (const e of v.seg) if (d <= e.s + e.l || e === v.seg[2]) { const m = cl((d - e.s) / e.l, 0, 1); return { x: e.a[0] + (e.b[0] - e.a[0]) * m, y: e.a[1] + (e.b[1] - e.a[1]) * m, d, n: v.seg.indexOf(e), f: e.b[0] >= e.a[0] ? 1 : -1, left: v.L - d }; } };
-    const up = [], down = []; for (const v of s.guests) { if (!v.keep && p < v.at - v.dur) continue; const o = where(v); o.v = v; (o.n === 0 ? up : down).push(o); }
+    const where = (v) => { const d = cl(1 - (v.at - p) / v.dur, 0, 1) * v.L; for (const e of v.seg) if (d <= e.s + e.l || e === v.seg[2]) { const m = cl((d - e.s) / e.l, 0, 1); return { x: e.a[0] + (e.b[0] - e.a[0]) * m, y: e.a[1] + (e.b[1] - e.a[1]) * m, d, n: v.seg.indexOf(e), f: e === v.seg[2] ? 1 - 2 * ease((d - e.s) / 12) : 1, on: d - e.s, left: v.L - d }; } };
+    const side = (a, x) => cl((a - x) / 14, -1, 1), up = [], down = []; for (const v of s.guests) { if (!v.keep && p < v.at - v.dur) continue; const o = where(v); o.v = v; (o.n === 0 ? up : down).push(o); }
     for (const o of up) if (o.v.keep) { const wk = cl(o.d / 6, 0, 1); person(g, o.x, o.y, .98, t, o.v.id, .35 + .65 * wk, o.d, 1, -1); }
     g.drawImage(s.counter.c, 117, 64, 120, 24); s.cj.forEach((c, i) => g.drawImage(c.c, 124 + i * 9 + (i > 1 ? 56 : 0), 54.2 - kick * amp * (.6 + .3 * Math.sin(i * 2)), 9, 14));
     g.drawImage(s.cat.c, 178, 58.4 + Math.sin(t * 1.3) * .12, 14, 9.4 - Math.sin(t * 1.3) * .12); g.strokeStyle = "#2a1830"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(190, 66.4); g.quadraticCurveTo(194, 67.6, 194.6, 71); g.quadraticCurveTo(194.8, 74, 196.4 + Math.sin(t * 1.1) * 1.4, 74.6 + Math.cos(t * 1.1) * .5); g.stroke();
-    for (const o of up) if (!o.v.keep) { g.fillStyle = "rgba(50,20,50,.4)"; g.beginPath(); g.ellipse(o.x, 86.6, 4.6, .9, 0, 0, 7); g.fill(); person(g, o.x, o.y, .98, t, o.v.id, 1, o.d, 1, o.x < 160 ? 1 : -1); }
+    for (const o of up) if (!o.v.keep) { g.fillStyle = k.col("#321432", .4 * cl((286 - o.x) / 10, 0, 1)); g.beginPath(); g.ellipse(o.x, 86.6, 4.6, .9, 0, 0, 7); g.fill(); person(g, o.x, o.y, .98, t, o.v.id, 1, o.d, 1, side(160, o.x)); }
     // pendant lamps
     for (let i = 0; i < 4; i++) { const x = 92 + i * 55, a = Math.sin(t * 1.1 + i * 1.7) * .05 + Math.sin(bt * TAU) * .012 * full; g.save(); g.translate(x, 38.6); g.rotate(a); g.drawImage(s.shade.c, -7, 0, 14, 9); g.fillStyle = k.mix("#7a4a50", "#fff2c4", shop); g.beginPath(); g.ellipse(0, 8, 2.6, 1.5, 0, 0, 7); g.fill(); g.globalCompositeOperation = "lighter"; put(g, s.gold, -26, -18, shop * .5, 52); g.restore(); }
-    if (dim > 0) { g.fillStyle = k.col("#1c1140", dim * .74); g.fillRect(47, 38.6, 237, 48.2); }
+    if (dim > 0) { g.fillStyle = k.col("#1e0c40", dim * .46); g.fillRect(47, 38.6, 237, 48.2);
+      g.globalCompositeOperation = "lighter"; g.save(); g.beginPath(); g.rect(47, 38.6, 237, 48.2); g.clip(); put(g, s.gold, 92, 40, dim * .46, 130, 72); put(g, s.pink, 214, 44, dim * .24, 140, 86); put(g, s.gold, 8, 38, dawn * .5, 84, 84); g.restore();
+      if (dawn > 0) { g.fillStyle = k.col("#ff9a78", dawn * .55); g.beginPath(); g.ellipse(76, 56, 8, 8, 0, 0, 7); g.fill(); g.fillStyle = k.col("#ffb080", dawn * .3); g.beginPath(); g.moveTo(47, 82); g.lineTo(108, 84.4); g.lineTo(122, 87); g.lineTo(47, 87); g.fill(); g.globalCompositeOperation = "source-over"; g.fillStyle = k.col("#96513e", dawn); g.fillRect(75.5, 48, 1, 16); g.fillRect(68, 55.5, 16, 1); }
+      g.globalCompositeOperation = "source-over"; }
     // light through the floor boards
     g.globalCompositeOperation = "lighter"; for (let i = 0; i < 17; i++) { const x = 49 + i * 14 + (i % 3) * 1.2, a = (.1 + .62 * full) * (.55 + .3 * Math.sin(i * 1.9 + t * .8) + .15 * slow) * (.55 + .45 * dim), c = s.rays[i % 4 === 2 ? 1 : 0], hh = 20 + 20 * full; g.globalAlpha = cl(a, 0, 1); g.drawImage(c.c, x - 2.5, 87.4 - hh, 5, hh); g.fillStyle = i % 4 === 2 ? "#7df2d6" : "#ff62ac"; g.fillRect(x - .35, 87, .7, 8); }
     g.globalAlpha = cl(.42 + full * .5, 0, 1); g.save(); g.beginPath(); g.rect(284, 38.6, 67, 56.4); g.clip(); g.drawImage(s.pink.c, 258, 46, 120, 100); g.restore(); g.globalAlpha = 1;
@@ -193,7 +199,7 @@
     // dance floor panes, drawn as one low perspective grid
     for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) { const y0 = CF + 1.6 + [0, 3.2, 7][j], y1 = CF + 1.6 + [2.9, 6.6, 11.2][j], z0 = 1 + j * .035, z1 = 1.03 + j * .038, a = (.09 + .45 * full) * (.5 + .5 * Math.sin(bt * Math.PI / 4 + i * 1.7 + j * 2.6 + Math.sin(i * j) * 2)) + .04, L = (i - 6) * 14; g.fillStyle = k.col(["#ff4fa0", "#4fe6c4", "#ffc866", "#a066ff"][(i + j * 2) % 4], a); g.beginPath(); g.moveTo(190 + L * z0, y0); g.lineTo(190 + (L + 13.2) * z0, y0); g.lineTo(190 + (L + 13.2) * z1, y1); g.lineTo(190 + L * z1, y1); g.fill(); }
     // specks of the mirror ball crossing the bricks
-    const bx = 158, by = 111; for (let i = 0; i < 44; i++) { const h1 = (i * .618) % 1, a = (h1 + t * .021) % 1, an = (a - .5) * 2.7, y = 98 + ((i * .37) % 1) * 47, x = bx + Math.tan(an * .5) * 52 + Math.sin(i * 7) * 3; if (x < 27 || x > 371) continue; g.fillStyle = k.col(i % 3 ? "#ffd0e8" : "#a8ffe8", (.12 + .5 * full) * Math.cos(an * .92) * (.7 + .3 * Math.sin(i * 3 + t))); g.beginPath(); g.ellipse(x, y, 1 + Math.abs(an) * .9, .8, 0, 0, 7); g.fill(); }
+    const bx = 158, by = 111; for (let i = 0; i < 44; i++) { const h1 = (i * .618) % 1, a = (h1 + t * .021) % 1, an = (a - .5) * 2.7, y = 98 + ((i * .37) % 1) * 47, x = bx + Math.tan(an * .84) * 62 + Math.sin(i * 7) * 3; if (x < 27 || x > 371) continue; g.fillStyle = k.col(i % 3 ? "#ffd0e8" : "#a8ffe8", (.12 + .5 * full) * Math.min(1, a * 7, (1 - a) * 7) * Math.cos(an * .8) * (.7 + .3 * Math.sin(i * 3 + t))); g.beginPath(); g.ellipse(x, y, 1 + Math.abs(an) * .9, .8, 0, 0, 7); g.fill(); }
     for (let i = 0; i < 5; i++) { const x = 122 + i * 34, a = Math.sin(t * (.5 + i * .07) + i * 1.9) * .42; g.save(); g.translate(x, 100); g.rotate(a); g.globalAlpha = cl((.16 + .6 * full) * (.75 + .25 * Math.sin(bt * Math.PI / 2 + i * 2)), 0, 1); g.drawImage(s.beams[i % 4].c, -20, 1, 40, 58); g.restore(); }
     put(g, s.pink, 28, 90, (.1 + full * .25) * (.7 + .3 * slow)); g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over"; for (let i = 0; i < 5; i++) { g.save(); g.translate(122 + i * 34, 100); g.rotate(Math.sin(t * (.5 + i * .07) + i * 1.9) * .42); g.fillStyle = "#120c24"; g.fillRect(-2, -1, 4, 4); g.fillStyle = ["#ffc0dc", "#c8fff0", "#ffe8b8", "#dcc8ff"][i % 4]; g.fillRect(-1.6, 2.6, 3.2, .8); g.restore(); }
@@ -206,12 +212,12 @@
     // guests on the stairs, then row by row
     for (const o of down) if (o.n === 1) person(g, o.x, o.y, .98, t, o.v.id, 1, o.d, 1, -1);
     g.strokeStyle = "#c77a9c"; g.lineWidth = .9; g.beginPath(); g.moveTo(288, 74); g.lineTo(343, 142); for (let i = 0; i < 7; i++) { const x = 288 + i * 9.16, y = 74 + i * 11.33; g.moveTo(x, y); g.lineTo(x, y + 14); } g.stroke();
-    for (const o of down) if (o.n === 2) { const wk = ease(o.left / 14), z = .98 + (o.v.z - .98) * ease(1 - o.left / 60); g.fillStyle = "rgba(20,4,36,.5)"; g.beginPath(); g.ellipse(o.x, o.y - .1, 5.4 * z, 1.1, 0, 0, 7); g.fill(); person(g, o.x, o.y, z, t, o.v.id, wk, o.d, -1, o.x < bx ? 1 : -1); }
+    for (const o of down) if (o.n === 2) { const wk = ease(o.left / 14), z = .98 + (o.v.z - .98) * ease(1 - o.left / 60); g.fillStyle = k.col("#140424", .5 * cl(o.on / 8, 0, 1)); g.beginPath(); g.ellipse(o.x, o.y - .1, 5.4 * z, 1.1, 0, 0, 7); g.fill(); person(g, o.x, o.y, z, t, o.v.id, wk, o.d, o.f, side(bx, o.x)); }
     // lounge guests on the wide picture
     if (end > 420) { const n = [[439, 0, 12], [474, .2, 5], [492, .5, 14], [404, .35, 3], [416, .66, 8]]; g.fillStyle = "rgba(20,4,36,.45)"; for (const v of n) { const a = ease((p - v[1]) / .02 + (v[1] ? 0 : 1)); if (a <= 0) continue; g.globalAlpha = a; g.beginPath(); g.ellipse(v[0], 156.6, 5, 1, 0, 0, 7); g.fill(); person(g, v[0], 156.6, .98, t, v[2], v[0] > 430 ? .55 : 0, 0, 1, v[0] < 455 ? 1 : -1); g.globalAlpha = 1; } }
     // coloured sweet wrappers come down late in the night
     const cf = ease((p - .5) / .3); if (cf > 0) for (let i = 0; i < 46; i++) { const v = (i * .618 + t * (.05 + (i % 5) * .009)) % 1, x = 108 + ((i * .377) % 1) * 172 + Math.sin(t * 1.2 + i) * 4, a = t * (1.5 + i % 4 * .5) + i; g.save(); g.translate(x, 98 + v * 60); g.rotate(a * .4); g.fillStyle = k.col(SW[i % 6], cf * .95 * Math.min(1, v * 10, (1 - v) * 10)); g.fillRect(-1.2, -.7 * Math.cos(a), 2.4, 1.4 * Math.cos(a)); g.restore(); }
     // air vent in the pavement breathes club light onto the street
-    g.globalCompositeOperation = "lighter"; g.globalAlpha = cl(.2 + full * .6, 0, 1); for (let i = 0; i < 3; i++) g.drawImage(s.rays[0].c, 26 + i * 4, 60, 5, 27); g.globalAlpha = 1; g.restore(); };
+    g.globalCompositeOperation = "lighter"; g.globalAlpha = cl(.12 + full * .33, 0, 1); for (let i = 0; i < 3; i++) g.drawImage(s.rays[0].c, 23 + i * 4, 58, 9, 29); g.globalAlpha = 1; g.restore(); };
   SC["dont-stop-music"] = { cd: "rihanna-good-girl-gone-bad-reloaded", song: /^don.?t stop the music/i, back, move };
 }

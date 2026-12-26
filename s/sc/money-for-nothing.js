@@ -13,7 +13,7 @@
     const fy = h - 42, ex = Math.max(0, w - 390), L = { fy };
     let x = 24;
     if (w > 620) { L.win = [30, 104]; x = 152; }
-    L.tx = x; L.tw = 200 + Math.min(100, ex * .2); x += L.tw + 11;
+    L.tx = x; L.tw = Math.max(110, Math.min(200, w - 190)) + Math.min(100, ex * .2); x += L.tw + 11;
     L.fr = []; for (let i = 0, n = w > 620 ? 4 : 3; i < n; i++) { L.fr.push(x); x += 23.5; }
     L.door = [x + 9, 56]; x += 76; L.wash = [];
     while (x < w - 104 && L.wash.length < 5) { L.wash.push(x + 4); x += 27; }
@@ -45,7 +45,7 @@
     if (n === 3) { box(g, 0, 0, 240, 60, lin(g, 0, 0, 0, 60, [[0, "#ff7d8a"], [1, "#8c3f9c"]])); const B = []; for (let i = 0; i < 20; i++) B.push([r() * 160, r() * 60, 5 + r() * 10, ["#ffd2a6", "#ff5b8e", "#56cfe6", "#6a3bb0", "#fff0dc"][i % 5]]); each(() => B.forEach((b) => { g.fillStyle = b[3]; g.beginPath(); g.ellipse(b[0], b[1], b[2] * 1.5, b[2] * .7, -.5, 0, 7); g.fill(); })); }
   }));
   // the one large picture that all sets share in the end: two layers of ribbons, period P
-  const ribbons = (P, H, list, bg) => make(P + 60, H, 2, (g) => { if (bg) box(g, 0, 0, P + 60, H, bg(g)); list.forEach((v) => { const y = (x) => H * v[1] + Math.sin(x / P * 6.2832 * v[2] + v[3]) * H * v[4] + Math.sin(x / P * 6.2832 * (v[2] + 2) + v[3] * 2) * H * .05, th = (x) => H * v[5] * (.65 + .35 * Math.sin(x / P * 6.2832 * (v[2] + 1) + v[3])); g.fillStyle = v[0]; g.beginPath(); for (let x = 0; x <= P + 60; x += 3) g.lineTo(x, y(x) - th(x)); for (let x = P + 60; x >= 0; x -= 3) g.lineTo(x, y(x) + th(x)); g.fill(); }); });
+  const ribbons = (P, more, H, list, bg) => { const E = P + more + 4; return make(E, H, 2, (g) => { if (bg) box(g, 0, 0, E, H, bg(g)); list.forEach((v) => { const y = (x) => H * v[1] + Math.sin(x / P * 6.2832 * v[2] + v[3]) * H * v[4] + Math.sin(x / P * 6.2832 * (v[2] + 2) + v[3] * 2) * H * .025, th = (x) => H * v[5] * (.65 + .35 * Math.sin(x / P * 6.2832 * (v[2] + 1) + v[3])); g.fillStyle = v[0]; g.beginPath(); for (let x = 0; x <= E; x += 3) g.lineTo(x, y(x) - th(x)); for (let x = E; x >= 0; x -= 3) g.lineTo(x, y(x) + th(x)); g.fill(); }); }); };
   const FR = [["#d9d2c4", "#f4eedf", "#928d94"], ["#6fb0ac", "#9ad4cc", "#40707a"], ["#d98a98", "#f4b4b8", "#8f5268"], ["#d9c08c", "#f3dfb2", "#947a60"]];
   // round-shouldered fridge, foot at 0,0
   const fridge = (g, k, c, h) => { const w = 20.5;
@@ -127,19 +127,29 @@
     g.strokeStyle = "#ffa3cc"; g.lineWidth = .7; g.beginPath(); g.arc(X - .3, Y - .9, 3.6, 3.5, 5.6); g.stroke(); g.strokeStyle = "#8fe2f2"; g.beginPath(); g.moveTo(shX - 4.2, shY + 1); g.quadraticCurveTo(shX - 2.4, shY - 1.6, shX + 2.8, shY - .6); g.stroke();
     arm(c[0], -.8); };
   const MEN = [["#d9964e", "#8f5c38", "#5a5470", "#3c3852", "#7a4a3e", "#2a2233"], ["#d9d3cc", "#8f8a98", "#3f7078", "#28495a", "#c08868", "#6b3f34"]];
-  // where the pair is: out to the van with a load, a rest before the sets, then back with the trolley empty
-  const trip = (s, t) => { const { w, L } = s, x0 = w + 62, x1 = -62, xs = L.tx + L.tw * .7, R = 1.6, P = 15, d1 = x0 - xs, d2 = xs - x1, T1 = d1 / V + R / 2, T2 = d2 / V + R / 2, T3 = (x0 - x1) / V, C = T1 + P + T2 + T3; t += T1 - 9; const n = Math.floor(t / C); t -= n * C;
-    const ramp = (a, T, d) => { const q = T - a; return q < R ? d - V * q * q / (2 * R) : V * a; };   // comes to a gentle stop at T
-    if (t < T1) return { n, d: -1, x: x0 - ramp(t, T1, d1), m: Math.min(1, (T1 - t) / R) }; t -= T1; if (t < P) return { n, d: -1, x: xs, m: 0 }; t -= P;
-    if (t < T2) return { n, d: -1, x: x1 + ramp(T2 - t, T2, d2), m: Math.min(1, t / R) }; t -= T2; return { n, d: 1, x: x1 + V * t, m: 1 }; };
+  // the pair fetch a fridge from the store room, stop before the sets, find it is the wrong one and take it back; the next one has another colour
+  // d: way walked from the hidden corner of the store room, f: 1 facing left, -1 facing right, grip: hands on the load
+  const trip = (s, t, k) => { const L = s.L, X0 = L.door[0] + L.door[1] + 48, D = X0 - L.tx - L.tw * .52, R = 1.6, P = 17, T = D / V + R / 2, C = T * 2 + P + 1.5; t += T - 7; const n = Math.floor(t / C); t -= n * C;
+    const ramp = (q) => q < R ? D - V * q * q / (2 * R) : D + V * R / 2 - V * q;
+    if (t < T) return { n, X0, d: Math.max(0, ramp(T - t)), m: Math.min(1, (T - t) / R), f: 1, grip: 1 }; t -= T;
+    if (t < P) return { n, X0, d: D, m: 0, f: Math.cos(Math.PI * k.ease((t - 12.6) / .7)), f2: Math.cos(Math.PI * k.ease((t - 13.4) / .7)), grip: 1 - k.ease((t - .3) / .9) + k.ease((t - 15.4) / 1.1) }; t -= P;
+    return { n, X0, d: Math.max(0, ramp(t)), m: Math.min(1, t / R), f: -1, grip: 1 }; };
+  // a point of their way: along the store room, out through the door, down to the front of the shop
+  const way = (s, k, x) => { const L = s.L, a = L.door[0] + L.door[1] - 8, e = k.ease((a - x) / 84), y0 = L.fy - 3; return { x, y: y0 + (s.h - 15 - y0) * e, z: .88 + .12 * e }; };
 
   const build = (W, H, u, k) => { const w = W / u, h = H / u, L = layout(w, h), T = sets(k, L), s = { key: W + "|" + H + "|" + u, w, h, L, T }, q = Math.min(3, 2 * u); s.q = q;
     s.ox = L.tx - 4; s.oy = L.fy - 122; s.ow = L.tw + 8; s.oh = 122;
     s.front = make(s.ow, s.oh, q, (g) => { g.translate(-s.ox, -s.oy); cases(g, k, T); g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; T.forEach((v) => { glass(g, v, 2.8); g.fill(); }); g.globalCompositeOperation = "source-over";
       T.forEach((v) => { g.save(); glass(g, v, 2.8); g.clip(); for (let y = v.sy; y < v.sy + v.sh; y += 1.5) box(g, v.sx, y, v.sw, .5, "rgba(14,10,40,.17)"); const cx = v.sx + v.sw / 2, cy = v.sy + v.sh / 2, e = g.createRadialGradient(cx, cy, v.sh * .3, cx, cy, v.sw * .62); e.addColorStop(0, "rgba(12,8,40,0)"); e.addColorStop(1, "rgba(12,8,40,.5)"); g.fillStyle = e; g.fillRect(v.sx, v.sy, v.sw, v.sh); g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.ellipse(v.sx + v.sw * .26, v.sy + v.sh * .2, v.sw * .15, v.sh * .07, -.25, 0, 7); g.fill(); g.restore(); }); });
     s.st = strips(k); s.P = 240; s.jh = 100;
-    s.ra = ribbons(s.P, s.jh, [["#ff5f9c", .2, 1, .4, .1, .11], ["#8b4fe0", .42, 1, 2, .12, .1], ["#28b8dc", .66, 2, 1, .1, .1], ["#1c5fb8", .9, 1, 3, .07, .1]], (g) => lin(g, 0, 0, 0, s.jh, [[0, "#6a2a92"], [.5, "#3a2a90"], [1, "#163a7a"]]));
-    s.rb = ribbons(s.P, s.jh, [["#ffc79a", .34, 2, 1.4, .13, .055], ["#fff2e2", .52, 1, 4.2, .2, .025], ["#7cf0ee", .74, 1, 5.4, .16, .05]]);
+    // width: one period and the whole wall, so one draw always covers it
+    s.ra = ribbons(s.P, L.tw, s.jh, [["#a83aa8", .13, 1, .4, .06, .1], ["#ff4f92", .33, 1, 1.3, .08, .1], ["#7a48e0", .56, 1, 2.6, .09, .08], ["#2456c8", .72, 1, 3.6, .07, .1]], (g) => lin(g, 0, 0, 0, s.jh, [[0, "#43207e"], [.45, "#c03a90"], [.7, "#3a2a90"], [1, "#143a80"]]));
+    s.rb = ribbons(s.P, L.tw, s.jh, [["#ff8f78", .6, 1, 5.2, .1, .05], ["#22b4dc", .75, 1, 1.4, .09, .07], ["#fff0dc", .68, 1, 1.6, .1, .012], ["#1a78c4", .93, 1, 3, .05, .1], ["#8cf4ee", .85, 1, 3.2, .06, .014]]);
+    s.sun = make(100, 100, 2, (g) => { [[49, "rgba(255,120,130,.3)"], [42, "rgba(255,110,120,.4)"], [35, "rgba(255,128,96,.75)"]].forEach((v) => { g.fillStyle = v[1]; g.beginPath(); g.arc(50, 50, v[0], 0, 7); g.fill(); }); g.fillStyle = lin(g, 0, 22, 0, 78, [[0, "#fff0c0"], [.5, "#ffc56e"], [1, "#ff8468"]]); g.beginPath(); g.arc(50, 50, 28, 0, 7); g.fill(); });
+    s.wall = make(L.tw, s.jh, 2, () => {}); s.tiny = make(20, 10, 1, () => {});
+    // the light of the picture in the room: wall above, its mirror on the floor, soft towards all sides
+    s.ax = L.tx - 70; s.aw = L.tw + 200; s.aura = make(s.aw, h, .5, () => {});
+    s.mask = make(s.aw, h, .5, (g) => { box(g, 0, 0, s.aw, h, lin(g, 0, 0, 0, h, [[0, "rgba(0,0,0,0)"], [.14, "rgba(0,0,0,.3)"], [.35, "rgba(0,0,0,.62)"], [L.fy / h - .02, "rgba(0,0,0,.6)"], [L.fy / h + .03, "rgba(0,0,0,1)"], [1, "rgba(0,0,0,.35)"]])); g.globalCompositeOperation = "destination-in"; const a = 70 / s.aw, b = 1 - 130 / s.aw, q = lin(g, 0, 0, s.aw, 0, [[0, "rgba(0,0,0,0)"], [a * .5, "rgba(0,0,0,.3)"], [a * 1.3, "#000"], [b - .06, "#000"], [b + (1 - b) * .4, "rgba(0,0,0,.4)"], [1, "rgba(0,0,0,0)"]]); box(g, 0, 0, s.aw, h, q); });
     s.gl = TINT.map((c) => make(64, 64, 1, (g) => k.glow(g, 32, 32, 32, c, 1, false)));
     s.wash = make(w, h, 1, (g) => wash(g, k, s));
     s.cargo = FR.map((c) => make(24, 48, q, (g) => { g.translate(12, 46); fridge(g, k, c, 43); g.fillStyle = lin(g, 0, -43, 0, -30, [[0, "rgba(255,150,200,.4)"], [1, "rgba(255,150,200,0)"]]); rr(g, -10.2, -43, 20.4, 40, 4); g.fill(); box(g, -10.3, -17, 20.6, 1.8, "#c96a3c"); box(g, 1, -17.6, 3.4, 3, "#e8d8b0"); }));
@@ -152,12 +162,20 @@
     cd: "dire-straits-brothers-in-arms", song: /^money for nothing/i,
     back(g, W, H, u, k) { const s = get(W, H, u, k); g.scale(u, u); room(g, k, s); },
     move(g, W, H, u, k, t, p) {
-      const s = get(W, H, u, k), { w, h, L, T } = s, fy = L.fy, B = k.beat(t, BPM / 2), join = k.ease((p - .6) / .24), hash = (a) => { const x = Math.sin(a * 12.9898) * 43758.5453; return x - Math.floor(x); }; g.scale(u, u);
-      let on = 0; T.forEach((v) => { v.r = k.cl((p - v.on) / .006, 0, 1); on += v.r; }); on /= T.length;
+      const s = get(W, H, u, k), { w, h, L, T } = s, fy = L.fy, B = { hit: Math.pow(.5 + .5 * Math.cos(t * BPM / 2 / 60 * 6.283185), 3) }, join = k.ease((p - .58) / .26), hash = (a) => { const x = Math.sin(a * 12.9898) * 43758.5453; return x - Math.floor(x); }; g.scale(u, u);
+      let on = 0; T.forEach((v) => { v.r = k.cl((p - v.on) / .012, 0, 1); on += v.r; }); on /= T.length;
       // rain on the street
       if (L.win) { g.fillStyle = "rgba(170,200,240,.4)"; for (let i = 0; i < 16; i++) { const y = (t * (50 + i % 4 * 9) / 70 + hash(i)) % 1; g.fillRect(L.win[0] + 1 + hash(i + 50) * (L.win[1] - 3), 34 + y * (fy - 64), .5, 5); } }
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = k.cl(.12 + on * .82 + B.hit * .05 * on, 0, 1); g.drawImage(s.wash, 0, 0, w, h); g.restore();
-      const Q = 2, ja = (t * 11) % s.P, jb = (t * 19 + 60) % s.P, y0 = fy - 102;
+      if (L.wash.length > 1) { const x = L.wash[1] + 12, y = fy - 11; [["#d98694", 0], ["#7fc0bc", 2.1], ["#e2b87e", 4.2]].forEach((c) => { const a = t * 1.9 + c[1]; g.fillStyle = k.col(c[0], .75); g.beginPath(); g.ellipse(x + Math.cos(a) * 2.9, y + Math.sin(a) * 2.9, 2.7, 1.7, a + 1.57, 0, 7); g.fill(); }); }
+      const Q = 2, mod = (a, b) => a - Math.floor(a / b) * b, y0 = fy - 102;
+      if (join > 0) {
+        // one sunrise over moving water, painted once and shared out to the sets
+        const c = s.wall.getContext("2d"), z = 84 + 2.5 * Math.sin(t * .8), im = (a, v) => c.drawImage(a, -mod(t * v, s.P), 0, a.width / Q, s.jh); im(s.ra, 7); c.drawImage(s.sun, L.tw * .5 - z / 2, 46 - z / 2 + Math.sin(t * .35) * 2, z, z); im(s.rb, 15);
+        const m = s.tiny.getContext("2d"); m.imageSmoothingQuality = "high"; m.drawImage(s.wall, 0, 0, 20, 10);
+        const a = s.aura.getContext("2d"); a.globalCompositeOperation = "copy"; a.drawImage(s.tiny, 0, 0, 20, 10, 0, fy - 150, s.aw, 150); a.globalCompositeOperation = "source-over"; a.save(); a.translate(0, fy); a.scale(1, -1); a.drawImage(s.tiny, 0, 0, 20, 10, 0, -62, s.aw, 62); a.restore(); a.globalCompositeOperation = "destination-in"; a.drawImage(s.mask, 0, 0, s.aw, h);
+        g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = join * (.5 + .04 * B.hit); g.drawImage(s.aura, s.ax, 0, s.aw, h); g.restore();
+      }
       // flip: the soft picture on the polished floor
       const picture = (v, i, a, flip) => {
         const e = k.ease(v.r), sh = v.sh * Math.max(.06, e), sy = v.sy + (v.sh - sh) / 2, put = (im, ax, ay, aw, ah, al) => { if (al <= .004) return; g.globalAlpha = al; if (flip) g.drawImage(im, ax * Q, ay * Q, aw * Q, ah * Q, v.sx, fy + (fy - sy - sh) * .8, v.sw, sh * .62); else g.drawImage(im, ax * Q, ay * Q, aw * Q, ah * Q, v.sx, sy, v.sw, sh); };
@@ -165,22 +183,25 @@
           if (pr < 4) { const dir = (i + m) % 2 ? 1 : -1, ox = (((t * (5 + i % 4 * 2) * dir + i * 31) % 160) + 160) % 160; put(s.st[pr], ox, 30 - v.sh * .75 + Math.sin(t * .5 + i) * 6, v.sw * 1.5, v.sh * 1.5, al); }
           else if (!flip) { g.globalAlpha = al; g.fillStyle = "#10324e"; g.fillRect(v.sx, sy, v.sw, sh); for (let b = 0; b < 6; b++) { const bh = sh * k.cl(.22 + .3 * hash(b + i) + .22 * Math.sin(t * (1.6 + b * .23) + b * 2 + i) + .16 * B.hit, .06, .95); g.fillStyle = ["#ff6fa8", "#ff9c86", "#ffd9a0", "#8cf0dc", "#4fd0ec", "#9a7cf4"][b]; g.fillRect(v.sx + 1.5 + b * (v.sw - 3) / 6, sy + sh - bh, (v.sw - 3) / 6 - .8, bh); } }
           else put(s.st[1], 20, 10, v.sw, v.sh, al); };
-        if (join < 1) { one(n, a); if (x > 0) one(n + 1, a * x); } else v.p = (i + 1) % 2;
-        if (join > 0) { const jx = v.sx - L.tx, jy = v.sy - y0; const wrap = (q) => q % s.P; put(s.ra, wrap(jx + ja), jy, v.sw, v.sh, a * join); put(s.rb, wrap(jx + jb), jy, v.sw, v.sh, a * join); }
+        // the picture spreads from the middle of the wall
+        const far = Math.hypot((v.sx + v.sw / 2 - L.tx) / L.tw - .5, (v.sy - y0) / 300 - .13), jo = k.ease((p - .58 - far * .3) / .11);
+        if (jo < 1) { one(n, a); if (x > 0) one(n + 1, a * x); } if (jo > .5) v.p = v.j === 0 ? 1 : v.j === 1 ? 3 : 0;
+        if (jo > 0) put(s.wall, v.sx - L.tx, v.sy - y0, v.sw, v.sh, a * jo);
         if (!flip && v.r < 1) { g.globalAlpha = (1 - v.r) * .8; g.fillStyle = "#eefaff"; g.fillRect(v.sx, sy, v.sw, sh); } };
       T.forEach((v, i) => { if (v.r > 0) { if (v.j < 2) picture(v, i, (v.j ? .13 : .26) * v.r, true); picture(v, i, 1, false); } });
       g.globalAlpha = 1; g.drawImage(s.front, s.ox, s.oy, s.ow, s.oh);
       g.globalCompositeOperation = "lighter"; T.forEach((v, i) => { if (v.r > 0) { g.globalAlpha = k.cl(v.r * (.27 + .05 * Math.sin(t * 1.3 + i * 2) + .06 * B.hit), 0, 1); const R = v.sw * 1.05; g.drawImage(s.gl[v.p], v.sx + v.sw / 2 - R, v.sy + v.sh / 2 - R, R * 2, R * 2); } }); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-      // the two and their trolley
-      const q = trip(s, t), gy = h - 15, ph = (q.d < 0 ? -q.x : q.x) / 26, rest = 1 - q.m, nod = rest * B.hit;
-      g.save(); g.translate(q.x, gy); g.scale(q.d, 1); g.fillStyle = "rgba(6,6,18,.42)"; g.beginPath(); g.ellipse(0, .4, 44, 3.4, 0, 0, 7); g.fill(); g.fillStyle = "rgba(6,6,18,.4)"; g.beginPath(); g.ellipse(1, .4, 19, 2.2, 0, 0, 7); g.fill();
-      const load = q.d < 0, mv = q.m, jig = Math.sin(ph * 12.566) * .25 * mv, sw = Math.sin(ph * 6.2832), ro = -(ph * 26) / 2;
-      // the one in front steadies the load, or strolls behind the empty trolley
-      g.save(); if (load) { g.translate(34, 0); worker(g, k, MEN[1], ph + .25, mv, -11 * mv + 3.5 * rest, -30 * mv - 21 * rest, nod); } else { g.translate(-31, 0); worker(g, k, MEN[1], ph + .25, mv, 2.6 + sw * 5, -20, 0); } g.restore();
-      if (load) g.drawImage(s.cargo[((q.n * 2 + 2) % 4 + 4) % 4], -2, -51.4 + jig, 24, 48);
-      g.strokeStyle = "#8f98b8"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(-3, -5); g.lineTo(-5.6, -27); g.lineTo(-7.4, -28); g.stroke(); box(g, -4, -6.2, 28, 2, "#c4566e"); box(g, -4, -6.2, 28, .6, "#f2a0b0");
-      for (const x of [0, 20]) { g.fillStyle = "#0e0e1a"; g.beginPath(); g.arc(x, -2.2, 2.3, 0, 7); g.fill(); g.strokeStyle = "#9aa2c0"; g.lineWidth = .7; g.beginPath(); g.moveTo(x - Math.cos(ro) * 1.4, -2.2 - Math.sin(ro) * 1.4); g.lineTo(x + Math.cos(ro) * 1.4, -2.2 + Math.sin(ro) * 1.4); g.stroke(); }
-      g.translate(-16, 0); worker(g, k, MEN[0], ph, mv, 8.6, -28, nod); g.restore();
+      // the two and their trolley, each on his own point of the way
+      const q = trip(s, t, k), X = q.X0 - q.d, dr = L.door[0] + L.door[1], mv = q.m, nod = (1 - mv) * B.hit, fA = q.f, fB = q.f2 === undefined ? q.f : q.f2, at = way(s, k, X), hold = k.cl(q.grip, 0, 1);
+      const put = (o, rx, f) => { if (o.x > dr + 34) return; g.save(); if (o.y < fy) { g.beginPath(); g.rect(L.door[0], 0, L.door[1], h); g.clip(); } g.translate(o.x, o.y); g.scale(o.z, o.z); g.fillStyle = "rgba(6,6,18,.3)"; g.beginPath(); g.ellipse(0, .4, rx * 1.35, 3.2, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, .4, rx * .8, 2, 0, 0, 7); g.fill(); f(); g.restore(); };
+      const man = (c, o, f, ph, tx, ty) => put(o, 10, () => { const v = Math.abs(f) < .12 ? (f < 0 ? -.12 : .12) : f, hx = (tx - o.x) / o.z * -v, hy = k.cl((ty - o.y) / o.z, -33, -14); g.scale(-v, 1); worker(g, k, c, ph, mv, 3.5 + (hx - 3.5) * hold, -21 + (hy + 21) * hold, nod); });
+      const way1 = q.f < 0 ? -1 : 1, step = way1 * q.d / 26;
+      man(MEN[1], way(s, k, X - 34), fB, step + .25, at.x - 22.5 * at.z, at.y - 29 * at.z);
+      put(at, 17, () => { g.scale(-1, 1); const jig = Math.sin(q.d / 26 * 12.566) * .25 * mv, ro = -q.d / 2.3;
+        g.drawImage(s.cargo[mod(q.n * 3 + 2, 4)], -2, -51.4 + jig, 24, 48);
+        g.strokeStyle = "#8f98b8"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(-3, -5); g.lineTo(-5.6, -27); g.lineTo(-7.4, -28); g.stroke(); box(g, -4, -6.2, 28, 2, "#c4566e"); box(g, -4, -6.2, 28, .6, "#f2a0b0");
+        for (const x of [0, 20]) { g.fillStyle = "#0e0e1a"; g.beginPath(); g.arc(x, -2.2, 2.3, 0, 7); g.fill(); g.strokeStyle = "#9aa2c0"; g.lineWidth = .7; g.beginPath(); g.moveTo(x - Math.cos(ro) * 1.4, -2.2 + Math.sin(ro) * 1.4); g.lineTo(x + Math.cos(ro) * 1.4, -2.2 - Math.sin(ro) * 1.4); g.stroke(); } });
+      man(MEN[0], way(s, k, X + 16), fA, step, at.x + 7.4 * at.z, at.y - 28 * at.z);
       s.near(g);
     }
   };

@@ -79,7 +79,7 @@
       g.restore(); g.strokeStyle = "#8f5a37"; g.lineWidth = 1.6; g.strokeRect(x, y, ww, hh); g.strokeStyle = "rgba(255,205,140,.35)"; g.lineWidth = .4; g.strokeRect(x - .7, y - .7, ww + 1.4, hh); };
     // back of the stage curtain, with stage light along its hem
     const drape = (x, ww) => { const q0 = g.createLinearGradient(0, FL - 10, 0, FL); box(g, "#120605", x - 3, 0, ww + 6, FL); for (let i = 0; i < ww; i += 6) { const q = g.createLinearGradient(x + i, 0, x + i + 6, 0); q.addColorStop(0, "#5a140c"); q.addColorStop(.35, "#a92c14"); q.addColorStop(1, "#43100a"); g.fillStyle = q; g.beginPath(); g.moveTo(x + i, 0); g.lineTo(x + i + 6.2, 0); g.lineTo(x + i + 6.2, FL - 2); g.quadraticCurveTo(x + i + 3, FL, x + i, FL - 2); g.fill(); } q0.addColorStop(0, "rgba(255,150,70,0)"); q0.addColorStop(1, "rgba(255,150,70,.5)"); g.fillStyle = q0; g.fillRect(x, FL - 10, ww, 10); box(g, "#ffca86", x, FL - 1.6, ww, 1.2); };
-    const crate = (x, y, a, b) => { oval(g, "rgba(5,1,1,.5)", x + a / 2 + 3, y, a * .62, 2.6); timber(x, y - b, a, b, "#8a5533", "#472414"); g.fillStyle = "#2a120c"; for (let i = 1; i < 3; i++) g.fillRect(x, y - b + b * i / 3, a, .5); box(g, "#a56a40", x, y - b, 2, b); box(g, "#66381f", x + a - 2, y - b, 2, b); box(g, "#c98d53", x, y - b, a, .8); };
+    const crate = (x, y, a, b) => { oval(g, "rgba(5,1,1,.5)", x + a / 2 + 3, y, a * .62, 2.6); timber(x, y - b, a, b, "#6b3a20", "#2c130b"); g.fillStyle = "#2a120c"; for (let i = 1; i < 3; i++) g.fillRect(x, y - b + b * i / 3, a, .5); box(g, "#a56a40", x, y - b, 2, b); box(g, "#66381f", x + a - 2, y - b, 2, b); box(g, "#c98d53", x, y - b, a, .8); };
     const ladder = (x) => { g.lineWidth = 2; for (const c of [["rgba(5,1,1,.4)", 3], ["#7a4a2c", 0]]) { g.strokeStyle = c[0]; g.beginPath(); for (const d of [0, 11]) { g.moveTo(x + d + c[1], FL + 6); g.lineTo(x + d + 13 + c[1], 40); } g.stroke(); g.lineWidth = 1.3; g.beginPath(); for (let y = FL - 2; y > 44; y -= 8) { const e = (FL + 6 - y) / (FL - 34) * 13; g.moveTo(x + e + c[1], y); g.lineTo(x + 11 + e + c[1], y); } g.stroke(); g.lineWidth = 2; } };
     const bench = (x) => { for (let i = 0; i < 5; i++) { box(g, "#3b1c12", x + 5 + i * 9, 84, 1.2, 9 + r() * 5); box(g, i % 2 ? "#8f5a37" : "#8b8078", x + 4.6 + i * 9, 92, 2, 5 + r() * 3); } box(g, "#53291a", x + 1, 83, 50, 2); oval(g, "rgba(5,1,1,.5)", x + 28, FL + 8, 34, 3); for (const d of [2, 48]) timber(x + d, 114, 4, 28, "#6e3d24", "#38190f", 1); timber(x - 2, 110, 58, 4.4, "#b57747", "#5f321d"); oval(g, "#c98d53", x + 10, 105.4, 3.8, 4.6); oval(g, "#f0c48a", x + 9, 104, 1.6, 2); box(g, "#8d3018", x + 20, 104, 5, 6); box(g, "#d99a3e", x + 27, 105.4, 4.4, 4.6); g.strokeStyle = "#c98d53"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + 36, 109); g.lineTo(x + 43, 106.6); g.lineTo(x + 50, 109); g.stroke(); };
     drape(fx + 214, 46); drape(fx - 420, 60); shelf(fx - 88, 62); shelf(fx - 226, 72); flat(fx + 102, 74, 66, 1); flat(fx + 88, 40, 48, 0); bench(fx + 278); shelf(fx + 340, 60); flat(fx + 448, 84, 70, 0); ladder(fx + 408); drape(fx + 540, 60);
@@ -125,7 +125,7 @@
   const POSE = [[118, 168, 42, 18, 8, 3, 58, -6, -6, 9, 1], [96, 158, 96, 158, 32, 8, 32, 8, 0, 0, 3], [42, 18, 118, 168, 58, -6, 8, 3, 6, -9, 1], [36, 104, 36, 104, 6, 1, 6, 1, 0, 14, 0], [148, 174, 62, 112, 12, 2, 62, 2, -5, -8, 4], [78, 22, 78, 22, 46, -12, 46, -12, 0, 7, 0], [62, 112, 148, 174, 62, 2, 12, 2, 5, 8, 4], [140, 172, 140, 172, 24, 4, 24, 4, 0, -6, 5]];
   const SEQ = [0, 3, 2, 3, 0, 5, 7, 3, 2, 3, 0, 3, 4, 5, 6, 1], md = (n, m) => ((n % m) + m) % m;
   const lerp = (o, a, b, m) => { for (let i = 0; i < 11; i++) o[i] = a[i] + (b[i] - a[i]) * m; return o; };
-  const A1 = [], A2 = [], A3 = [], dance = (o, b, off, soft) => { const n = Math.floor(b), f = b - n, e = soft ? f * f * (3 - 2 * f) : 1 - Math.pow(1 - f, 3) * Math.cos(7 * f); return lerp(o, POSE[SEQ[md(n - 1 + off, 16)]], POSE[SEQ[md(n + off, 16)]], e); };
+  const A1 = [], A2 = [], A3 = [], dance = (o, b, off, soft) => { const n = Math.floor(b), f = b - n, e = soft ? f * f * (3 - 2 * f) : 1 - Math.pow(1 - f, 4) * Math.cos(8 * f) * (1 + 4 * f); return lerp(o, POSE[SEQ[md(n - 1 + off, 16)]], POSE[SEQ[md(n + off, 16)]], e); };
   const J = new Float64Array(26);   // joints: hip, neck, shoulders, elbows, hands, knees, feet, head top
   const solve = (P, x, y, sc, lift) => {
     const sL = Math.sin, c = Math.cos, a = (i) => P[i] * D, ln = P[8] * D; let low = 4.5;
@@ -143,12 +143,16 @@
     put(g, pt.to, J[0], J[1], P[8] * D, sc);
     for (const s of [0, 1]) { const o = s * 2, d = s ? -1 : 1; put(g, pt.fa, J[8 + o], J[9 + o], d * P[1 + o] * D, sc); }
     put(g, pt.he, J[2], J[3], (P[9] * .5 + P[8]) * D, sc); };
-  const TIE = [[20, -17], [12, -9], [24, -1.6], [24, 1.6], [14, 9], [22, 17]];
+  // the pull on a beat: a hard short haul, held a moment, then let go; every fourth beat is the heaviest. 0 at both ends of a beat
+  const ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }, haul = (b) => { const n = Math.floor(b), f = b - n; return [1, .5, .78, .5][md(n, 4)] * ss(f / .17) * (1 - ss((f - .2) / .5)); };
+  // where the two head strings are tied, per kind of head, from the neck
+  const CROWN = [[4.6, -10.8], [7.8, -10.2], [4.4, -12.6], [6.6, -8.8], [5, -11], [6.9, -8.4]];
+  const TIE = [[20, -17], [12, -9], [24, -3.2], [24, 3.2], [14, 9], [22, 17]];
 
   SC["master-of-puppets"] = { cd: "metallica-master-of-puppets", song: /^master of puppets/i,
     back(g, W, H, u, k) { const s = setup(W, H, u, k); g.save(); g.scale(u, u); world(g, k, s); g.restore(); },
     move(g, W, H, u, k, t, p) {
-      const s = setup(W, H, u, k), { w, h } = s, E = (a, b) => k.ease((p - a) / (b - a)), live = E(.05, .14), calm = E(.38, .43) * (1 - E(.58, .63)), end = E(.84, .91), b = t * 106 / 60, hit = k.beat(t, 106).hit * live * (1 - calm) * (1 - end);
+      const s = setup(W, H, u, k), { w, h } = s, E = (a, b) => k.ease((p - a) / (b - a)), live = E(.05, .14), calm = E(.38, .43) * (1 - E(.58, .63)), end = E(.84, .91), b = t * 106 / 60, play = live * (1 - calm) * (1 - end), hl = haul(b), hit = hl * play;
       g.save(); g.scale(u, u);
       const img = (c, a, x, y, ww, hh) => { if (a > .004) { g.globalAlpha = Math.min(1, a); g.drawImage(c, x, y, ww, hh); g.globalAlpha = 1; } };
       const heat = live * (1 - end);
@@ -158,29 +162,38 @@
       for (const l of s.lamps) { const a = sw(l), o = on(l), x = l.x - Math.sin(a) * l.len, y = Math.cos(a) * l.len; img(s.pool, o * .8, x - a * 80 - 70, 138, 140, 34); if (o > .004) { g.save(); g.translate(x, y); g.rotate(a); img(s.cone, o, -75, 10, 150, 112); g.restore(); } }
       img(s.pale, end, s.small.x - 55, 149, 110, 30);
       g.globalCompositeOperation = "source-over";
-      const all = s.all || (s.all = s.tall.concat([s.small])), str = new Path2D(), rope = new Path2D(), bars = [];
+      const all = s.all || (s.all = s.tall.concat([s.small])), str = new Path2D(), rope = new Path2D(), bars = [], knots = [];
       for (const m of all) {
         const me = m === s.small, late = me ? 0 : (m.i % 5) * .009, sl = me ? E(.85, .91) : E(.83 + late, .895 + late), of = m.i % 3 === 1 ? 2 : 0;
         dance(A1, b, of); dance(A2, b / 2, of + m.i, 1); lerp(A3, A1, A2, calm); lerp(A3, HANG, A3, live * (me ? .9 : 1));
         const br = Math.sin(t * 1.3 + m.i * 1.7); A3[8] += br * 2 * (1 - live); A3[0] += br * 2; A3[2] -= br * 2; A3[9] += br * 2;
         if (me) { const op = E(.92, .97); lerp(A2, STAND, OPEN, op); A2[9] = -4 + Math.sin(t * .7) * 9 * op; A2[0] += Math.sin(t * 1.1) * 5 * op; A2[1] += Math.sin(t * 1.1 - .6) * 8 * op; A2[2] += Math.sin(t * .9 + 1) * 4 * op; A2[3] += Math.sin(t * .9 + .5) * 6 * op; lerp(A3, A3, A2, sl); }
         else { const z = m.i % 2 ? SIT : SIT2; lerp(A3, A3, z, sl); A3[9] += br * 1.2 * sl; }
+        const yk = hl * live * (1 - calm * .8) * (1 - sl); A3[10] += 3.6 * yk;
         const x = m.x + (Math.sin(t * 1.05 + m.i * 1.3) * 1.6 + (A3[8]) * .25) * (1 - sl), sc = m.sc;
         solve(A3, x, m.y, sc, (1 - live) * 1.2);
         // floor shadow, and a soft shadow on the wall
         const air = k.cl((A3[10]) / 6, 0, 1), sy = me ? 13 + 1 : 0;
         g.fillStyle = "rgba(10,3,2," + (.5 - air * .18).toFixed(3) + ")"; g.beginPath(); g.ellipse(x + 2, m.y + .6, (13 + 10 * sl * (me ? 0 : 1) - air * 2) * sc, 2.7 * sc, 0, 0, 7); g.fill();
-        if (sl < .99) { const X = (i) => J[i] + 10 + (J[i] - x) * .18, Y = (i) => J[i + 1] - 9 - sy; g.strokeStyle = "rgba(14,4,3," + ((.1 + .17 * live) * (1 - sl)).toFixed(3) + ")"; g.lineCap = g.lineJoin = "round"; g.lineWidth = 5 * sc; g.beginPath(); for (const o of [0, 2]) { g.moveTo(X(20 + o), Y(20 + o)); g.lineTo(X(8 + o), Y(8 + o)); g.lineTo(X(2), Y(2)); g.lineTo(X(0), Y(0)); g.lineTo(X(12 + o), Y(12 + o)); g.lineTo(X(16 + o), Y(16 + o)); } g.moveTo(X(24) - .1, Y(24) + 5 * sc); g.lineTo(X(24), Y(24) + 6 * sc); g.stroke(); g.lineCap = "butt"; }
+        if (sl < .99) { const X = (i) => J[i] + 8 + (J[i] - x) * .04, Y = (i) => J[i + 1] - 9 - sy; g.strokeStyle = "rgba(14,4,3," + ((.03 + .055 * live) * (1 - sl)).toFixed(3) + ")"; g.lineCap = g.lineJoin = "round"; g.beginPath(); for (const o of [0, 2]) { g.moveTo(X(20 + o), Y(20 + o)); g.lineTo(X(8 + o), Y(8 + o)); g.lineTo(X(2), Y(2)); g.lineTo(X(0), Y(0)); g.lineTo(X(12 + o), Y(12 + o)); g.lineTo(X(16 + o), Y(16 + o)); } g.moveTo(X(24) - .1, Y(24) + 5 * sc); g.lineTo(X(24), Y(24) + 6 * sc); g.moveTo(X(2), Y(2) + 4 * sc); g.lineTo(X(0), Y(0)); for (const lw of [11, 9, 7, 5, 3]) { g.lineWidth = lw * sc; g.stroke(); } g.lineCap = "butt"; }
         draw(g, s.P[m.type], A3, sc);
         // the wooden bar above, tilting as it pulls
-        const tw = me ? .8 : 1, by = (me ? 58 : 50) + (m.i % 3) * 2 - (A3[10] * .9) * (1 - sl) + (me ? 0 : 34 * sl), bx = m.x + Math.sin(t * .8 + m.i) * (.8 + sl), ti = (J[21] - J[23]) * .0045 * (1 - sl) + sl * (me ? .05 : (m.i % 2 ? .12 : -.1)) + Math.sin(t * .9 + m.i) * .02, ct = Math.cos(ti), st = Math.sin(ti);
+        const tw = me ? .8 : 1, by = (me ? 58 : 50) + (m.i % 3) * 2 - (A3[10] * .9 + 4.5 * yk) * (1 - sl) + (me ? 0 : 34 * sl), bx = m.x + Math.sin(t * .8 + m.i) * (.8 + sl), ti = (J[21] - J[23]) * .0045 * (1 - sl) + sl * (me ? .05 : (m.i % 2 ? .12 : -.1)) + Math.sin(t * .9 + m.i) * .02, ct = Math.cos(ti), st = Math.sin(ti);
         bars.push(bx, by, ti, tw);
         for (const d of [-13, 13]) { rope.moveTo(bx + d * tw * ct, by + d * tw * st); rope.lineTo(m.x + d * tw * .8, 0); }
-        TIE.forEach((a, i) => { const x0 = bx + a[1] * tw * ct, y0 = by + a[1] * tw * st + 1; let x1 = J[a[0]], y1 = J[a[0] + 1], bow = sl * (i % 2 ? 1 : -1) * (9 + i * 2.2); if (me && sl > 0) { const q = Math.sin(t * 1.2 + i * .8) * 2.6; x1 += (x0 + (i - 2.5) * 1.2 + q - x1) * sl; y1 += (92 + (i * 7) % 11 * 1.6 - y1) * sl; bow *= .45; } str.moveTo(x0, y0); str.quadraticCurveTo((x0 + x1) / 2 + bow, (y0 + y1) / 2 + Math.abs(bow) * 1.1, x1, y1); });
+        const ty = m.type % 6, cr = CROWN[ty], ha = (A3[9] * .5 + A3[8]) * D, hc = Math.cos(ha), hs = Math.sin(ha), lc = Math.cos(A3[8] * D), ls = Math.sin(A3[8] * D), lax = (.35 + 2.1 * (1 - hl)) * live * (1 - calm * .5);
+        TIE.forEach((a, i) => {
+          const d = i % 2 ? 1 : -1, sd = i < 3 ? -1 : 1, x0 = bx + a[1] * tw * ct, y0 = by + a[1] * tw * st + 1; let x1 = J[a[0]], y1 = J[a[0] + 1];
+          if (a[0] === 24) { x1 = J[2] + (sd * cr[0] * hc - cr[1] * hs) * sc; y1 = J[3] + (sd * cr[0] * hs + cr[1] * hc) * sc; }
+          else if (!ty && a[0] < 20) { x1 = J[0] + (sd * 9.4 * lc - 8.4 * ls) * sc; y1 = J[1] + (sd * 9.4 * ls + 8.4 * lc) * sc; }   // a skirt hides the knees: tied to its hem
+          knots.push(x1, y1, me ? 1 - sl : 1);
+          let bow = sl * d * (9 + i * 2.2), sag = Math.abs(bow) * 1.1; if (me && sl > 0) { const q = Math.sin(t * 1.2 + i * .8) * 2.6; x1 += (x0 + (i - 2.5) * 1.2 + q - x1) * sl; y1 += (92 + (i * 7) % 11 * 1.6 - y1) * sl; bow *= .45; sag *= .45; }
+          bow += sd * lax * (a[0] === 24 ? .5 : 1) * (1 - sl); str.moveTo(x0, y0); str.quadraticCurveTo((x0 + x1) / 2 + bow, (y0 + y1) / 2 + sag, x1, y1); });
       }
       g.lineWidth = .9; g.strokeStyle = "rgba(150,92,56,.7)"; g.stroke(rope);
-      if (heat > .01) { g.lineWidth = 1.7; g.strokeStyle = k.col("#ff5a1e", .13 * heat); g.stroke(str); }
+      if (heat > .01) { g.lineWidth = 1.7; g.strokeStyle = k.col("#ff5a1e", heat * (.1 + .24 * hit)); g.stroke(str); }
       g.lineWidth = .55; g.strokeStyle = k.mix("#e0b98c", "#ffbf88", heat, .62 + .25 * heat); g.stroke(str);
+      for (let i = 0; i < knots.length; i += 3) if (knots[i + 2] > .01) { g.globalAlpha = knots[i + 2]; box(g, "#5b2f1b", knots[i] - .9, knots[i + 1] - .8, 1.8, 1.8); box(g, "#ffe0b0", knots[i] - .6, knots[i + 1] - .8, 1.2, .9); } g.globalAlpha = 1;
       for (let i = 0; i < bars.length; i += 4) { const z = 19 * bars[i + 3]; g.save(); g.translate(bars[i], bars[i + 1]); g.rotate(bars[i + 2]); box(g, "#5b2f1b", -z, -1.6, z * 2, 3.4); box(g, "#b5774a", -z, -1.6, z * 2, 1.6); box(g, "#efc18a", -z, -1.6, z * 2, .5); g.restore();
         // pulley wheels turn as the bar moves
         for (const d of [-10.4, 10.4]) { const px = all[i / 4].x + d * bars[i + 3], a = bars[i + 1] * .35 + bars[i + 2] * 9; oval(g, "#2a130c", px, 36.4, 3.2, 3.2); oval(g, "#7c4a2c", px, 36.4, 2.5, 2.5); g.strokeStyle = "#2a130c"; g.lineWidth = .7; g.beginPath(); g.moveTo(px - Math.cos(a) * 2.4, 36.4 - Math.sin(a) * 2.4); g.lineTo(px + Math.cos(a) * 2.4, 36.4 + Math.sin(a) * 2.4); g.moveTo(px + Math.sin(a) * 2.4, 36.4 - Math.cos(a) * 2.4); g.lineTo(px - Math.sin(a) * 2.4, 36.4 + Math.cos(a) * 2.4); g.stroke(); } }
