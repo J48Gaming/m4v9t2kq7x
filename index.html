@@ -1231,7 +1231,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v80";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v81";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -4185,9 +4185,9 @@ window.addEventListener("focus", () => { tickQueue(); qShare(); });
 <style id="seasoncss">
 /* ===== the season: one small landscape between the search bar and the shelf. Nothing is ever drawn on a cover ===== */
   #mDust { display: none !important; }
-  #sz { position: relative; z-index: 0; height: 124px; margin: -4px -8px 0; cursor: default; -webkit-tap-highlight-color: transparent; animation: szIn .9s ease-out both; } #sz[hidden] { display: none; }
+  #sz { position: relative; z-index: 0; height: 182px; margin: -4px -8px 0; cursor: default; -webkit-tap-highlight-color: transparent; animation: szIn .9s ease-out both; } #sz[hidden] { display: none; }
   @keyframes szIn { from { opacity: 0; } }
-  #sz .v { position: absolute; left: 0; right: 0; top: -58px; bottom: 0; pointer-events: none; overflow: hidden; }
+  #sz .v { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; overflow: hidden; }
   #sz canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   #sz .tr { transform-origin: var(--tx, 70%) var(--ty, 90%); animation: szSway 5.5s ease-in-out infinite alternate; } #sz.off .tr { animation-play-state: paused; }
   @keyframes szSway { from { transform: skewX(-.75deg); } to { transform: skewX(.85deg); } }
@@ -4196,7 +4196,7 @@ window.addEventListener("focus", () => { tickQueue(); qShare(); });
   #sz .cl { position: absolute; left: 0; background-size: 100% 100%; animation: szCl 120s linear -40s infinite; } #sz .cl.b { animation-duration: 175s; animation-delay: -110s; } #sz.off .cl { animation-play-state: paused; }
   @keyframes szCl { from { transform: translateX(-120px); } to { transform: translateX(var(--w)); } }
   #reqs { position: relative; z-index: 1; }
-  @media (min-width: 900px) { #sz { height: 172px; margin: -4px -32px 0; } #sz .v { top: -76px; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
+  @media (min-width: 900px) { #sz { height: 248px; margin: -4px -32px 0; } #sz .v { -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
   .tile.ta.has img { animation: szTa var(--td, 13s) ease-in-out infinite alternate; } .szrest .tile.ta.has img { animation-play-state: paused; }
   @keyframes szTa { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(var(--th, 0deg)) saturate(var(--ts, 1)); } }
   @media (prefers-reduced-motion: reduce) { #sz, #sz .tr, #sz .cl, .tile.ta.has img { animation: none; } }
@@ -4984,7 +4984,7 @@ const PSIZE = {"pink-floyd-delicate-sound-of-thunder":.62,"black-sabbath-13":.5,
   const host = document.createElement("div"); host.id = "sz"; host.hidden = true; host.setAttribute("aria-hidden", "true"); host.innerHTML = '<div class="v"><canvas class="bk"></canvas><div class="cl a"></div><div class="cl b"></div><div class="win"></div><canvas class="tr"></canvas><canvas class="fx"></canvas><canvas class="sb"></canvas><canvas class="sm"></canvas></div>'; grid.before(host);
   const bk = host.querySelector(".bk"), tr = host.querySelector(".tr"), fx = host.querySelector(".fx"), win = host.querySelector(".win"), V = host.firstChild, sb = host.querySelector(".sb"), sm = host.querySelector(".sm");
   let W = 0, H = 0, u = 1, K = 1, cur = null, col = null, tree = null, gy = null, tips = [], drawn = "", drawnAt = 0, home = null;
-  const SEED = 3501, SKY = () => W > 700 ? 76 : 58;   // how far the sky reaches up behind the search bar
+  const SEED = 3501, SKY = () => W > 700 ? 18 : 12;   // the soft top edge, where the sky melts into the page
   function grow(sd) {   // the same tree every day of the year
     const r = rng(sd || SEED), B = [], L = [], x0 = W * (W > 700 ? .76 : .74), y0 = gy(x0) + 2 * u, len = Math.min(H * .285, 34 * u);
     const arm = (x, y, a, l, w, d) => { const n = 5, P = [[x, y, w]], bend = (r() - .5) * .5; let q = a; for (let i = 1; i <= n; i++) { q += bend / n + (r() - .5) * .13; x += Math.cos(q) * l / n; y += Math.sin(q) * l / n; P.push([x, y, w * (1 - .38 * i / n)]); } B.push({ P, d });
@@ -4996,7 +4996,7 @@ const PSIZE = {"pink-floyd-delicate-sound-of-thunder":.62,"black-sabbath-13":.5,
     const leaves = []; L.forEach((p) => { const n = p[2] >= 6 ? 3 : 2; for (let i = 0; i < n; i++) { const a = r() * 6.28, s = Math.sqrt(r()) * 5.4 * u; leaves.push({ x: p[0] + Math.cos(a) * s, y: p[1] + Math.sin(a) * s * .8, k: r(), s: .75 + r() * .6, a: r() * 3.14, z: r() }); } });
     return { x0, y0, B, L, leaves, top, low, bx0, bx1 }; }
   const nc = document.createElement("canvas"), pc = document.createElement("canvas"); let pcAt = -1e9;   // the small objects are redrawn 13 times a second and copied in between
-  const FT = () => SKY() + 8, G = (c) => { const g = c.getContext("2d"), k = c === fx || c === pc ? Math.min(K, 2) : K; g.setTransform(k, 0, 0, k, 0, c === fx || c === pc ? -FT() * k : 0); g.clearRect(0, 0, W, H); return g; };   // the moving layer starts below the search bar and is drawn at double size at most: phones stay cool
+  const FT = () => SKY() + 8, G = (c) => { const g = c.getContext("2d"), k = c === fx || c === pc ? Math.min(K, 2) : K; g.setTransform(k, 0, 0, k, 0, c === fx || c === pc ? -FT() * k : 0); g.clearRect(0, 0, W, H); return g; };   // the moving layer starts below the soft top edge and is drawn at double size at most: phones stay cool
   function land(g, f, c0, c1, depth) { const q = g.createLinearGradient(0, depth[0], 0, depth[1]); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 3; x += 3) g.lineTo(x, f(x)); g.lineTo(W, H); g.fill(); }
   function paint() {   // everything that holds still
     const t = Date.now(), o = cur, p = col = palette(o), r = rng(77), hor = H - 34 * u, wide = W > 700; let g = G(bk); const T = p.tone, sn = o.snow;
