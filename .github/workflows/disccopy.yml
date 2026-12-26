@@ -1,0 +1,19 @@
+name: disccopy
+on:
+  push:
+    branches: [claude/project-thread-512rlz]
+    paths: [tools/disccopy.mjs]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/disccopy.mjs
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -f raw && git commit -qm "disc photos fetched" && git push -q origin HEAD:claude/project-thread-512rlz
