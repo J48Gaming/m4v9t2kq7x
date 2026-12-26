@@ -1214,7 +1214,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v78";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v79";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -2529,14 +2529,14 @@ function discMm(c, p, el) {   // how far from the centre the laser is, in mm: th
   return Math.sqrt(625 + (3364 - 625) * Math.min(1, Math.max(0, t / max)));
 }
 const spinDisc = (() => {
-  const img = $("plImg"), sheet = $("plSheet"), calm = matchMedia("(prefers-reduced-motion: reduce)"), KEY = "cdlog-plside", LA = 122 * Math.PI / 180;
+  const img = $("plImg"), sheet = $("plSheet"), calm = matchMedia("(prefers-reduced-motion: reduce)"), LA = 122 * Math.PI / 180;
   const box = document.createElement("div"), face = document.createElement("div"); box.id = "plDisc"; box.hidden = true; face.className = "pdf";
   box.innerHTML = '<svg class="rln" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="r0"/><circle class="r1"/><circle class="r2"/></svg><svg class="rpt" viewBox="-60 -60 120 120" aria-hidden="true"><defs><radialGradient id="lzr"><stop offset="0" stop-color="#fff"/><stop offset=".16" stop-color="#fff3dc"/><stop offset=".34" stop-color="#ffc27a" stop-opacity=".62"/><stop offset="1" stop-color="#ff9d42" stop-opacity="0"/></radialGradient></defs><circle r="6.5" style="fill:url(#lzr)"/></svg>';
   box.prepend(face); img.parentNode.prepend(box);
   const rings = box.querySelectorAll(".rln circle"), dot = box.querySelector(".rpt circle");
   [[img, "Show the CD"], [box, "Show the cover"]].forEach(([e, l]) => { e.setAttribute("role", "button"); e.tabIndex = 0; e.setAttribute("aria-label", l); e.addEventListener("click", flip);
     e.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); flip(); } }); });
-  let side = store.get(KEY) === "disc" ? 1 : 0, key = "", dl = null, ds = null, playing = false, shown = false;
+  let side = 1, key = "", dl = null, ds = null, playing = false, shown = false, opened = false;   // the player always opens on the CD
   let ang = side * 180, va = 0, hint = 0, w = 0, dw = 0, turn = 0, run = null, r = 25, vr = 0, goal = 25, raf = 0, last = 0;   // ang: 0 the cover, 180 the CD; w: degrees a second
   const up = () => sheet.classList.contains("show") && !sheet.inert && !document.hidden;
   const speed = () => (side && playing && ang > 40 && !calm.matches ? 135 * Math.pow(25 / goal, .6) : 0);   // like a real CD it turns slower the further out the laser is
@@ -2575,13 +2575,13 @@ const spinDisc = (() => {
     } else { old.forEach((o) => o.remove()); r = 25; vr = 0; }
   }
   function flip() {
-    const n = nowPlaying(); if (!n) return; side = side ? 0 : 1; store.set(KEY, side ? "disc" : "cover"); paint(n);
+    const n = nowPlaying(); if (!n) return; side = side ? 0 : 1; paint(n);
     if (calm.matches) { still(); const e = side ? box : img; if (e.animate) e.animate([{ opacity: 0 }, { opacity: 1 }], 180); }
     else { if (side && ang === 0) { r = 25; vr = 0; } hint = va || (ang !== 0 && ang !== 180) ? 0 : .085; wake(); }
     if (side ? document.activeElement === img : document.activeElement === box) (side ? box : img).focus({ preventScroll: true });
   }
   function watch() {   // opened, closed, covered by the lyrics, or the page went away
-    const on = up(), open = sheet.classList.contains("show"); if (on === shown) return; shown = on;
+    const on = up(), open = sheet.classList.contains("show"); if (open && !opened) side = 1; opened = open; if (on === shown) return; shown = on;
     if (!on) { still(); if (!open) img.style.animation = ""; return; }
     const n = nowPlaying(); if (n) paint(n); still(); if (!side) return;
     if (!calm.matches && box.animate && !infoUp && openSheet === sheet) box.animate([{ transform: "scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.2,.8,.2,1)" }); wake();
@@ -5544,10 +5544,13 @@ window.lapseDev = { heatOf, allPlays, openLapse, state: () => ({ p, playing, cur
 <script id="discfxjs">
 // ---------- the disc comes out: discFace(c) draws a CD; tapping a cover flies it into the Now playing bar, Stop sends it back ----------
 let discPics = null; const discImgs = {};   // discs.json: photos of the real discs, { "<cd id>": { u, x, y, r } }
-const discLoad = fetch("./discs.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { discPics = j && typeof j === "object" ? j : {}; });
+const discLoad = (async () => {
+  for (let i = 0; i < 5 && !discPics; i++) { try { const r = await fetch("./discs.json"), j = r.ok ? await r.json() : null; if (j && typeof j === "object") discPics = j; } catch (e) {} if (!discPics) await new Promise((k) => setTimeout(k, 2000 * (i + 1))); }
+  discPics = discPics || {}; try { const n = nowPlaying(); if (n) discPhoto(n.p.cd); } catch (e) {}   // the CD that is on is ready before the player is opened
+})();
 function discPhoto(id) {   // the photo of this CD, loading it when it's asked for the first time
   const d = discPics && discPics[id]; if (!d || !d.u || !(d.r > 0)) return null;
-  let im = discImgs[id]; if (!im) { im = discImgs[id] = new Image(); im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; setTimeout(() => { if (discImgs[id] === im) delete discImgs[id]; }, 60000); }; im.src = d.u; }
+  let im = discImgs[id]; if (!im) { im = discImgs[id] = new Image(); im.decoding = "async"; let n = 0; im.onload = () => { im.ok = true; }; im.onerror = () => { if (n < 6) setTimeout(() => { im.src = d.u + "#" + n; }, 1500 * Math.pow(2, n++)); else { im.bad = true; delete discImgs[id]; } }; im.src = d.u; }   // a photo that fails is asked for again, so an open player still gets it
   return im;
 }
 function discFace(c) {   // a round CD that fills its parent: .dl turns with the disc, .ds is the light on it. The real photo when there is one, else the cover as its label
