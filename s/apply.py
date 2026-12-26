@@ -39,5 +39,4 @@ if os.environ.get('PROPS','1')=='1':
     new=new.replace('<script id="seasonjs">','<script id="propsjs">\n// ===== small drawings for the landscape: one per CD, shown while it plays, and ten for his most-played songs =====\n// All original drawings of ordinary things that point to a song or a theme; no cover art, logos or characters.\n'+kit+'const P = {};\n'+trim(bodies)+'\nconst PSIZE = '+json.dumps(KEEP,separators=(',',':')).replace('0.','.')+';   // how big each one stands next to the house'+'\n</script>\n<script id="seasonjs">')
 s=s[:a]+new+s[b:]; open(P,'w',encoding='utf8').write(s); print(len(o),len(new))
 
-sc='// One whole scene for each of his favourite songs, shown while that song plays (loaded by index.html after the page is up).\n// Original drawings; no cover art, logos, characters or lyrics.\n'+open('/tmp/s/sc/kit.js').read()+'const SC = {};\n'+'\n'.join(open(f).read().strip() for f in sorted(glob.glob('/tmp/s/sc/*.js')) if os.path.basename(f) not in ('kit.js','demo.js'))+'\n'
-open(os.path.dirname(P)+'/scenes.js','w',encoding='utf8').write(sc); print('scenes.js',len(sc))
+r=__import__('subprocess').run(['node','/tmp/s/scenes.mjs',os.path.dirname(P)],capture_output=True,text=True); print(r.stdout,r.stderr[-800:]); r.check_returncode()

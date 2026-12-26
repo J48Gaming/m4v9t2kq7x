@@ -15,7 +15,7 @@ async def page(b,when=None,w=390,h=844,scheme='dark',ls={},html='index.html',red
     pg=await c.new_page(); pg.er=[]; pg.sent=[]
     pg.on('pageerror',lambda e:pg.er.append(str(e))); pg.on('console',lambda m:pg.er.append(m.text) if m.type=='warning' and 'season' in m.text else None)
     async def rt(r):
-        u=r.request.url; f=u.split('?')[0].split('/')[-1] or html
+        u=r.request.url; f=u.split('?')[0].split('/')[-1] or html; f='scenes/'+f if '/scenes/' in u else f
         if r.request.method not in('GET','HEAD'):
             pg.sent.append((r.request.method,u,r.request.post_data)); return await r.fulfill(status=200,content_type='application/json',body='{"id":"1","embeds":[{"title":"x","fields":[]}]}')
         if u.startswith('http://localhost') and os.path.exists(R+f): return await r.fulfill(path=R+f)

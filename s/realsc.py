@@ -11,6 +11,7 @@ async def main():
       ims=[]
       for k,cd,st,ln in ids:
         await pg.evaluate("""([cd,at])=>{const c=CDS.find(x=>x.id===cd),now=Date.now();syncedLast=null;try{Q.now=null;Q.pause=null}catch(e){}plays=[{id:'t'+Math.random().toString(36).slice(2,8),kind:'album',cd:c.id,artist:c.a,title:c.t,t:now-at*1000,secs:c.sec,mins:c.m,day:dayStr(new Date())}];SEASON.tick();SEASON.wake()}""",[cd,st+ln*.6])
+        await pg.wait_for_timeout(250)
         await pg.clock.run_for(1900); f=f'/tmp/s/rs_{name}_{k}.png'; await pg.screenshot(path=f); ims.append(Image.open(f).convert('RGB'))
       a=ims[0]; H=a.height; s=Image.new('RGB',(cols*(a.width+8),-(-len(ims)//cols)*(H+8)))
       for i,m in enumerate(ims): s.paste(m,((i%cols)*(a.width+8),(i//cols)*(H+8)))
