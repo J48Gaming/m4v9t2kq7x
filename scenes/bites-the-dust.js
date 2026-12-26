@@ -11,6 +11,8 @@
   const quad = (g, a, c) => { g.fillStyle = c; g.beginPath(); a.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.fill(); };
   const PINS = []; for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) PINS.push([(c - r / 2) * 12.6, r]);
   const pinY = (r) => fy(.985 - r * .034);
+  const EDGE = fy(.86), hit = (r) => (1 / (.985 - r * .034) - .345) / .655 * 4; // back edge of the deck; the beat at which the ball meets row r
+  const QUEUE = [3, 2, 1, 4, 0], next = (n) => QUEUE[mod(n, 5)];
   const BALLS = [["#d8432f", "#ff9a7a", "#7c1d1c"], ["#1f8d8b", "#8fe6d8", "#0d4450"], ["#e9b44a", "#fff0b8", "#8f5a20"], ["#39466e", "#a9b9e2", "#171d3a"], ["#efe0c0", "#ffffff", "#9c8264"]];
 
   const pin = (g) => { // foot at 0,0, 19 tall
@@ -39,7 +41,7 @@
       const cx = X(i, 1), L = cx - P / 2, st = mod(i, 3), pal = [["#e8d6b0", "#c93d2b", "#1b7f80"], ["#1b7f80", "#f0dfba", "#e5a83f"], ["#cb412e", "#f3e2be", "#13606a"]][st];
       // pit: deck, side walls, soft curtain at the back
       g.fillStyle = lin(g, 0, 78, 0, 100, [[0, "#ffe9bd"], [.35, "#c98f5c"], [1, "#6b3a2c"]]); g.fillRect(L, 77, P, 28); for (let x = L + 9; x < L + P - 8; x += 3.4) { g.fillStyle = "rgba(60,25,24,.22)"; g.fillRect(x, 78, 1.3, 20); }
-      quad(g, [[X(i - .34, .86), fy(.86)], [X(i + .34, .86), fy(.86)], [X(i + .34, 1), fy(1)], [X(i - .34, 1), fy(1)]], "#e9b878");
+      quad(g, [[cx - 21.6, fy(.86)], [cx + 21.6, fy(.86)], [cx + 25.2, fy(1)], [cx - 25.2, fy(1)]], "#e9b878");
       [-1, 1].forEach((d) => { quad(g, [[cx + d * P * .5, 77], [cx + d * P * .4, 77], [cx + d * P * .36, 97], [cx + d * P * .4, 104], [cx + d * P * .5, 104]], "#3b1f1e"); g.fillStyle = "rgba(255,214,150,.4)"; g.fillRect(cx + d * P * .4 - .4, 78, .8, 25); });
       // panel over the deck
       g.fillStyle = lin(g, 0, 51, 0, 78, [[0, k.mix(pal[0], "#ffffff", .14)], [1, k.mix(pal[0], "#2a1018", .16)]]); g.fillRect(L, 51, P, 27);
@@ -73,11 +75,12 @@
   const two = (w, h, ox, oy, q, f, c) => { const L = make(w, h, q, (g) => { g.translate(ox, oy); f(g); }), D = make(w, h, q, (g) => { g.drawImage(L, 0, 0, w, h); g.globalCompositeOperation = "multiply"; g.fillStyle = c || "#465c80"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "destination-in"; g.drawImage(L, 0, 0, w, h); }); return { D, L, w, h, ox, oy }; };
   const put = (g, s, x, y, a, z) => { z = z || 1; const A = g.globalAlpha; if (a < 1) g.drawImage(s.D, x - s.ox * z, y - s.oy * z, s.w * z, s.h * z); if (a > 0) { g.globalAlpha = A * a; g.drawImage(s.L, x - s.ox * z, y - s.oy * z, s.w * z, s.h * z); g.globalAlpha = A; } };
 
-  const returner = (g) => { // ball return, foot at 0,0; three balls lie on it
+  const returner = (g) => { // ball return, foot at 0,0; the balls and the hood come on top
     g.fillStyle = "rgba(30,8,12,.4)"; g.beginPath(); g.ellipse(2, 0, 37, 4.5, 0, 0, TAU); g.fill();
     quad(g, [[-20, -19], [20, -19], [15, 0], [-15, 0]], lin(g, -20, 0, 20, 0, [[0, "#2a9c98"], [.5, "#1b7f80"], [1, "#0d4450"]])); g.fillStyle = "#f3e2be"; quad(g, [[-18.8, -12], [18.8, -12], [18.2, -9.6], [-18.2, -9.6]], "#f3e2be"); g.fillStyle = "#3b1f1e"; g.fillRect(-17, -2, 34, 2.4);
     g.fillStyle = lin(g, 0, -27, 0, -17, [[0, "#ffe9bd"], [.3, "#e5a83f"], [1, "#8a5522"]]); g.beginPath(); g.roundRect(-35, -25, 70, 7, 3.5); g.fill(); g.fillStyle = "#4a2219"; g.beginPath(); g.roundRect(-32, -25.6, 64, 3.4, 1.7); g.fill();
-    [[-10, 3], [4.6, 2], [19.2, 1]].forEach((v) => { g.save(); g.translate(v[0], -31); ball(g, BALLS[v[1]], 7.2); g.restore(); });
+  };
+  const hood = (g) => {
     // rounded hood at the right end
     g.fillStyle = lin(g, 0, -46, 0, -18, [[0, "#f0664a"], [.5, "#cb412e"], [1, "#7c1d1c"]]); g.beginPath(); g.moveTo(24, -18); g.lineTo(24, -33); g.quadraticCurveTo(25, -44, 37, -44); g.quadraticCurveTo(45, -43, 45, -30); g.lineTo(43, -18); g.fill(); g.strokeStyle = "rgba(255,225,190,.8)"; g.lineWidth = .8; g.beginPath(); g.moveTo(24.6, -33); g.quadraticCurveTo(26, -43.4, 37, -43.4); g.stroke(); g.fillStyle = "#f3e2be"; g.fillRect(26, -26, 17.6, 1.4); };
   const pendant = (g) => { // hangs from 0,0
@@ -93,80 +96,100 @@
 
   const setup = (W, H, u, k) => {
     const key = W + "|" + H + "|" + u; if (S && S.key === key) return S;
-    const w = W / u, h = H / u, q = Math.min(3, 2 * u), vx = w * (w > 560 ? .36 : .355), i0 = Math.floor(-vx / P - .5), i1 = Math.ceil((w - vx) / P + .5), n = i1 - i0 + 1;
+    const w = W / u, h = H / u, q = Math.min(3, (w > 560 ? 2 : 3) * u), vx = w * (w > 560 ? .36 : .355), i0 = Math.floor(-vx / P - .5), i1 = Math.ceil((w - vx) / P + .5), n = i1 - i0 + 1;
     const LIT = make(w, h, q, (g) => hall(g, w, h, vx, i0, i1, k));
     const DARK = make(w, h, q, (g) => { g.drawImage(LIT, 0, 0, w, h); g.globalCompositeOperation = "multiply"; g.fillStyle = lin(g, 0, 0, 0, h, [[0, "#2c4060"], [.35, "#3a5478"], [.6, "#3b5272"], [1, "#253450"]]); g.fillRect(0, 0, w, h); });
     const order = []; for (let i = i0; i <= i1; i++) order.push(i); order.sort((a, b) => Math.abs(a - .3) - Math.abs(b - .3)); const rank = {}; order.forEach((i, j) => rank[i] = j);
-    const rack = (g) => { for (let j = 9; j >= 0; j--) { const v = PINS[j]; g.save(); g.translate(v[0], pinY(v[1]) - 104); g.fillStyle = "rgba(60,20,16,.35)"; g.beginPath(); g.ellipse(1.6, .1, 3, .8, 0, 0, TAU); g.fill(); pin(g); g.restore(); } };
-    S = { key, w, h, q, vx, i0, i1, n, LIT, DARK, rank, mixC: null, mixK: "", pin: two(9, 22, 4.5, 20.5, q * 1.5, pin), rack: two(52, 32, 26, 29, q * 1.5, rack), balls: BALLS.map((c) => two(32, 32, 16, 16, q, (g) => ball(g, c, 15))), ret: two(84, 54, 38, 48, q, returner), pend: two(24, 46, 12, 30, q, pendant),
+    const rack = (g) => { for (let j = 9; j >= 0; j--) { const v = PINS[j]; g.save(); g.translate(v[0], pinY(v[1]) - 104); pin(g); g.restore(); } };
+    const feet = make(52, 12, q * 1.5, (g) => { g.fillStyle = "rgba(60,20,16,.38)"; PINS.forEach((v) => { g.beginPath(); g.ellipse(27.8 + v[0], 8 + pinY(v[1]) - 104, 3.1, .85, 0, 0, TAU); g.fill(); }); });
+    const spots = ["#ffe2a0", "#ff9a70", "#7fe0d0"].map((c) => make(32, 32, 2, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, k.col(c, .95)); r.addColorStop(.5, k.col(c, .7)); r.addColorStop(1, k.col(c, 0)); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }));
+    S = { key, order, feet, spots, slot: [null, null], tmp: null, hood: two(84, 54, 38, 48, q, hood), w, h, q, vx, i0, i1, n, LIT, DARK, rank, pin: two(9, 22, 4.5, 20.5, q * 1.5, pin), rack: two(52, 32, 26, 29, q * 1.5, rack), balls: BALLS.map((c) => two(32, 32, 16, 16, q, (g) => ball(g, c, 15))), ret: two(84, 54, 38, 48, q, returner), pend: two(24, 46, 12, 30, q, pendant),
       front: two(w, 60, 0, 60 - h, q, (g) => front(g, w, h, k), "#3a4a6c"), globe: make(20, 20, q * 1.5, (g) => { g.translate(10, 10); globe(g); }), glow: make(64, 64, 1, (g) => k.glow(g, 32, 32, 32, "#ffd089", 1, false)), cone: make(80, 120, 1, (g) => { quad(g, [[30, 0], [50, 0], [80, 120], [0, 120]], lin(g, 0, 0, 0, 120, [[0, "rgba(255,224,160,.34)"], [1, "rgba(255,210,140,0)"]])); }),
       night: make(w, h, .5, (g) => { g.fillStyle = lin(g, 0, 0, 0, h, [[0, "#4a6296"], [.28, "#6478ac"], [.5, "#d8b4c0"], [1, "#4c4c8c"]]); g.fillRect(0, 0, w, h); }),
       pools: make(w, h, .5, (g) => { for (let i = i0; i <= i1; i++) { g.save(); g.translate(vx + i * P * 1.7, fy(1.7)); g.scale(1.5, .6); k.glow(g, 0, 0, 46, i % 2 ? "#d8432f" : "#1f9d98", .42); g.restore(); } }),
       vig: make(w, h, .5, (g) => { g.fillStyle = lin(g, 0, 0, w, 0, [[0, "rgba(14,8,18,.5)"], [.14, "rgba(14,8,18,0)"], [.86, "rgba(14,8,18,0)"], [1, "rgba(14,8,18,.5)"]]); g.fillRect(0, 0, w, h); g.fillStyle = lin(g, 0, h - 40, 0, h, [[0, "rgba(14,8,18,0)"], [1, "rgba(14,8,18,.35)"]]); g.fillRect(0, h - 40, w, 40); }) };
     return S;
   };
-  // how far lane i is lit, 0..1
-  const level = (s, k, i, p) => { const r = s.rank[i]; return r === 0 ? 1 : k.ease((p - .07 - .7 * (r - 1) / Math.max(1, s.n - 2)) / .022); };
-  const wedge = (g, s, i, e, d) => { const X = (n, z) => s.vx + n * P * z, a = i - .5 - e, b = i + .5 + d; g.beginPath(); g.moveTo(X(a, 3.6), cy(3.6)); g.lineTo(X(b, 3.6), cy(3.6)); g.lineTo(X(b, 1), cy(1)); g.lineTo(X(b, 1), 104); g.lineTo(X(b, 2.8), fy(2.8)); g.lineTo(X(a, 2.8), fy(2.8)); g.lineTo(X(a, 1), 104); g.lineTo(X(a, 1), cy(1)); g.closePath(); };
+  // how far lane i is lit, 0..1, and when its game begins
+  const start = (s, i) => .07 + .7 * (s.rank[i] - 1) / Math.max(1, s.n - 2);
+  const level = (s, k, i, p) => s.rank[i] === 0 ? 1 : k.ease((p - start(s, i)) / .022);
+  const playing = (s, k, i, p) => s.rank[i] === 0 ? 1 : k.ease((p - start(s, i) - .015) / .002);
+  const wedge = (g, s, a, b) => { const X = (n, z) => s.vx + n * P * z; g.beginPath(); g.moveTo(X(a, 3.6), cy(3.6)); g.lineTo(X(b, 3.6), cy(3.6)); g.lineTo(X(b, 1), cy(1)); g.lineTo(X(b, 1), 104); g.lineTo(X(b, 2.8), fy(2.8)); g.lineTo(X(a, 2.8), fy(2.8)); g.lineTo(X(a, 1), 104); g.lineTo(X(a, 1), cy(1)); g.closePath(); g.fill(); };
+  // the hall with the first c lanes on; two pictures are kept, so that the next lane can fade in over the last.
+  // A picture is painted in upright strips: slow = one strip only, to get the next one ready bit by bit
+  const lit = (s, k, c, slow) => {
+    const { w, h, q } = s, on = s.order.slice(0, c), N = 16; let e = s.slot[c % 2];
+    if (!e || e.c !== c) { const lo = Math.min(...on), hi = Math.max(...on); e = s.slot[c % 2] = { c, step: 0, im: e ? e.im : make(w, h, q, () => {}),
+      mask: make(w, h, .5, (g) => { g.globalCompositeOperation = "lighter"; for (let j = 0; j < N; j++) { const o = .03 + .5 * Math.pow((j + .5) / N, 1.5); g.fillStyle = "rgba(255,255,255," + 1 / N + ")"; wedge(g, s, lo - .5 - o, hi + .5 + o); } }) }; if (slow) return e.im; }
+    if (!s.tmp) s.tmp = make(w, h, q, () => {});
+    while (e.step < 12) { const W = e.im.width, H = e.im.height, x0 = Math.floor(W * e.step / 12), x1 = Math.floor(W * (e.step + 1) / 12), m = e.im.getContext("2d"), x = s.tmp.getContext("2d");
+      for (const g of [x, m]) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip(); }
+      x.clearRect(x0, 0, x1 - x0, H); x.drawImage(s.LIT, 0, 0); x.globalCompositeOperation = "destination-in"; x.drawImage(e.mask, 0, 0, W, H);
+      m.drawImage(s.DARK, 0, 0); m.drawImage(s.tmp, 0, 0); m.scale(W / w, H / h); m.globalCompositeOperation = "lighter"; m.globalAlpha = .16; for (const i of on) m.drawImage(s.glow, s.vx + i * P - 85, 40, 170, 120);
+      m.restore(); x.restore(); e.step++; if (slow) break; }
+    return e.im; };
+  // the ball b beats after it left the hand (4 = first pin): even speed along the lane, so it slows on the picture
+  const roll = (s, i, n, b) => { const d = .345 + .655 * b / 4, z = 1 / d, sd = hash(n, i + 7) < .5 ? -1 : 1, hook = b < 4 ? Math.sin(Math.max(0, b / 4) * Math.PI) * .12 * sd + (1 - b / 4) * .05 : -(b - 4) * (.05 * sd + .0125); return { d, z, x: s.vx + (z > 1 ? i * z : i) * P + hook * P * z, y: fy(z), r: 5.6 * z }; };
+  const bowl = (g, s, k, o, c, a, L, spin, fall) => { const { x, r } = o, y = o.y + fall, A = a * (1 - k.cl(fall / 4, 0, 1));
+    if (A > 0) { g.globalAlpha = .3 * A; g.fillStyle = BALLS[c][0]; g.beginPath(); g.ellipse(x, y + r * .75, r * .72, r * 1.05, 0, 0, TAU); g.fill(); g.globalAlpha = .5 * A; g.fillStyle = "#35120f"; g.beginPath(); g.ellipse(x + r * .18, y + r * .04, r * .95, r * .26, 0, 0, TAU); g.fill(); }
+    g.globalAlpha = a; put(g, s.balls[c], x, y - r * .94, L, r / 15);
+    const q = Math.sin(spin), d = Math.cos(spin); if (d > 0) { g.globalAlpha = a * k.cl(d * 2, 0, 1); g.fillStyle = "#1c0c14"; g.beginPath(); for (const e of [[0, -.26], [-.12, .1], [.13, .08]]) { const X1 = x + e[0] * r, Y1 = y - r * .94 - q * r * .72 + e[1] * r * d; g.moveTo(X1 + r * .09, Y1); g.ellipse(X1, Y1, r * .09, Math.max(.05, r * .09 * d), 0, 0, TAU); } g.fill(); }
+    g.globalAlpha = 1; };
+  // one pin of the falling rack at beat b: tipped by the ball, or later by the sweep; over the deck edge it drops into the pit
+  const fallen = (g, s, k, i, n, j, b, cx, A, a, leave) => {
+    const v = PINS[j], y0 = pinY(v[1]), stay = j === leave, h1 = hash(j + 5, n), h2 = hash(j + 9, n + i), off = .7 + 2 * h2, ys = 105 - 9.5 * (b - 7.1) / 1.4;
+    const t0 = stay ? 7.1 + 1.4 * (105 - off - y0) / 9.5 : hit(v[1]) - .07, side = v[0] - (roll(s, i, n, t0).x - cx) * (stay ? 0 : 1) + (hash(j, n * 3 + i) - .5) * 5, sg = side < 0 ? -1 : 1, f = Math.max(0, b - t0 - (stay ? 0 : Math.abs(v[0]) * .012));
+    const sp = stay ? .25 : .7 + h1 * .8, e = 1 - Math.exp(-f * 1.9), ang = sg * (1.48 + .28 * h1 + (!stay && hash(j, n) < .3 ? Math.PI : 0)) * k.ease(f / (.5 + .3 * sp)) + (stay && f <= 0 ? Math.sin((b - 4.8) * 11) * .15 * Math.exp(-(b - 4.8) * 1.5) * k.cl((b - 4.8) * 4, 0, 1) : 0);
+    const si = Math.sin(ang), lie = Math.abs(si), lim = 26 - 15 * lie, dx = v[0] + sg * e * (3 + 9 * sp), x = cx + (si * dx > 0 ? k.cl(dx, -lim, lim) : k.cl(dx, -24, 24)); // the side walls stop them
+    const hop = Math.max(0, Math.sin(Math.min(1, f / (.9 * sp)) * Math.PI)) * 8 * sp * sp + Math.max(0, -Math.cos(ang)) * 17;
+    let y = y0, late = 0; const F = .75 + h1 * .6; if (!stay && h2 < .5) { y = y0 - (y0 - EDGE) * Math.min(1, f / F); late = f - F; }
+    if (b > 7.1 && y > EDGE) { y = Math.min(y, Math.max(EDGE, ys - off)); if (y <= EDGE) late = b - (7.1 + 1.4 * (105 - off - EDGE) / 9.5); }
+    const drop = late > 0 ? 60 * late * late : 0; if (drop > 26) return;
+    if (!drop) { g.globalAlpha = A * .36 * (1 - k.cl(hop / 16, 0, .8)); g.fillStyle = "#3c1410"; g.beginPath(); g.ellipse(x + si * 8.5 + 1.2, y + .3, 3 + 6 * lie, .9 + .5 * lie, 0, 0, TAU); g.fill(); }
+    g.save(); if (drop) { g.beginPath(); g.rect(cx - 29, 70, 58, EDGE - 70); g.clip(); } g.globalAlpha = A; g.translate(x, y - hop + drop - lie * 2.4); g.rotate(ang); put(g, s.pin, 0, 0, a); g.restore(); };
 
   SC["bites-the-dust"] = {
     cd: "queen-greatest-hits", song: /^another one bites the dust/i,
     back(g, W, H, u, k) { const s = setup(W, H, u, k); g.drawImage(s.DARK, 0, 0, W, H); },
     move(g, W, H, u, k, t, p) {
-      const s = setup(W, H, u, k), w = s.w, h = s.h, vx = s.vx, B = t * BPM / 60, bt = k.beat(t, BPM), X = (n, z) => vx + n * P * z, lv = {}; let sum = 0, key = "";
-      for (let i = s.i0; i <= s.i1; i++) { lv[i] = Math.round(level(s, k, i, p) * 32) / 32; sum += lv[i]; key += lv[i] + ","; }
-      if (s.mixK !== key) { // the hall with the lanes that are on; only redone while one of them comes up
-        if (!s.mixC) s.mixC = make(w, h, s.q, () => {}); const m = s.mixC.getContext("2d"); m.globalAlpha = 1; m.drawImage(s.DARK, 0, 0, w, h);
-        for (let i = s.i0; i <= s.i1; i++) if (lv[i] > 0) { const l = (lv[i - 1] || 0) < 1 ? 1 : 0, d = (lv[i + 1] || 0) < 1 ? 1 : 0; // light spills softly over a dark neighbour
-          for (let e = l || d ? 6 : 0; e >= 0; e--) { m.save(); wedge(m, s, i, l * e * .055, d * e * .055); m.clip(); m.globalAlpha = lv[i] * (e ? .1 : 1); m.drawImage(s.LIT, 0, 0, w, h); m.restore(); } }
-        m.globalCompositeOperation = "lighter"; for (let i = s.i0; i <= s.i1; i++) if (lv[i] > 0) { m.globalAlpha = .16 * lv[i]; m.drawImage(s.glow, X(i, 1) - 85, 40, 170, 120); } m.globalAlpha = 1; m.globalCompositeOperation = "source-over"; s.mixK = key; }
+      const s = setup(W, H, u, k), w = s.w, h = s.h, vx = s.vx, B = t * BPM / 60, bt = k.beat(t, BPM), X = (n, z) => vx + n * P * z, lv = {}; let sum = 0, full = 0, part = 0;
+      for (const i of s.order) { const l = lv[i] = level(s, k, i, p); sum += l; if (l >= 1) full++; else if (l > 0) part = l; }
       const gala = k.ease((p - .74) / .16), all = sum / s.n;
-      g.save(); g.scale(u, u); g.drawImage(s.mixC, 0, 0, w, h);
+      g.save(); g.scale(u, u); g.drawImage(lit(s, k, full), 0, 0, w, h); if (part > 0) { g.globalAlpha = part; g.drawImage(lit(s, k, full + 1), 0, 0, w, h); g.globalAlpha = 1; } else if (full < s.n) lit(s, k, full + 1, true);
 
       // lamps running down the ridges between the lanes, one step a beat
       for (let i = s.i0; i <= s.i1 + 1; i++) { const a = Math.max(lv[i] || 0, lv[i - 1] || 0); if (a <= 0) continue; for (let j = 0; j < 9; j++) { const z = 1 / (.44 + j * .062), on = Math.pow(1 - mod(B - j, 9) / 9, 3), x = X(i - .5, z), y = fy(z); if (x < -4 || x > w + 4) continue; g.globalAlpha = a * (.25 + .75 * on); g.fillStyle = on > .3 ? "#fff1c4" : "#f0a25c"; g.fillRect(x - .7 * z, y - .35 * z, 1.4 * z, .7 * z); } }
       g.globalAlpha = 1;
 
-      const over = [];
       for (let i = s.i0; i <= s.i1; i++) {
         const a = lv[i], cx = X(i, 1); if (cx < -60 || cx > w + 60) { if (a <= 0) continue; }
-        const T = B + 8 + mod(i * 5, 16), b = mod(T, 16), n = Math.floor(T / 16), A = k.cl(a * 1.5 - .5, 0, 1), vis = cx > -40 && cx < w + 40;
-        const leave = hash(n, i) < .38 ? 1 + Math.floor(hash(i, n + 3) * 9) : -1; // now and then one pin stays up
-        const up = A > .5 && b >= 4 && b < 12;
+        const T = B + 8 + mod(i * 5, 16), b = mod(T, 16), n = Math.floor(T / 16), A = playing(s, k, i, p), vis = cx > -40 && cx < w + 40;
+        const leave = hash(n, i) < .38 ? [6, 9, 3, 5][Math.floor(hash(i, n + 3) * 4)] : -1; // now and then one pin at the side stays up
+        const nb = b > 15.3 ? n + 1 : n, bb = b > 15.3 ? b - 16 : b, col = mod(i, 2) === 0 ? next(nb - 1) : Math.floor(hash(i + 2, nb) * 5), ball = A > 0 && bb < 5.7 ? roll(s, i, nb, bb) : null, out = b >= 4 && b < 11.8;
+        const stand = (y, sh, al) => { g.globalAlpha = al * sh; g.drawImage(s.feet, cx - 26, 96, 52, 12); g.globalAlpha = al; put(g, s.rack, cx, y, a); };
         if (vis) {
           g.save(); g.beginPath(); g.rect(cx - 29, 79.4, 58, 34); g.clip();
-          if (A < 1) put(g, s.rack, cx, 104, a); // the resting rack fades out as the play fades in
+          if (A < 1) stand(104, 1, A > 0 && out ? 1 - A : 1);
           if (A > 0) { g.globalAlpha = A;
-            if (b < 4 || b >= 12) put(g, s.rack, cx, 104, a);
-            else if (b < 9) { const q = b - 4, sw = k.ease((b - 7.2) / 1.5);
-              for (let j = 9; j >= 0; j--) { const v = PINS[j], y0 = pinY(v[1]), side = v[0] + (hash(j, n * 3 + i) - .5) * 9, sg = side < 0 ? -1 : 1, f = Math.max(0, q - .08 - v[1] * .11 - Math.abs(v[0]) * .008);
-                if (j === leave) { const wob = Math.sin(q * 11) * .16 * Math.exp(-q * 1.3) * Math.min(1, q * 4); g.save(); g.translate(cx + v[0], y0 - sw * 8); g.rotate(wob); g.globalAlpha = A * (1 - sw * sw); put(g, s.pin, 0, 0, a); g.restore(); continue; }
-                const sp = .7 + hash(j + 5, n) * .8, e = 1 - Math.exp(-f * 1.9), ang = sg * (1.62 + (hash(j, n) < .3 ? Math.PI * 1.1 : 0)) * k.ease(f / (.65 + .3 * sp)), hop = Math.max(0, Math.sin(Math.min(1, f / (.9 * sp)) * Math.PI)) * 9 * sp, x = cx + v[0] + sg * e * (4 + 9 * sp), y = y0 - hop - e * 1.2 - sw * 7, z = 1 - sw * .15, away = hash(j + 9, n + i) < .45 ? k.cl((f - 1) / .9, 0, 1) : 0;
-                g.globalAlpha = A * (1 - Math.max(away, sw * sw)); if (g.globalAlpha < .02) continue; g.save(); g.translate(x, y - Math.sin(Math.min(1.57, Math.abs(ang))) * 2.4); g.rotate(ang); put(g, s.pin, 0, 0, a, z); g.restore(); }
-              g.globalAlpha = A; }
-            else if (b >= 10) put(g, s.rack, cx, 104 - 30 * (1 - k.ease((b - 10) / 1.7)), a);
+            if (!out) stand(104, 1, A);
+            else if (b < 9.4) { let bd = b < 5.7 ? 0 : 1; const fall = b > 5 ? 60 * (b - 4.99) * (b - 4.99) : 0, pour = () => { bd = 1; g.save(); if (ball.z < .86) { g.beginPath(); g.rect(cx - 29, 70, 58, EDGE - 70); g.clip(); } bowl(g, s, k, ball, col, A, a, bb * 4.2, fall); g.restore(); };
+              for (let j = 9; j >= 0; j--) { if (!bd && ball.d > 1 / (.985 - PINS[j][1] * .034)) pour(); fallen(g, s, k, i, n, j, b, cx, A, a, leave); } if (!bd) pour(); g.globalAlpha = A; }
+            else if (b >= 10) { const e = k.ease((b - 10) / 1.7); stand(104 - 30 * (1 - e), e * e, A); }
             // the sweep bar, then the setting table
-            const dn = k.ease((b - 6.4) / .7) * (1 - k.ease((b - 9) / .7)); if (dn > 0 && b > 6) { const sw = k.ease((b - 7.2) / 1.5), y = 79 + dn * 18 - sw * 5 * dn, ww = 52 - sw * 5; g.fillStyle = "#7c1d1c"; g.fillRect(cx - ww / 2, y - 1, ww, 6.4); g.fillStyle = "#d8432f"; g.fillRect(cx - ww / 2, y - 1, ww, 4.6); g.fillStyle = "#f8ead0"; g.fillRect(cx - ww / 2, y + .6, ww, .9); g.fillStyle = "#e5a83f"; g.fillRect(cx - ww / 2, 78, 1.2, y - 78); g.fillRect(cx + ww / 2 - 1.2, 78, 1.2, y - 78); }
-            if (b > 10 && b < 13.4) { const y = b < 11.9 ? 84 - 30 * (1 - k.ease((b - 10) / 1.7)) : 84 - 14 * k.ease((b - 11.9) / 1.3); g.fillStyle = "#133f48"; g.fillRect(cx - 25, y - 3, 50, 3); g.fillStyle = "#6fc4ba"; g.fillRect(cx - 25, y - 3, 50, .7); }
+            const dn = k.ease((b - 6.3) / .75) * (1 - k.ease((b - 9) / .7)); if (dn > 0 && b > 6) { const sw = k.cl((b - 7.1) / 1.4, 0, 1), y = 79 + dn * (20.6 - sw * 7.4), ww = 56 - sw * 3; g.fillStyle = "rgba(50,16,14,.3)"; g.fillRect(cx - ww / 2, y + 5, ww, 1.8 * dn); g.fillStyle = "#7c1d1c"; g.fillRect(cx - ww / 2, y - 1, ww, 6.4); g.fillStyle = "#d8432f"; g.fillRect(cx - ww / 2, y - 1, ww, 4.6); g.fillStyle = "#f8ead0"; g.fillRect(cx - ww / 2, y + .6, ww, .9); g.fillStyle = "#e5a83f"; g.fillRect(cx - ww / 2, 78, 1.2, y - 78); g.fillRect(cx + ww / 2 - 1.2, 78, 1.2, y - 78); }
+            if (b > 10 && b < 13.4) { const y = b < 11.8 ? 84 - 30 * (1 - k.ease((b - 10) / 1.7)) : 84 - 14 * k.ease((b - 11.8) / 1.3); g.fillStyle = "#133f48"; g.fillRect(cx - 25, y - 3, 50, 3); g.fillStyle = "#6fc4ba"; g.fillRect(cx - 25, y - 3, 50, .7); }
           }
           g.restore(); g.globalAlpha = 1;
           // rack mirrored in the varnish
-          if (!up && a > 0) { const d = A > 0 && b >= 12 ? k.ease((b - 12) / .6) : 1; g.save(); g.translate(cx, 101.4); g.scale(1, -.8); g.globalAlpha = .24 * a * d; g.drawImage(s.rack.D, -26, -29, 52, 32); g.restore(); g.globalAlpha = 1; }
+          { const d = 1 - A * (b < 4 ? 0 : b < 11 ? k.ease((b - 4.1) / .7) : 1 - k.ease((b - 11) / 1.2)); if (a > 0 && d > 0) { g.save(); g.translate(cx, 101.4); g.scale(1, -.8); g.globalAlpha = .24 * a * d; g.drawImage(s.rack.D, -26, -29, 52, 32); g.restore(); g.globalAlpha = 1; } }
           // board: a lamp for each pin that stands
-          if (a > 0) { g.globalAlpha = a; g.fillStyle = "#ffe3a0"; g.beginPath(); PINS.forEach((v, j) => { const x = cx + v[0] * .36, y = 69.6 - v[1] * 3.6; if (A < .5 || b < 4.1 + v[1] * .16 || b >= 12 + j * .12 || (j === leave && b < 8)) { g.moveTo(x + 1.3, y); g.arc(x, y, 1.3, 0, TAU); } }); g.fill(); g.globalAlpha = 1; }
+          if (a > 0) { g.globalAlpha = a; g.fillStyle = "#ffe3a0"; g.beginPath(); PINS.forEach((v, j) => { const x = cx + v[0] * .36, y = 69.6 - v[1] * 3.6; if (A < .5 || b < hit(v[1]) + .1 || b >= 12 + j * .12 || (j === leave && b < 8)) { g.moveTo(x + 1.3, y); g.arc(x, y, 1.3, 0, TAU); } }); g.fill(); g.globalAlpha = 1; }
           if (A > 0 && b >= 4 && b < 7) { const f = Math.pow(1 - (b - 4) / 3, 2) * Math.min(1, (b - 4) * 5); g.globalCompositeOperation = "lighter"; g.globalAlpha = .5 * f * A; g.drawImage(s.glow, cx - 46, 66, 92, 58); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
         }
-        // the ball: even speed along the lane, so it slows down on the picture as it goes away
-        if (A > 0 && b < 4.35) { const z = 1 / (.345 + .655 * b / 4), hook = Math.sin(b / 4 * Math.PI) * (hash(n, i + 7) < .5 ? -.12 : .12) + (1 - b / 4) * .05, x = X(i + hook, z), r = 5.6 * z, y = fy(z), c = Math.floor(hash(i + 2, n) * 5); if (x > -40 && x < w + 40) { const gone = 1 - k.cl((b - 4.1) / .25, 0, 1); over.push([x, y, r, c, A * gone, B * 4.2, a]); } }
+        if (ball && bb < 4 && ball.x > -60 && ball.x < w + 60) bowl(g, s, k, ball, col, A, a, bb * 4.2, 0);
       }
       // mirror ball light: small patches that wander over panels and lanes
-      if (gala > 0) { g.globalAlpha = gala; g.globalCompositeOperation = "multiply"; g.drawImage(s.night, 0, 0, w, h); g.globalCompositeOperation = "lighter"; g.drawImage(s.pools, 0, 0, w, h); const N = Math.round(w / 9); for (let j = 0; j < N; j++) { const v = hash(j, 1), z = 1.02 + v * 1.6, x = mod(hash(j, 2) * (w + 60) + t * 7 * z, w + 60) - 30, wallp = j % 3 === 0, y = wallp ? 42 + hash(j, 4) * 34 : fy(z); g.globalAlpha = gala * (.42 + .16 * Math.sin(t * 1.3 + j * 2)); g.fillStyle = ["#ffe2a0", "#ff9a70", "#7fe0d0"][j % 3]; g.beginPath(); g.ellipse(x, y, wallp ? 2.1 : 3.1 * z, wallp ? 1.7 : 1.05 * z, 0, 0, TAU); g.fill(); } g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
-      for (const o of over) { const [x, y, r, c, a, sp, L] = o, S2 = s.balls[c], z = r / 15; if (a <= 0) continue;
-        g.globalAlpha = .3 * a; g.fillStyle = BALLS[c][0]; g.beginPath(); g.ellipse(x, y + r * .75, r * .72, r * 1.05, 0, 0, TAU); g.fill(); g.globalAlpha = .5 * a; g.fillStyle = "#35120f"; g.beginPath(); g.ellipse(x + r * .18, y + r * .04, r * .95, r * .26, 0, 0, TAU); g.fill();
-        g.globalAlpha = a; put(g, S2, x, y - r * .94, L, z);
-        const q = Math.sin(sp), d = Math.cos(sp); if (d > 0) { g.globalAlpha = a * k.cl(d * 2, 0, 1); g.fillStyle = "#1c0c14"; g.beginPath(); for (const e of [[-.16, -.1], [.14, -.12], [0, .16]]) { const X1 = x + e[0] * r, Y1 = y - r * .94 - q * r * .72 + e[1] * r * d; g.moveTo(X1 + r * .09, Y1); g.ellipse(X1, Y1, r * .09, Math.max(.05, r * .09 * d), 0, 0, TAU); } g.fill(); } }
-      g.globalAlpha = 1;
-
+      if (gala > 0) { g.globalAlpha = gala; g.globalCompositeOperation = "multiply"; g.drawImage(s.night, 0, 0, w, h); g.globalCompositeOperation = "lighter"; g.drawImage(s.pools, 0, 0, w, h); const N = Math.round(w / 9); for (let j = 0; j < N; j++) { const v = hash(j, 1), z = 1.02 + v * 1.6, x = mod(hash(j, 2) * (w + 60) + t * 7 * z, w + 60) - 30, wallp = j % 3 === 0, y = wallp ? 42 + hash(j, 4) * 34 : fy(z); g.globalAlpha = gala * (.42 + .16 * Math.sin(t * 1.3 + j * 2)); const rx = wallp ? 2.7 : 3.1 * z, ry = wallp ? 2.2 : 1.05 * z; g.drawImage(s.spots[j % 3], x - rx, y - ry, 2 * rx, 2 * ry); } g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
       // bulbs over the panels: a slow chase, gold at the end
       { g.fillStyle = "#fff0c0"; for (let j = 0, x = mod(vx, 9.25) - 9.25; x < w; x += 9.25, j++) { const i = Math.round((x - vx) / P), a = lv[i] || 0; if (a <= 0) continue; const on = Math.pow(.5 + .5 * Math.cos((j - B * .5) * Math.PI / 2), 2); g.globalAlpha = a * (.35 + (.3 + .35 * gala) * on); g.beginPath(); g.arc(x, 48, 1.1 + .5 * gala * on, 0, TAU); g.fill(); } g.globalAlpha = 1; }
       // pendant lamps, one over each lane, just moving in the air
@@ -175,8 +198,12 @@
       if (gala > 0) { const x = X(w > 560 ? 1.5 : 1.5, 1.62), y = -14 + 50 * gala; g.fillStyle = "#2a1416"; g.fillRect(x - .4, 0, .8, Math.max(0, y - 8)); g.globalCompositeOperation = "lighter"; g.globalAlpha = .5 * gala; g.drawImage(s.glow, x - 30, y - 30, 60, 60); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.drawImage(s.globe, x - 10, y - 10, 20, 20); g.fillStyle = "#fffbe8"; for (let j = 0; j < 5; j++) { const f = frac(t * .16 + j * .2), yy = Math.sin(j * 2.3) * 6, R = Math.sqrt(81 - yy * yy); g.globalAlpha = Math.sin(f * Math.PI); g.fillRect(x - Math.cos(f * Math.PI) * R * .9 - .9, y + yy - .8, 1.8, 1.6); } g.globalAlpha = 1; }
 
       // ball returns stand between each pair of lanes
-      for (let i = s.i0; i <= s.i1; i++) if (mod(i, 2) === 0) { const x = X(i + .5, 2.3), a = Math.max(lv[i], lv[i + 1] || 0); if (x < -60 || x > w + 60) continue; put(g, s.ret, x, fy(2.36), a * .9); const b = mod(B + 8 + mod(i * 5, 16), 16), c = mod(i / 2, 2) ? 4 : 0;
-        const e = k.ease((b - 10) / 2.4), bx = x + 22 - 46.6 * e, show = b >= 10 || b < 1 ? (b < 1 ? 1 - k.ease(b) : k.cl((b - 10) * 3, 0, 1)) : 0; if (show > 0 && lv[i] > 0) { g.globalAlpha = show * lv[i]; put(g, s.balls[c], bx, fy(2.36) - 31, a * .9, 7.2 / 15); g.globalAlpha = 1; } }
+      for (let i = s.i0; i <= s.i1; i++) if (mod(i, 2) === 0) { const x = X(i + .5, 2.3), a = Math.max(lv[i], lv[i + 1] || 0); if (x < -60 || x > w + 60) continue; const Y = fy(2.36), L = a * .9; put(g, s.ret, x, Y, L);
+        // the queue moves up one place when a ball comes back, and the first is taken for the next throw
+        const T = B + 8 + mod(i * 5, 16), b = mod(T, 16), n = Math.floor(T / 16), A = playing(s, k, i, p), e = k.ease((b - 10) / 2.4), up = k.ease((b - 14) / 1.1);
+        if (A < 1) for (let j = 0; j < 3; j++) put(g, s.balls[next(j)], x - 10 + j * 14.6, Y - 31, L, .48);
+        if (A > 0) for (let j = 0; j < 4; j++) { g.globalAlpha = A * (j ? 1 : 1 - up); if (g.globalAlpha > 0) put(g, s.balls[next(n + j)], x - 10 + (j - e) * 14.6, Y - 31 - (j ? 0 : up * 12), L, .48); }
+        g.globalAlpha = 1; put(g, s.hood, x, Y, L); }
       put(g, s.front, 0, 0, k.cl(.25 + all * .7, 0, 1)); g.drawImage(s.vig, 0, 0, w, h);
       g.restore();
     }
