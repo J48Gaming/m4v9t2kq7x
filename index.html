@@ -1231,7 +1231,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v82";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v83";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -5119,8 +5119,11 @@ const PSIZE = {"pink-floyd-delicate-sound-of-thunder":.62,"black-sabbath-13":.5,
   function sceneBack() { const s = SC[songScene]; if (!s || !W) return; const key = [songScene, W, H, K].join(); if (key === sceneKey) return; sceneKey = key; sk = skit(u); const g = sceneSize(sb, K); g.save(); try { s.back(g, W, H, u, sk); } catch (e) { console.warn("season scene", e); } g.restore(); fadeEdges(g, W, H, u); }
   function sceneMove(now) { const s = SC[songScene]; if (!s) return; sceneBack(); const g = sceneSize(sm, Math.max(1, Math.min(K, 2) * fine)), T0 = calm() ? 60 : sceneT + (now - sceneOn) / 1000; g.save(); try { s.move(g, W, H, u, sk, T0, cl(sceneP + (host.classList.contains("lit") ? (now - sceneAt) / 1000 / sceneLen : 0), 0, 1)); } catch (e) {} g.restore(); fadeEdges(g, W, H, u); }
   let sceneAt = 0, sceneLen = 240;
+  function sceneLoad(k) {   // a drawing is fetched once, when its CD plays; the scene appears when it has arrived
+    const s = SC[k], now = Date.now(); if (s.back || now - (s.asked || 0) < 60e3) return; Object.keys(SC).forEach((o) => { if (SC[o].src === s.src) SC[o].asked = now; });
+    const e = document.createElement("script"); e.src = "./scenes/" + s.src + ".js?v=" + BUILD; e.onload = () => { Object.keys(SC).forEach((o) => { const d = SC[o], m = d.as && SC[d.as]; if (m && m.back && !d.back) { d.back = m.back; d.move = m.move; } }); tick(); }; document.head.appendChild(e); }
   function setScene(cd, title, el, len) {   // cd and song now playing, seconds into it, its length
-    const id = typeof SC === "object" && on() && cd && title ? Object.keys(SC).find((k) => SC[k].cd === cd && SC[k].song.test(title)) || "" : ""; const now = performance.now(); if (id) { sceneP = cl(el / (len || 240), 0, 1); sceneAt = now; sceneLen = len || 240; } if (id === songScene) return;
+    let id = typeof SC === "object" && on() && cd && title ? Object.keys(SC).find((k) => SC[k].cd === cd && SC[k].song.test(title)) || "" : ""; if (typeof SC === "object" && on() && cd) Object.keys(SC).forEach((k) => { if (SC[k].cd === cd) sceneLoad(k); }); if (id && !SC[id].back) id = ""; const now = performance.now(); if (id) { sceneP = cl(el / (len || 240), 0, 1); sceneAt = now; sceneLen = len || 240; } if (id === songScene) return;
     if (!id) { host.classList.remove("song"); sceneOff = now; songScene = ""; wake(); if (!run) still(); return; }
     songScene = id; sceneOn = now; sceneT = el; if (W) { sceneBack(); sceneMove(now); } host.classList.add("song"); wake(); }
 
