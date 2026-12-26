@@ -46,7 +46,7 @@
   // signs without any letters: only shapes of glass tube
   const sign = (g, s, on) => {
     const c = NEON[s.c]; if (!on) { g.fillStyle = "#0b1122"; if (s.k === 0) { g.fillRect(-4.6, -17, 9.2, 34); g.fillStyle = "#26324c"; g.fillRect(-4.6, -17, 1, 34); } else if (s.k === 1) { g.beginPath(); g.arc(0, 0, 9.4, 0, TAU); g.fill(); } else g.fillRect(-15, -5.6, 30, 11.2); }
-    const draw = () => { g.beginPath(); if (s.k === 0) { g.rect(-3.1, -15.4, 6.2, 30.8); for (let y = -11; y < 13; y += 5.4) { g.moveTo(-1.6, y); g.lineTo(0, y + 2.2); g.lineTo(1.6, y); } } else if (s.k === 1) { for (const r of [7.6, 5, 2.2]) { g.moveTo(r, 0); g.arc(0, 0, r, 0, TAU); } } else { g.rect(-13.4, -4, 26.8, 8); for (const x of [-8.6, 0, 8.6]) { g.moveTo(x - 2.5, 0); g.lineTo(x, -2.4); g.lineTo(x + 2.5, 0); g.lineTo(x, 2.4); g.closePath(); } } g.stroke(); };
+    const draw = () => { g.beginPath(); if (s.k === 0) { g.rect(-3.1, -15.4, 6.2, 30.8); for (let y = -11; y < 13; y += 5.4) { g.moveTo(-1.6, y); g.lineTo(0, y + 2.2); g.lineTo(1.6, y); } } else if (s.k === 1) { g.moveTo(3, 0); g.arc(0, 0, 3, 0, TAU); for (let j = 0; j < 8; j++) { const cx = Math.cos(j * TAU / 8), cy = Math.sin(j * TAU / 8); g.moveTo(cx * 4.6, cy * 4.6); g.lineTo(cx * 7.4, cy * 7.4); } } else { g.rect(-13.4, -4, 26.8, 8); for (const x of [-8.6, 0, 8.6]) { g.moveTo(x - 2.5, 0); g.lineTo(x, -2.4); g.lineTo(x + 2.5, 0); g.lineTo(x, 2.4); g.closePath(); } } g.stroke(); };
     g.strokeStyle = c; g.lineWidth = 1.2; draw(); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = .4; draw();
   };
   const front = (g, k, x, w, top, r, i, signs, toward) => {   // a house facing us, foot at BL; toward = side the avenue light comes from

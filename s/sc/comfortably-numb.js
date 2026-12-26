@@ -26,7 +26,25 @@
   const picture = (g, x, y, w, h) => { box(g, "rgba(8,12,18,.4)", x + 1.2, y + 1.6, w, h); box(g, "#59616a", x, y, w, h); box(g, "#7d8488", x, y, w, .7); box(g, "#2b3641", x + 1.6, y + 1.6, w - 3.2, h - 3.2); box(g, "#4a5a68", x + 2.6, y + 2.6, w - 5.2, (h - 5.2) * .55); poly(g, "#36434f", [x + 2.6, y + h * .55, x + w * .4, y + h * .38, x + w * .7, y + h * .56, x + w - 2.6, y + h * .48, x + w - 2.6, y + h - 2.6, x + 2.6, y + h - 2.6]); };
   const door = (g, x) => { box(g, "#3b4753", x - 2, 68, 32, 72); box(g, "#1b242e", x, 70, 28, 70); box(g, "#29343f", x + .8, 70.8, 26.4, 69.2); for (const a of [[4, 75, 20, 24], [4, 104, 20, 30]]) { box(g, "#1d2731", x + a[0], a[1], a[2], a[3]); box(g, "#33404c", x + a[0] + 1, a[1] + 1.2, a[2] - 1, a[3] - 1.2); box(g, "#2a3641", x + a[0] + 2, a[1] + 2, a[2] - 4, a[3] - 4); } box(g, "#a8a59c", x + 23.4, 107, 2.4, 1); box(g, "#a8a59c", x + 23.6, 105, .9, 4.6); };
   const wardrobe = (g, x) => { box(g, "rgba(6,10,15,.45)", x + 42, 72, 5, 68); poly(g, "#161e27", [x + 40, 71, x + 45, 74, x + 45, 139, x + 40, 141]); box(g, "#313b46", x, 71, 40, 70); box(g, "#48535d", x - 1.5, 69, 44, 2.6); box(g, "#6b757c", x - 1.5, 69, 44, .6); for (const d of [1.6, 20.6]) { box(g, "#242e38", x + d, 74, 17.8, 60); box(g, "#3a4651", x + d + 1, 75, 15.8, 58); box(g, "#2d3843", x + d + 3, 77.4, 11.8, 53); for (let i = 0; i < 9; i++) box(g, i % 2 ? "rgba(120,140,155,.09)" : "rgba(8,12,18,.16)", x + d + 3.4 + i * 1.25, 78, .6, 52); } box(g, "#a9a69a", x + 18, 103, .9, 5); box(g, "#a9a69a", x + 21.2, 103, .9, 5); box(g, "#1a222b", x, 136, 40, 1); };
-  const lamp = (g, k, x, y) => { g.fillStyle = "#6e6a69"; g.beginPath(); g.ellipse(x, y - 4, 2.4, 3.6, 0, 0, 7); g.fill(); box(g, "#4b4b50", x - 3, y - 1, 6, 1); box(g, "#8b8580", x - .4, y - 10, .8, 4); poly(g, "#e0a48f", [x - 3.6, y - 18, x + 3.6, y - 18, x + 6.6, y - 8.4, x - 6.6, y - 8.4]); poly(g, "#f4cdb5", [x - 2.2, y - 15, x + 2.2, y - 15, x + 4.4, y - 8.4, x - 4.4, y - 8.4]); box(g, "#b97c6c", x - 6.6, y - 8.9, 13.2, .6); k.glow(g, x, y - 12, 34, "#f2a085", .34); };
+  const lamp = (g, k, x, y) => { g.fillStyle = "#6e6a69"; g.beginPath(); g.ellipse(x, y - 4, 2.4, 3.6, 0, 0, 7); g.fill(); box(g, "#4b4b50", x - 3, y - 1, 6, 1); box(g, "#8b8580", x - .4, y - 10, .8, 4); poly(g, "#e0a48f", [x - 3.6, y - 18, x + 3.6, y - 18, x + 6.6, y - 8.4, x - 6.6, y - 8.4]); poly(g, "#f4cdb5", [x - 2.2, y - 15, x + 2.2, y - 15, x + 4.4, y - 8.4, x - 4.4, y - 8.4]); box(g, "#b97c6c", x - 6.6, y - 8.9, 13.2, .6); if (k) k.glow(g, x, y - 12, 34, "#f2a085", .34); };
+  const night = (g, X, shade) => {
+    if (shade) box(g, "rgba(5,8,13,.5)", X(259), 139.4, 20, 2.4);
+    box(g, "#38434d", X(260), 123, 17, 17); box(g, "#5e676c", X(259), 122, 19, 1.3); box(g, "#29333d", X(261.4), 125, 14.2, 6); box(g, "#29333d", X(261.4), 132, 14.2, 6); box(g, "#a59f92", X(267.4), 127.6, 2.2, .8); box(g, "#a59f92", X(267.4), 134.6, 2.2, .8);
+  };
+  const bed = (g, vx, X, shade) => {
+    const e = 1.72, B = (x, z) => vx + (X(x) - vx) * (1 + (e - 1) * z), by = (z, H2) => HY + (36 - H2 * 1) * (1 + (e - 1) * z), a = 284, b = 338;
+    rr(g, "#404c57", X(a - 2), 105, b - a + 4, 35, [7, 7, 0, 0]); rr(g, "#2d3843", X(a + 1), 108, b - a - 2, 30, [5, 5, 0, 0]); for (let i = 0; i < 8; i++) box(g, "#3a4651", X(a + 4 + i * 6.3), 109, .8, 14);
+    if (shade) poly(g, "rgba(5,8,13,.55)", [B(a, 0) - 3, by(0, 0), B(a, 1) - 8, by(1, 0) + 2, B(b, 1) + 6, by(1, 0) + 3, B(b, 0), by(0, 0)]);
+    poly(g, "#1e2832", [B(a, 0), by(0, 16), B(a, 1), by(1, 16), B(a, 1), by(1, 2), B(a, 0), by(0, 2)]); poly(g, "#2a3641", [B(a, 1), by(1, 16), B(b, 1), by(1, 16), B(b, 1), by(1, 2), B(a, 1), by(1, 2)]);
+    poly(g, "#53626f", [B(a, 0), by(0, 17), B(b, 0), by(0, 17), B(b, 1), by(1, 17), B(a, 1), by(1, 17)]); poly(g, "#6e7d88", [B(a, 0), by(0, 17), B(b, 0), by(0, 17), B(b, .3), by(.3, 17.5), B(a, .3), by(.3, 17.5)]); poly(g, "#93a0a7", [B(a, .27), by(.27, 17.7), B(b, .27), by(.27, 17.7), B(b, .33), by(.33, 17.5), B(a, .33), by(.33, 17.5)]);
+    poly(g, "#8f7474", [B(a, .7), by(.7, 17.4), B(b, .7), by(.7, 17.4), B(b, .92), by(.92, 17.4), B(a, .92), by(.92, 17.4)]); poly(g, "#5a4a50", [B(a, .7), by(.7, 17.4), B(a, .92), by(.92, 17.4), B(a, .92), by(.92, 6), B(a, .7), by(.7, 6)]);
+    for (const px of [a + 3, a + 28]) { rr(g, "#7b8992", X(px), 115, 23, 8.6, 3.4); rr(g, "#a3afb4", X(px) + .6, 114.6, 21.6, 6.4, 3); }
+  };
+  // what the still water shows of the bed: its near faces upside down
+  const bedDown = (g, vx, X) => { const e = 1.72, B = (x, z) => vx + (X(x) - vx) * (1 + (e - 1) * z), by = (z, d) => HY + (36 + d) * (1 + (e - 1) * z), a = 284, b = 338;
+    poly(g, "#1e2832", [B(a, 0), by(0, 0), B(a, 1), by(1, 0), B(a, 1), by(1, 16), B(a, 0), by(0, 16)]); poly(g, "#2a3641", [B(a, 1), by(1, 0), B(b, 1), by(1, 0), B(b, 1), by(1, 16), B(a, 1), by(1, 16)]); poly(g, "#5a4a50", [B(a, .7), by(.7, 5), B(a, .92), by(.92, 5), B(a, .92), by(.92, 16), B(a, .7), by(.7, 16)]); poly(g, "#53626f", [B(a, 1), by(1, 15), B(b, 1), by(1, 15), B(b, 1), by(1, 17), B(a, 1), by(1, 17)]); };
+  // the same thing at first light: lifted to blue pearl, warm along the top
+  const dawn = (g, w, h) => { g.globalCompositeOperation = "source-atop"; g.fillStyle = lin(g, 0, 0, 0, h, [[0, "rgba(226,196,188,.5)"], [.45, "rgba(150,164,184,.46)"], [1, "rgba(84,108,136,.44)"]]); g.fillRect(-2000, -2000, 5000, 5000); g.globalCompositeOperation = "source-over"; };
   const room = (g, k, s) => {
     const { w, h, O } = s, r = k.rng(3), X = (x) => O + x, vx = w / 2;
     k.sky(g, w, h, [[0, "#141b24"], [.2, "#1b242e"], [.2001, "#26313d"], [.5, "#2d3a47"], [WB / h, "#232e39"], [1, "#232e39"]]);
@@ -44,16 +62,7 @@
     // furniture on the wall
     wardrobe(g, X(10)); if (O > 40) { door(g, X(-44)); picture(g, X(-92), 78, 32, 23); g.save(); poly(g, "#1c252f", [X(-118), 124, X(-62), 124, X(-62), 127, X(-118), 127]); for (let i = 0; i < 12; i++) { rr(g, "#3f4c57", X(-94) + i * 3, 121, 2.2, 17, 1); box(g, "#5c6973", X(-94) + i * 3, 122, .6, 14); } g.restore(); }
     picture(g, X(292), 72, 36, 25);
-    // night table and lamp
-    box(g, "rgba(5,8,13,.5)", X(259), 139.4, 20, 2.4); box(g, "#38434d", X(260), 123, 17, 17); box(g, "#5e676c", X(259), 122, 19, 1.3); box(g, "#29333d", X(261.4), 125, 14.2, 6); box(g, "#29333d", X(261.4), 132, 14.2, 6); box(g, "#a59f92", X(267.4), 127.6, 2.2, .8); box(g, "#a59f92", X(267.4), 134.6, 2.2, .8); lamp(g, k, X(268.5), 122);
-    // bed: headboard on the wall, foot towards us
-    const e = 1.72, B = (x, z) => vx + (X(x) - vx) * (1 + (e - 1) * z), by = (z, H2) => HY + (36 - H2 * 1) * (1 + (e - 1) * z), a = 284, b = 338;
-    rr(g, "#404c57", X(a - 2), 105, b - a + 4, 35, [7, 7, 0, 0]); rr(g, "#2d3843", X(a + 1), 108, b - a - 2, 30, [5, 5, 0, 0]); for (let i = 0; i < 8; i++) box(g, "#3a4651", X(a + 4 + i * 6.3), 109, .8, 14);
-    poly(g, "rgba(5,8,13,.55)", [B(a, 0) - 3, by(0, 0), B(a, 1) - 8, by(1, 0) + 2, B(b, 1) + 6, by(1, 0) + 3, B(b, 0), by(0, 0)]);
-    poly(g, "#1e2832", [B(a, 0), by(0, 16), B(a, 1), by(1, 16), B(a, 1), by(1, 2), B(a, 0), by(0, 2)]); poly(g, "#2a3641", [B(a, 1), by(1, 16), B(b, 1), by(1, 16), B(b, 1), by(1, 2), B(a, 1), by(1, 2)]);
-    poly(g, "#53626f", [B(a, 0), by(0, 17), B(b, 0), by(0, 17), B(b, 1), by(1, 17), B(a, 1), by(1, 17)]); poly(g, "#6e7d88", [B(a, 0), by(0, 17), B(b, 0), by(0, 17), B(b, .3), by(.3, 17.5), B(a, .3), by(.3, 17.5)]); poly(g, "#93a0a7", [B(a, .27), by(.27, 17.7), B(b, .27), by(.27, 17.7), B(b, .33), by(.33, 17.5), B(a, .33), by(.33, 17.5)]);
-    poly(g, "#8f7474", [B(a, .7), by(.7, 17.4), B(b, .7), by(.7, 17.4), B(b, .92), by(.92, 17.4), B(a, .92), by(.92, 17.4)]); poly(g, "#5a4a50", [B(a, .7), by(.7, 17.4), B(a, .92), by(.92, 17.4), B(a, .92), by(.92, 6), B(a, .7), by(.7, 6)]);
-    for (const px of [a + 3, a + 28]) { rr(g, "#7b8992", X(px), 115, 23, 8.6, 3.4); rr(g, "#a3afb4", X(px) + .6, 114.6, 21.6, 6.4, 3); }
+    night(g, X, 1); lamp(g, k, X(268.5), 122); bed(g, vx, X, 1);
     // further along the wide room: writing desk and mirror, second window, wardrobe
     if (w > 500) { k.glow(g, X(268), 112, 60, "#c98876", .12);
       g.fillStyle = "#5b666e"; g.beginPath(); g.ellipse(X(462), 88, 15, 20, 0, 0, 7); g.fill(); g.fillStyle = lin(g, X(450), 70, X(474), 106, [[0, "#42566a"], [.5, "#6d8292"], [.52, "#3a4c5d"], [1, "#2b3a49"]]); g.beginPath(); g.ellipse(X(462), 88, 13, 18, 0, 0, 7); g.fill();
@@ -98,12 +107,27 @@
   const tv = (g, k, day) => { const c = day ? "#5a6675" : "#303a44", h = day ? "#ffdccb" : "#7a8b96", d = day ? "#39485a" : "#141b23"; g.translate(20, 46); for (const s of [-1, 1]) poly(g, d, [s * 13, -14, s * 10.6, -14, s * 14.6, 0, s * 15.6, 0]); g.strokeStyle = h; g.lineWidth = .6; g.beginPath(); g.moveTo(-1, -38); g.lineTo(-8, -45.6); g.moveTo(1, -38); g.lineTo(7, -45); g.stroke(); rr(g, d, -3, -39, 6, 2, 1); rr(g, c, -18, -37.4, 36, 24.4, 3); rr(g, d, -15.8, -35.4, 25.6, 20.2, 3.4); box(g, h, -15.6, -37.4, 31.2, .6); for (let i = 0; i < 5; i++) box(g, d, 11.8, -22 + i * 1.5, 4, .6); g.fillStyle = h; g.beginPath(); g.arc(13.8, -32, 1.5, 0, 7); g.arc(13.8, -27.4, 1.2, 0, 7); g.fill(); };
   const blob = (g, k) => { g.translate(40, 8); g.scale(1, .2); const q = g.createRadialGradient(0, 0, 2, 0, 0, 40); q.addColorStop(0, "rgba(8,14,24,.85)"); q.addColorStop(.55, "rgba(8,14,24,.5)"); q.addColorStop(1, "rgba(8,14,24,0)"); g.fillStyle = q; g.fillRect(-40, -40, 80, 80); };
 
+  // how far from the nearest window, 0..1
+  const PX = 37, PS = 88, far = (s, x) => { let d = 1e9; for (const v of s.wins) d = Math.min(d, Math.abs(x - s.O - v)); return Math.min(1, d / (s.w > 500 ? 235 : 250)); };
+  const sm = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
   const build = (g, W, H, u, k) => {
     const q = Math.min(3, Math.max(1, g.getTransform().a)) * u, key = [W, H, u, q.toFixed(3)].join(); if (S && S.key === key) return S;
     const w = W / u, h = H / u, O = w < 500 ? (w - 390) * .3 : w * .3 - 120, s = { key, w, h, O, q, wins: w > 500 ? [139, 578] : [139], sx: O + (w < 500 ? 272 : 392) };
     const two = (a, b, f) => [make(a, b, q, (o) => f(o, 0)), make(a, b, q, (o) => f(o, 1))], bq = Math.min(q, 2), blue = make(w, h, bq, (o) => sea(o, k, w, h, 1, s.sx)); s.blue = blue; s.day = make(w, h, bq, (o) => sea(o, k, w, h, 2, s.sx));
-    // the wall gives way around each window first
-    s.near = make(w, h, bq * .6, (o) => { s.wins.forEach((x, i) => { const cx = O + x, R = 165; o.save(); o.translate(cx, 104); o.scale(1.15, 1); const e = o.createRadialGradient(0, 0, 14, 0, 0, R); e.addColorStop(0, "#000"); e.addColorStop(.3, "rgba(0,0,0,.8)"); e.addColorStop(.65, "rgba(0,0,0,.28)"); e.addColorStop(1, "rgba(0,0,0,0)"); o.fillStyle = e; o.fillRect(-R, -R, 2 * R, 2 * R); o.restore(); void i; }); o.globalCompositeOperation = "source-in"; o.drawImage(blue, 0, 0, w, h); });
+    // the wall goes in cloud shaped pieces, each a soft cut out of the sky behind it; those by the windows first
+    const cols = Math.ceil(w / PX) + 1, rows = 5, aq = Math.min(q, 1.6), puff = [0, 1, 2].map((n) => make(PS, PS, aq, (o) => { const r = k.rng(60 + n), dot = (x, y, R, a) => { const e = o.createRadialGradient(x, y, R * .45, x, y, R); e.addColorStop(0, "rgba(0,0,0," + a + ")"); e.addColorStop(1, "rgba(0,0,0,0)"); o.fillStyle = e; o.fillRect(x - R, y - R, 2 * R, 2 * R); }; dot(PS / 2, PS / 2, 30, 1); for (let i = 0; i < 9; i++) { const a = i * .7 + r() * .4; dot(PS / 2 + Math.cos(a) * 24, PS / 2 + Math.sin(a) * 19, 11 + r() * 6, .8); } }));
+    s.puffs = []; s.aq = aq; const rp = k.rng(77);
+    s.atlas = make(cols * PS, rows * PS, aq, (o) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const cx = i * PX + (j & 1 ? 0 : PX / 2) - 4, cy = 10 + j * 30, X0 = i * PS, Y0 = j * PS; o.globalCompositeOperation = "source-over"; o.drawImage(puff[(i * 2 + j) % 3], X0, Y0, PS, PS);
+      const l = Math.max(0, cx - PS / 2), tp = Math.max(0, cy - PS / 2), rt = Math.min(w, cx + PS / 2), bt = Math.min(h, cy + PS / 2), f = blue.width / w; if (rt > l) { o.globalCompositeOperation = "source-atop"; o.drawImage(blue, l * f, tp * f, (rt - l) * f, (bt - tp) * f, X0 + l - cx + PS / 2, Y0 + tp - cy + PS / 2, rt - l, bt - tp); }
+      s.puffs.push([cx, cy, X0, Y0, far(s, cx) * .8 + Math.abs(cy - 78) / 78 * .13 + rp() * .1, rp(), rp()]); } });
+    // furniture that stays standing in the sea
+    const Xo = (x) => O + x, vx = w / 2, bx = s.bx = Math.floor(vx + (Xo(284) - vx) * (vx > Xo(284) ? 1.72 : 1)) - 6, bw = s.bw = Math.ceil(Math.max(vx + (Xo(338) - vx) * 1.72, Xo(340))) + 6 - bx;
+    s.bed = two(bw, 66, (o, d) => { o.translate(-bx, -100); bed(o, vx, Xo, 0); if (d) { o.setTransform(q, 0, 0, q, 0, 0); dawn(o, bw, 66); } });
+    s.bedR = two(bw, 60, (o, d) => { o.translate(-bx, -138); bedDown(o, vx, Xo); if (d) dawn(o, bw, 198); });
+    s.night = two(28, 40, (o, d) => { o.translate(-(O + 255), -100.5); night(o, Xo, 0); o.save(); lamp(o, null, Xo(268.5), 122); o.restore(); if (d) { o.setTransform(q, 0, 0, q, 0, 0); dawn(o, 28, 60); } });
+    s.door = O > 40 ? two(36, 74, (o, d) => { o.translate(4, -67); door(o, 0); if (d) { o.setTransform(q, 0, 0, q, 0, 0); dawn(o, 36, 74); } }) : null;
+    s.coral = make(90, 90, 1, (o) => k.glow(o, 45, 45, 45, "#f2a085", .8, false));
+    s.tuft = make(90, 34, Math.min(q, 2), (o) => { const r = k.rng(23); for (let i = 0; i < 34; i++) { const x = 16 + r() * 58, v = 1 - Math.abs(x - 45) / 45; o.globalAlpha = .1 + r() * .14; o.fillStyle = r() < .65 ? "#dfe9ee" : "#9fb4c1"; o.beginPath(); o.ellipse(x, 24 - r() * 14 * v, 5 + r() * 9 * v, 2 + r() * 6 * v, 0, 0, 7); o.fill(); } });
     s.pane = s.wins.map((x) => make(62, 93, q, (o) => o.drawImage(blue, -(O + x - 31), -(WB - 93), w, h)));
     s.frame = two(FW, FH, frame); s.rod = two(RODW, 6, rod); s.cur = two(CW, CH, (o, d) => curtain(o, k, d)); s.chair = two(HW, HH, (o, d) => chair(o, k, d)); s.table = two(28, 50, (o, d) => table(o, k, d)); s.tv = two(40, 50, (o, d) => tv(o, k, d)); s.blob = make(80, 16, q, (o) => blob(o, k));
     s.tvg = make(120, 120, 1, (o) => k.glow(o, 60, 60, 60, "#a9cfe0", .8, false)); s.warm = make(120, 120, 1, (o) => k.glow(o, 60, 60, 60, "#ffd9bd", .9, false));
@@ -126,39 +150,74 @@
     back(g, W, H, u, k) { const s = build(g, W, H, u, k); g.scale(u, u); room(g, k, s); const n = make(s.w, s.h, 1.5, (o) => sea(o, k, s.w, s.h, 0, s.sx)); s.wins.forEach((x) => { g.save(); g.beginPath(); g.rect(s.O + x - 31, WB - 93, 62, 93); g.clip(); g.drawImage(n, 0, 0, s.w, s.h); g.restore(); }); },
     move(g, W, H, u, k, t, p) {
       const s = build(g, W, H, u, k), { w, h, O } = s, E = (a, b) => k.ease((p - a) / (b - a)); g.scale(u, u); p = k.cl(p, 0, 1);
-      const A = E(-.05, .26), B = E(.1, .44), C = E(.28, .64), D = E(.46, .9), rise = E(.6, 1), cx = O + 120, tx = O + 208, wet = E(.2, .58);
+      const A = E(-.05, .26), C = E(.52, .6), D = E(.5, .92), rise = E(.6, 1), cx = O + 120, tx = O + 208, wide = w > 500;
+      // M: the wall opening, F: the tide on the carpet. edge(x) is where the water ends on the floor
+      const M = k.cl((p - .13) / .4, 0, 1) * 1.28, wall = (x) => sm((M - far(s, x) * .8 - .06) / .22), F = k.cl((p - .12) / .43, 0, 1);
+      const edge = (x) => { const a = Math.max(0, F * 1.75 - far(s, x) * .75) * (h + 14 - WB), z = Math.min(1, a / 9); return WB + a + z * (1.5 * Math.sin(t * .75 + x * .021) + 1.1 * Math.sin(x * .083 - t * .5) + .6 * Math.sin(x * .19 + t * .9)) * (.7 + a * .025); };
+      const wetAt = (x, y) => C >= 1 ? 1 : sm((edge(x) - y + 2) / 9), wTv = wetAt(tx, 149), wCh = wetAt(cx, CB), wTb = wetAt(O + 80, 160), wet = wetAt(O + 139, 146);
       // outside comes in: panes, then around the windows, then everywhere
-      if (D < 1) { if (C < 1) { g.globalAlpha = A; s.wins.forEach((x, i) => g.drawImage(s.pane[i], O + x - 31, WB - 93, 62, 93)); if (B > 0) { g.globalAlpha = B; g.drawImage(s.near, 0, 0, w, h); } } if (C > 0) { g.globalAlpha = C; g.drawImage(s.blue, 0, 0, w, h); } }
+      if (D < 1) {
+        if (C < 1) {
+          g.globalAlpha = A; s.wins.forEach((x, i) => g.drawImage(s.pane[i], O + x - 31, WB - 93, 62, 93));
+          if (M > 0) {
+            g.save(); g.beginPath(); g.rect(0, 0, w, WB); g.clip(); const f = s.aq;
+            for (const q of s.puffs) { const v = sm((M - q[4]) / .24); if (v > 0) { const z = PS * (.72 + .28 * v); g.globalAlpha = v; if (v < 1) g.drawImage(s.atlas, q[2] * f + PS * f * (1 - z / PS) / 2, q[3] * f + PS * f * (1 - z / PS) / 2, z * f, z * f, q[0] - z / 2, q[1] - z / 2, z, z); else g.drawImage(s.atlas, q[2] * f, q[3] * f, PS * f, PS * f, q[0] - PS / 2, q[1] - PS / 2, PS, PS); } }
+            // the paper lifts off as cloud, its small leaves with it
+            for (const q of s.puffs) { const v = (M - q[4] + .06) / .42; if (v <= 0 || v >= 1 || q[1] > 112) continue; const e = Math.sin(v * Math.PI), z = .6 + v * .6 + q[5] * .3, dx = (v - .3) * 16 + Math.sin(t * .3 + q[5] * 7) * 2; g.globalAlpha = e * e * .62; g.drawImage(s.tuft, q[0] - 45 * z + dx, q[1] - 20 * z - v * 7, 90 * z, 34 * z);
+              g.fillStyle = "#d3e0e6"; for (let i = 0; i < 3; i++) { const a = q[6] * 7 + i * 2.1; g.globalAlpha = e * .55; g.beginPath(); g.ellipse(q[0] + Math.cos(a) * 15 + v * (12 + i * 7), q[1] + Math.sin(a) * 11 - v * v * (16 + i * 6), .7, 1.5, Math.sin(t * .7 + a) * .7 * v + v * 1.2, 0, 7); g.fill(); } }
+            g.restore();
+          }
+          if (F > 0) {
+            // tide: damp carpet, a clear shallow lip, then deep water, and a thread of foam
+            const pt = []; for (let x = -6; x <= w + 12; x += 7) pt.push(x, edge(x)); const line = (d) => { for (let i = 0; i < pt.length; i += 2) { const y = Math.max(WB, pt[i + 1] - d * Math.min(1, (pt[i + 1] - WB) / 14)); i ? g.lineTo(pt[i], y) : g.moveTo(pt[i], y); } };
+            const f = s.blue.width / w, pool = (d, a) => { g.save(); g.beginPath(); line(d); g.lineTo(w + 12, WB); g.lineTo(-6, WB); g.closePath(); g.clip(); g.globalAlpha = a; g.drawImage(s.blue, 0, WB * f, w * f, (h - WB) * f, 0, WB, w, h - WB); g.restore(); };
+            g.save(); g.beginPath(); line(-3.2); g.lineTo(w + 12, WB); g.lineTo(-6, WB); g.closePath(); g.globalAlpha = .34; g.fillStyle = "#070c12"; g.fill(); g.restore();
+            pool(0, .5); pool(3.5, .5); pool(8, .8); pool(13, 1);
+            const on = Math.min(1, F * 6); g.beginPath(); g.rect(0, WB + .8, w, h); g.save(); g.clip(); g.lineJoin = "round"; g.strokeStyle = "#e6f0f3"; g.lineWidth = .9; g.globalAlpha = .62 * on; g.beginPath(); line(.3); g.stroke(); g.lineWidth = .5; g.globalAlpha = .26 * on; g.beginPath(); line(4.4 + Math.sin(t * .75) * 1.2); g.stroke(); g.globalAlpha = .14 * on; g.beginPath(); line(9 + Math.sin(t * .6 + 1) * 1.5); g.stroke(); g.restore();
+          }
+        }
+        if (C > 0) { g.globalAlpha = C; g.drawImage(s.blue, 0, 0, w, h); }
+      }
       if (D > 0) { g.globalAlpha = D; g.drawImage(s.day, 0, 0, w, h); }
       g.globalAlpha = 1;
       if (D > .02) { for (let i = 0; i < Math.ceil(w / 130) + 1; i++) { const L = w + 190, x = ((i * 137 + t * (.9 + (i % 3) * .35)) % L) - 160, z = .75 + (i * .37 % .5); g.globalAlpha = D * .8; g.drawImage(s.cloud, x, 34 + (i * 23 % 38), 150 * z, 22 * z); } g.globalAlpha = 1; }
       if (rise > 0) { const y = HY + 11 - rise * 18; g.globalAlpha = rise * .55; g.drawImage(s.warm, s.sx - 70, HY - 74, 140, 140); g.save(); g.beginPath(); g.rect(s.sx - 20, 60, 40, HY - 60); g.clip(); g.globalAlpha = Math.min(1, rise * 2); g.drawImage(s.sun, s.sx - 12, y - 12, 24, 24); g.restore(); g.globalAlpha = 1; }
       // a far ship: first seen through the panes, later in the open
-      const shx = O + 150 + (w < 500 ? 176 : 330) * E(.2, 1.12), shA = Math.max(A * .9 * (1 - E(.24, .3)), E(.26, .5)); if (shA > .01) { g.globalAlpha = shA * .9; g.drawImage(s.ship, shx - 9, HY - 8.6, 18.4, 9.7); g.globalAlpha = shA * .22; g.fillStyle = "#e8e4e2"; for (let i = 0; i < 5; i++) { const f = (i + t * .22) % 5; g.globalAlpha = shA * .2 * (1 - f / 5) * Math.min(1, f * 2); g.beginPath(); g.ellipse(shx - 1.6 - f * 3.4, HY - 8 - f * .9, 1.2 + f * 1.1, .6 + f * .35, 0, 0, 7); g.fill(); } g.globalAlpha = shA * .3; g.fillStyle = "#3d5067"; g.fillRect(shx - 7.6, HY + .5, 15.6, .8); g.fillRect(shx - 6 + Math.sin(t) * .4, HY + 1.9, 11, .5); g.globalAlpha = 1; }
+      const shx = O + 150 + (w < 500 ? 176 : 330) * E(.2, 1.12), shA = Math.max(A * .9 * sm((O + 172 - shx) / 6), C >= 1 ? 1 : wall(shx) * .95); if (shA > .01) { g.globalAlpha = shA * .9; g.drawImage(s.ship, shx - 9, HY - 8.6, 18.4, 9.7); g.globalAlpha = shA * .22; g.fillStyle = "#e8e4e2"; for (let i = 0; i < 5; i++) { const f = (i + t * .22) % 5; g.globalAlpha = shA * .2 * (1 - f / 5) * Math.min(1, f * 2); g.beginPath(); g.ellipse(shx - 1.6 - f * 3.4, HY - 8 - f * .9, 1.2 + f * 1.1, .6 + f * .35, 0, 0, 7); g.fill(); } g.globalAlpha = shA * .3; g.fillStyle = "#3d5067"; g.fillRect(shx - 7.6, HY + .5, 15.6, .8); g.fillRect(shx - 6 + Math.sin(t) * .4, HY + 1.9, 11, .5); g.globalAlpha = 1; }
       // light on the swell
-      if (wet > .01) { s.gl.forEach((q) => { const a = .5 + .5 * Math.sin(t * q[5] + q[4]), x = (q[0] + t * (.6 + q[3])) % (w + 30) - 15; g.globalAlpha = wet * a * a * .34; g.fillStyle = q[6] ? "#3c556a" : D > .5 ? "#fff1e8" : "#c9dbe2"; g.beginPath(); g.ellipse(x, q[1], q[2] * (.7 + a * .3), q[3], 0, 0, 7); g.fill(); }); }
+      if (F > .01) { s.gl.forEach((q) => { const a = .5 + .5 * Math.sin(t * q[5] + q[4]), x = (q[0] + t * (.6 + q[3])) % (w + 30) - 15; const on = C >= 1 ? 1 : q[1] < WB ? wall(x) : wetAt(x, q[1] + 6); if (on < .02) return; g.globalAlpha = on * a * a * .34; g.fillStyle = q[6] ? "#3c556a" : D > .5 ? "#fff1e8" : "#c9dbe2"; g.beginPath(); g.ellipse(x, q[1], q[2] * (.7 + a * .3), q[3], 0, 0, 7); g.fill(); }); }
       if (rise > 0) { g.fillStyle = "#fff0d8"; s.path.forEach((q) => { const a = .5 + .5 * Math.sin(t * q[5] * 1.4 + q[4]); g.globalAlpha = rise * (.2 + .6 * a); g.beginPath(); g.ellipse(s.sx + q[0] + Math.sin(t * .6 + q[4]) * 1.4, q[1], q[2] * (.5 + .5 * a), q[3], 0, 0, 7); g.fill(); }); }
       g.globalAlpha = 1;
       // window light on the carpet, before the carpet is water
-      const dry = 1 - C; if (dry > .01) { g.globalAlpha = dry * (.25 + .6 * A); s.wins.forEach((x) => g.drawImage(s.patch, O + x - 60, WB, 120, 40)); }
+      const dry = 1 - E(.13, .3); if (dry > .01) { g.globalAlpha = dry * (.25 + .6 * A); s.wins.forEach((x) => g.drawImage(s.patch, O + x - 60, WB, 120, 40)); }
       // the set: a slow uneven glimmer
-      const fl = .72 + .12 * Math.sin(t * 1.7) + .09 * Math.sin(t * 2.9 + 1) + .07 * Math.sin(t * 4.3 + 2), tl = 1 - D * .75; g.globalCompositeOperation = "lighter"; g.globalAlpha = fl * .95 * tl * (1 - C * .65); g.drawImage(s.tvg, tx - 82, 40, 164, 156); g.globalAlpha = fl * .95 * tl * (1 - C * .4); g.drawImage(s.tvg, tx - 66, 137, 132, 36); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+      const fl = .72 + .12 * Math.sin(t * 1.7) + .09 * Math.sin(t * 2.9 + 1) + .07 * Math.sin(t * 4.3 + 2), tl = 1 - D * .75; g.globalCompositeOperation = "lighter"; g.globalAlpha = fl * .95 * tl * (1 - wall(tx) * .6); g.drawImage(s.tvg, tx - 82, 40, 164, 156); g.globalAlpha = fl * .95 * tl * (1 - wTv * .4); g.drawImage(s.tvg, tx - 66, 137, 132, 36); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+      // bed, night table and a door keep standing. On the phone the bed is carried off to the right before the sun comes
+      const stay = E(.04, .13), gone = wide ? 0 : E(.52, .8), off = gone * 175, bob = Math.sin(t * .7) * .5 * E(.45, .6), wb = wetAt(O + 300, 150), day = D > .5 ? 1 : 0;
+      if (stay > 0 && gone < 1) {
+        const bx = s.bx + off, im = (a, x, y, ww, hh) => { for (let d = 0; d < 2; d++) if (d ? D > 0 : D < 1) { g.globalAlpha = stay * (d ? D : 1); g.drawImage(a[d], x, y, ww, hh); } g.globalAlpha = 1; };
+        if (wb > .01) for (let d = 0; d < 2; d++) { if (d ? D <= 0 : D >= 1) continue; const R = s.bedR[d], f = R.height / 60; for (let n = 0; n < 24; n++) { g.globalAlpha = (d ? D : 1) * wb * .6 * (1 - n / 24 * .8); g.drawImage(R, 0, n * 2.5 * f, R.width, 2.5 * f, bx + Math.sin(t * 1.3 + n * .9) * (.3 + n * .05), 138 + n * 2.5, s.bw, 2.6); } }
+        mirror(g, s.night[day], O + 255 + off, 40, 28, 40, WB, 34, wb * .5 * stay, t, 4);
+        im(s.night, O + 255 + off, 100.5 + bob * .4, 28, 40); im(s.bed, bx, 100 + bob, s.bw, 66);
+        g.globalCompositeOperation = "lighter"; const lg = stay * (1 - D * .55) * (.62 + .04 * Math.sin(t * 1.1)); g.globalAlpha = lg * wall(O + 268); g.drawImage(s.coral, O + 231.5 + off, 72, 74, 74); g.globalAlpha = lg * wb * .8; g.drawImage(s.coral, O + 254 + off + Math.sin(t * .9), 138, 29, 38); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+      }
+      if (s.door && stay > 0) { const x = O - 48, wd = wetAt(O - 30, 146); mirror(g, s.door[day], x, 73, 36, 74, WB, 34, wd * .5 * stay, t, 8); both(g, s.door, x, 67, 36, 74, D, stay); }
       // windows with their curtains
       s.wins.forEach((x, i) => { const c = O + x, op = i ? .55 : .25 + .75 * E(0, .3), wind = .5 + 1.3 * E(.25, .9); mirror(g, s.frame[D > .5 ? 1 : 0], c - FW / 2, FH - 3, FW, FH, WB, 38, wet * .5, t, i); both(g, s.frame, c - FW / 2, WB - FH + 3, FW, FH, D, 1);
         for (const sd of [-1, 1]) { const cw = CW * (1.3 - .3 * op), x0 = sd < 0 ? c - 49 : c + 49 - cw, inn = (1 - op) * 5 * -sd, sl = 24, dh = (CH + .5) / sl; for (let n = 0; n < sl; n++) { const v = (n + .5) / sl, dx = inn + wind * Math.pow(v, 1.7) * (2.6 + 3.4 * Math.sin(t * .8 - v * 2.4 + i * 2 + (sd > 0 ? .9 : 0)) + 1.1 * Math.sin(t * 1.9 - v * 5)), ex = Math.pow(v, 2) * wind * 1.6; for (let d = 0; d < 2; d++) { if (d ? D <= 0 : D >= 1) continue; const im = s.cur[d], sh = im.height / sl; g.globalAlpha = (d ? D : 1) * .94; g.drawImage(im, 0, n * sh, im.width, sh, x0 + dx - ex / 2, WB - 97 + n * dh, cw + ex, dh + .25); if (wet > .02 && v > .62) { g.globalAlpha = (d ? D : 1) * wet * .34 * (v - .5) * 2; g.drawImage(im, 0, n * sh, im.width, sh, x0 + dx - ex / 2 + Math.sin(t * 1.3 + n) * .7, WB + (sl - 1 - n) * dh, cw + ex, dh + .25); } } } }
         both(g, s.rod, c - RODW / 2, WB - 99, RODW, 6, D, 1); });
       // television, table, chair: shadow or mirror below, then the thing itself
       const sh = (x, y, sw, a) => { g.globalAlpha = a; g.drawImage(s.blob, x - sw / 2, y - sw * .1, sw, sw * .2); g.globalAlpha = 1; };
-      sh(tx, 149, 48, .8 - wet * .4); mirror(g, s.tv[D > .5 ? 1 : 0], tx - 20, 46, 40, 50, 149, 28, wet * .55, t, 3);
+      sh(tx, 149, 48, .8 - wTv * .4); mirror(g, s.tv[D > .5 ? 1 : 0], tx - 20, 46, 40, 50, 149, 28, wTv * .55, t, 3);
       both(g, s.tv, tx - 20, 103, 40, 50, D, 1);
       { const x = tx - 14.8, y = 114.6, sw = 23.6, shh = 18.2; g.save(); g.beginPath(); g.roundRect(x, y, sw, shh, 3); g.clip(); g.fillStyle = k.mix("#7fa6b8", "#d6e6ea", fl * .8); g.fillRect(x, y, sw, shh); for (let i = 0; i < 6; i++) { const f = ((i / 6 + t * (.05 + (i % 3) * .017)) % 1); g.globalAlpha = .28 * Math.sin(f * Math.PI) * (1 - D); g.fillStyle = i & 1 ? "#f4fbfa" : "#3f6478"; g.fillRect(x, y + f * shh, sw, 2.2 + (i % 3)); }
         const hz = E(.45, .8); if (hz > 0) { g.globalAlpha = hz; g.fillStyle = "#dfe3e4"; g.fillRect(x, y, sw, 10); g.fillStyle = "#f2c6b6"; g.fillRect(x, y + 7, sw, 3); g.fillStyle = "#8ba0b2"; g.fillRect(x, y + 10, sw, 9); g.fillStyle = "#fff3e4"; for (let i = 0; i < 4; i++) g.fillRect(x + 9 + Math.sin(t + i) * 1.2 - i * .4, y + 11 + i * 1.8, 5 + i * .8, .6); }
         g.globalAlpha = .3; g.fillStyle = "#ffffff"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y); g.lineTo(x + 3, y + shh); g.lineTo(x, y + shh); g.fill(); g.restore(); g.globalAlpha = 1; }
       if (dry > .02) { g.fillStyle = "#d5e6ec"; s.dust.forEach((q) => { const f = (q[0] + t * .012 * q[3]) % 1; g.globalAlpha = dry * .5 * Math.sin(f * Math.PI) * (.5 + .5 * Math.sin(t * q[3] + q[2])); g.fillRect(tx - 60 + q[1] * 96 + Math.sin(t * .3 + q[2]) * 5, 142 - f * 70, .8, .8); }); g.globalAlpha = 1; }
-      sh(O + 80, 160, 26, .8 - wet * .35); mirror(g, s.table[D > .5 ? 1 : 0], O + 66, 46, 28, 50, 160, 18, wet * .5, t, 6); both(g, s.table, O + 66, 114, 28, 50, D, 1);
+      sh(O + 80, 160, 26, .8 - wTb * .35); mirror(g, s.table[D > .5 ? 1 : 0], O + 66, 46, 28, 50, 160, 18, wTb * .5, t, 6); both(g, s.table, O + 66, 114, 28, 50, D, 1);
       // slow rings where the chair stands in the water
-      if (wet > .05) { g.lineWidth = .7; g.strokeStyle = D > .5 ? "#fff4ec" : "#c3d6de"; for (let i = 0; i < 3; i++) { const f = (t * .11 + i / 3) % 1; g.globalAlpha = wet * .45 * Math.sin(f * Math.PI) * (1 - f * .5); g.beginPath(); g.ellipse(cx, CB, 24 + f * 40, 3.4 + f * 8, 0, 0, 7); g.stroke(); g.globalAlpha *= .7; g.beginPath(); g.ellipse(tx, 149, 15 + f * 20, 2 + f * 3.4, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
-      sh(cx, CB, 66, 1 - wet * .3); mirror(g, s.chair[D > .5 ? 1 : 0], cx - 36, 70, HW, HH, CB, 16, wet * .6, t, 9);
+      if (wTv > .05) { g.lineWidth = .7; g.strokeStyle = D > .5 ? "#fff4ec" : "#c3d6de"; for (let i = 0; i < 3; i++) { const f = (t * .11 + i / 3) % 1; const ra = .45 * Math.sin(f * Math.PI) * (1 - f * .5); g.globalAlpha = wCh * ra; g.beginPath(); g.ellipse(cx, CB, 24 + f * 40, 3.4 + f * 8, 0, 0, 7); g.stroke(); g.globalAlpha = wTv * ra * .7; g.beginPath(); g.ellipse(tx, 149, 15 + f * 20, 2 + f * 3.4, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+      sh(cx, CB, 66, 1 - wCh * .3); mirror(g, s.chair[D > .5 ? 1 : 0], cx - 36, 70, HW, HH, CB, 16, wCh * .6, t, 9);
       const br = Math.sin(t * 1.15) * .35; for (let d = 0; d < 2; d++) { if (d ? D <= 0 : D >= 1) continue; const im = s.chair[d], f = im.height / HH; g.globalAlpha = d ? D : 1; g.drawImage(im, 0, 0, im.width, 26 * f, cx - 36, CB - 70 - br, HW, 26.2 + br); g.drawImage(im, 0, 26 * f, im.width, 48 * f, cx - 36, CB - 44, HW, 48); }
       g.globalAlpha = 1;
     }
