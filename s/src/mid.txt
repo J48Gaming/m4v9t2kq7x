@@ -42,7 +42,7 @@
   const host = document.createElement("div"); host.id = "sz"; host.hidden = true; host.setAttribute("aria-hidden", "true"); host.innerHTML = '<div class="v"><canvas class="bk"></canvas><div class="cl a"></div><div class="cl b"></div><div class="win"></div><canvas class="tr"></canvas><canvas class="fx"></canvas><canvas class="sb"></canvas><canvas class="sm"></canvas></div>'; grid.before(host);
   const bk = host.querySelector(".bk"), tr = host.querySelector(".tr"), fx = host.querySelector(".fx"), win = host.querySelector(".win"), V = host.firstChild, sb = host.querySelector(".sb"), sm = host.querySelector(".sm");
   let W = 0, H = 0, u = 1, K = 1, cur = null, col = null, tree = null, gy = null, tips = [], drawn = "", drawnAt = 0, home = null;
-  const SEED = 3501, SKY = () => W > 700 ? 76 : 58;   // how far the sky reaches up behind the search bar
+  const SEED = 3501, SKY = () => W > 700 ? 18 : 12;   // the soft top edge, where the sky melts into the page
   function grow(sd) {   // the same tree every day of the year
     const r = rng(sd || SEED), B = [], L = [], x0 = W * (W > 700 ? .76 : .74), y0 = gy(x0) + 2 * u, len = Math.min(H * .285, 34 * u);
     const arm = (x, y, a, l, w, d) => { const n = 5, P = [[x, y, w]], bend = (r() - .5) * .5; let q = a; for (let i = 1; i <= n; i++) { q += bend / n + (r() - .5) * .13; x += Math.cos(q) * l / n; y += Math.sin(q) * l / n; P.push([x, y, w * (1 - .38 * i / n)]); } B.push({ P, d });
@@ -54,7 +54,7 @@
     const leaves = []; L.forEach((p) => { const n = p[2] >= 6 ? 3 : 2; for (let i = 0; i < n; i++) { const a = r() * 6.28, s = Math.sqrt(r()) * 5.4 * u; leaves.push({ x: p[0] + Math.cos(a) * s, y: p[1] + Math.sin(a) * s * .8, k: r(), s: .75 + r() * .6, a: r() * 3.14, z: r() }); } });
     return { x0, y0, B, L, leaves, top, low, bx0, bx1 }; }
   const nc = document.createElement("canvas"), pc = document.createElement("canvas"); let pcAt = -1e9;   // the small objects are redrawn 13 times a second and copied in between
-  const FT = () => SKY() + 8, G = (c) => { const g = c.getContext("2d"), k = c === fx || c === pc ? Math.min(K, 2) : K; g.setTransform(k, 0, 0, k, 0, c === fx || c === pc ? -FT() * k : 0); g.clearRect(0, 0, W, H); return g; };   // the moving layer starts below the search bar and is drawn at double size at most: phones stay cool
+  const FT = () => SKY() + 8, G = (c) => { const g = c.getContext("2d"), k = c === fx || c === pc ? Math.min(K, 2) : K; g.setTransform(k, 0, 0, k, 0, c === fx || c === pc ? -FT() * k : 0); g.clearRect(0, 0, W, H); return g; };   // the moving layer starts below the soft top edge and is drawn at double size at most: phones stay cool
   function land(g, f, c0, c1, depth) { const q = g.createLinearGradient(0, depth[0], 0, depth[1]); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 3; x += 3) g.lineTo(x, f(x)); g.lineTo(W, H); g.fill(); }
   function paint() {   // everything that holds still
     const t = Date.now(), o = cur, p = col = palette(o), r = rng(77), hor = H - 34 * u, wide = W > 700; let g = G(bk); const T = p.tone, sn = o.snow;

@@ -36,6 +36,7 @@ async def main():
     await pg.evaluate("document.getElementById('mSeason').click()"); await pg.wait_for_timeout(500); s=await pg.evaluate(ST); T('switch on',not s['hidden'] and s['W']>0,s)
     # 5. tapping
     bx=await pg.evaluate("(()=>{const r=document.getElementById('sz').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()"); n0=len(pg.sent)
+    await pg.evaluate("SEASON.setScene('','')")   # the playing CD may have a song scene; the tree is only there without one
     await pg.mouse.click(bx[0]+bx[2]*.74,bx[1]+bx[3]*.5); await pg.wait_for_timeout(250); s=await pg.evaluate(ST); T('tree tap shakes snow off',s['bits'].get('lump',0)>8,s); T('tree tap logs nothing',len(pg.sent)==n0)
     for i in range(12): await pg.mouse.click(bx[0]+bx[2]*.74,bx[1]+bx[3]*.5)
     await pg.wait_for_timeout(300); s=await pg.evaluate(ST); T('fast taps stay bounded',sum(s['bits'].values())<110,s)

@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/home/claude/agents/rate/tests')
+import asyncio,sys; sys.path.insert(0,'/home/claude/agents/rate/tests')
 from lib import *
 import sys,re
 bad=0
