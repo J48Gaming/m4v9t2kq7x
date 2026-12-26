@@ -52,3 +52,4 @@ is-it-true: far right houses plain on wide; check motion for flicker
 one-more-hour: storm part flat on wide; blurred crowd should read as people
 dracula: guests swap between two poses; check motion
 loser: the player's silhouette is plain and dark on dark; the end is very dark
+Never leave extra files in /tmp/s/sc; put test scripts and pictures in /tmp/prev.
