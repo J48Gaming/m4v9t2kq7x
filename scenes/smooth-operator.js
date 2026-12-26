@@ -46,6 +46,15 @@
     g.strokeStyle = "#9fb0a6"; g.lineWidth = .5; g.beginPath(); g.moveTo(-20, -6.6); g.quadraticCurveTo(-18, -7.8, -8.6, -8.2); g.quadraticCurveTo(-5.4, -12, -2.6, -12.2); g.lineTo(8, -12.2); g.stroke(); g.strokeStyle = "#c9a45e"; g.lineWidth = .45; g.beginPath(); g.moveTo(-20, -4.9); g.lineTo(20.6, -5.1); g.stroke(); g.fillStyle = "#a9b6ad"; g.fillRect(-21.2, -3.3, 4, .9); g.fillRect(17.6, -3.3, 4, .9);
     [-12.6, 13].forEach((x) => { g.fillStyle = "#020607"; g.beginPath(); g.arc(x, -2.4, 3, 0, 7); g.fill(); g.fillStyle = "#93a29b"; g.beginPath(); g.arc(x, -2.4, 1.2, 0, 7); g.fill(); }); g.fillStyle = "#fff1c4"; g.beginPath(); g.ellipse(-20, -5.3, .8, 1.2, 0, 0, 7); g.fill(); g.fillStyle = "#e0503c"; g.fillRect(20.2, -6.2, .9, 1.6);
   };
+  // ---- luggage tug with two loaded trolleys, facing left, wheels on 0
+  const tug = (g) => {
+    const wh = (x, r) => { g.fillStyle = "#04090b"; g.beginPath(); g.arc(x, -r, r, 0, 7); g.fill(); g.fillStyle = "#7f8c87"; g.beginPath(); g.arc(x, -r, r * .4, 0, 7); g.fill(); };
+    g.strokeStyle = "#0a171b"; g.lineWidth = .7; g.beginPath(); g.moveTo(-13, -2.4); g.lineTo(22, -2.4); g.stroke();
+    g.fillStyle = lin(g, 0, -7, 0, -1.6, [[0, "#dcb060"], [.4, "#a97b36"], [1, "#4d3a1f"]]); g.beginPath(); g.moveTo(-24, -1.7); g.lineTo(-24, -5.4); g.quadraticCurveTo(-23.6, -6.6, -22, -6.7); g.lineTo(-17, -6.9); g.lineTo(-16.6, -4.6); g.lineTo(-12.6, -4.6); g.lineTo(-12.4, -1.7); g.closePath(); g.fill();
+    g.fillStyle = "#0a171b"; g.beginPath(); g.moveTo(-15.8, -4.4); g.lineTo(-15.4, -8.4); g.quadraticCurveTo(-14.6, -9.4, -13.6, -8.4); g.lineTo(-12.8, -4.4); g.fill(); g.beginPath(); g.arc(-14.6, -10.3, 1.1, 0, 7); g.fill(); g.strokeStyle = "#0a171b"; g.lineWidth = .8; g.beginPath(); g.moveTo(-14.8, -8); g.lineTo(-17.4, -7); g.stroke();
+    g.strokeStyle = "#9fb0a6"; g.lineWidth = .45; g.beginPath(); g.moveTo(-17.6, -6.8); g.lineTo(-17, -12.4); g.lineTo(-11.8, -12.4); g.lineTo(-12.6, -4.6); g.stroke(); wh(-21, 1.9); wh(-14.6, 1.9);
+    [[-8, 0], [9, 1]].forEach((v) => { const x = v[0]; [[0, 3.4, 4.4, "#6b3f22"], [4.6, 3, 5.6, "#2f7a78"], [8.2, 4, 3.6, "#8f6a3a"], [1, 5, 2.8, "#3f5a5c"]].forEach((b, i) => { const X = x + (v[1] ? 12.4 - b[0] - b[1] : b[0]), Y = -3.4 - b[2] - (i === 3 ? 4.4 : 0); if (i === 3 && v[1]) return; g.fillStyle = b[3]; g.fillRect(X, Y, b[1], b[2]); g.fillStyle = "rgba(255,226,160,.5)"; g.fillRect(X, Y, b[1], .45); g.fillStyle = "rgba(4,14,18,.4)"; g.fillRect(X + b[1] - .7, Y, .7, b[2]); }); g.fillStyle = "#b9a878"; g.fillRect(x - .6, -3.5, 14, .7); g.fillStyle = "#1c3036"; g.fillRect(x - .6, -2.8, 14, .8); wh(x + 2, 1.5); wh(x + 11, 1.5); });
+  };
   const flip = (g, x, y, a, f) => { g.save(); g.translate(x, y); g.scale(1, -.9); g.globalAlpha = a; f(g); g.restore(); };
   // ---- everything that stands still. o: 0 rain clouds, 1 the sky has opened
   const world = (g, k, s, o) => {
@@ -111,6 +120,9 @@
     S.beam = make(120, 40, q, (c) => { c.fillStyle = lin(c, 120, 0, 0, 0, [[0, "rgba(255,240,200,.62)"], [.35, "rgba(255,236,190,.2)"], [1, "rgba(255,236,190,0)"]]); poly(c, [120, 18, 0, 6, 0, 40, 120, 21]); });
     const dot = (c, a) => make(32, 32, Math.min(q, 4), (o) => k.glow(o, 16, 16, 16, c, a, false)); S.gold = dot("#ffd88c", .9); S.white = dot("#fff6dc", 1); S.red = dot("#ff4a38", 1); S.green = dot("#5cf0c0", 1);
     S.sweep = make(150, 26, q, (c) => { c.fillStyle = lin(c, 0, 0, 150, 0, [[0, "rgba(190,240,224,.34)"], [1, "rgba(190,240,224,0)"]]); poly(c, [0, 12.4, 150, 0, 150, 26, 0, 13.6]); });
+    S.drop = [[.5, 9], [.8, 15]].map((v) => make(v[1] * .12 + 2, v[1] + 2, q, (c) => { c.strokeStyle = "#cfe4da"; c.lineWidth = v[0]; c.beginPath(); c.moveTo(v[1] * .12 + 1, 1); c.lineTo(1, v[1] + 1); c.stroke(); }));
+    S.ring = make(11, 3.6, q, (c) => { c.strokeStyle = "#e8dcb0"; c.lineWidth = .5; c.beginPath(); c.ellipse(5.5, 1.8, 5, 1.3, 0, 0, 7); c.stroke(); });
+    S.tug = make(50, 15, q, (c) => { c.translate(25, 14); tug(c); });
     S.clear = make(s.w, s.h, q, (c) => world(c, k, s, 1));
     if (cache.size > 3) cache.delete(cache.keys().next().value); cache.set(key, S); return S;
   };
@@ -137,14 +149,14 @@
     back(g, W, H, u, k) { g.save(); g.scale(u, u); world(g, k, plan(W, H, u), 0); g.restore(); },
     move(g, W, H, u, k, t, p) {
       const S = sprites(g, W, H, u, k), { s, B } = S, { w, h, cx, gy, hy, car, run } = s; g.save(); g.scale(u, u);
-      const clear = seg(k, p, .56, .86), bt = t * 119 / 60; if (clear > 0) { g.globalAlpha = clear; g.drawImage(S.clear, 0, 0, w, h); g.globalAlpha = 1; }
+      const clear = seg(k, p, .5, .74), bt = t * 119 / 60; if (clear > 0) { const m = g.getTransform(); g.save(); g.globalAlpha = clear; if (!m.b && !m.c && Math.abs(m.a * w - S.clear.width) < 1.5) { g.setTransform(1, 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.imageSmoothingEnabled = false; g.drawImage(S.clear, 0, 0); } else g.drawImage(S.clear, 0, 0, w, h); g.restore(); }
       // tower lamp turning, city winking
-      const ta = t * .52, tc = Math.cos(ta), ty = hy - 42; g.save(); g.beginPath(); [0, 0, w, 0, w, 50, w - s.roof, 60, w - s.roof, h, 0, h].forEach((v, i, q) => { if (!(i & 1)) g.lineTo(v, q[i + 1]); }); g.clip(); g.translate(s.tower, ty); g.scale((tc < 0 ? -1 : 1) * Math.max(.02, Math.abs(tc)), 1); g.globalAlpha = .75 * Math.abs(tc) * (1 - clear * .35); g.drawImage(S.sweep, 0, -13, 150, 26); g.restore(); spot(g, S.green, s.tower, ty, 5 + 5 * Math.pow(1 - Math.abs(tc), 4), .75);
-      g.fillStyle = "#fff0c0"; const n = Math.round(w / 13); for (let i = 0; i < n; i++) { const a = .5 + .5 * Math.sin(t * (.7 + i % 5 * .23) + i * 2.4); g.globalAlpha = a * .9; g.fillRect((i * 61.7 + 9) % w, hy - 1.5 - i * 37 % 8, .9, .9); } g.globalAlpha = 1;
+      const gx0 = w - (s.wide ? 104 : 32) - 3, hid = (x) => x > gx0 || w > 700 && x > 63 && x < 173, ta = t * .52, tc = Math.cos(ta), ty = hy - 42; g.save(); if (!s.wide) { g.beginPath(); [0, 0, w, 0, w, 50, w - s.roof, 60, w - s.roof, h, 0, h].forEach((v, i, q) => { if (!(i & 1)) g.lineTo(v, q[i + 1]); }); g.clip(); } g.translate(s.tower, ty); g.scale((tc < 0 ? -1 : 1) * Math.max(.02, Math.abs(tc)), 1); g.globalAlpha = .75 * Math.abs(tc) * (1 - clear * .35); g.drawImage(S.sweep, 0, -13, 150, 26); g.restore(); spot(g, S.green, s.tower, ty, 5 + 5 * Math.pow(1 - Math.abs(tc), 4), .75);
+      g.fillStyle = "#fff0c0"; const n = Math.round(w / 13); for (let i = 0; i < n; i++) { const a = .5 + .5 * Math.sin(t * (.7 + i % 5 * .23) + i * 2.4); const x = (i * 61.7 + 9) % w; if (hid(x)) continue; g.globalAlpha = a * .9; g.fillRect(x, hy - 1.5 - i * 37 % 8, .9, .9); } g.globalAlpha = 1;
       // light runs along the runway, one lamp to a beat
-      const step = 15, N = Math.floor(w / step) + 6; for (let j = 0; j < Math.ceil(N / 12); j++) { const pos = ((bt * 1 + j * 12) % (Math.ceil(N / 12) * 12)), i0 = Math.floor(pos); for (let d = 0; d < 4; d++) { const i = i0 - d; if (i < 0) continue; const a = d ? Math.max(0, 1 - (d + pos - i0) / 4) : Math.min(1, (pos - i0) * 4); spot(g, S.gold, 6 + i * step, run + 3.4, 5, a * .8); } }
+      const step = 15, N = Math.floor(w / step) + 6; for (let j = 0; j < Math.ceil(N / 12); j++) { const pos = ((bt * 1 + j * 12) % (Math.ceil(N / 12) * 12)), i0 = Math.floor(pos); for (let d = 0; d < 4; d++) { const i = i0 - d; if (i < 0 || hid(6 + i * step)) continue; const a = d ? Math.max(0, 1 - (d + pos - i0) / 4) : Math.min(1, (pos - i0) * 4); spot(g, S.gold, 6 + i * step, run + 3.4, 5, a * .8); } }
       // ---- the far take-off
-      const f = k.cl((p - .72) / .28, 0, 1);
+      const f = k.cl((p - .805) / .195, 0, 1);
       if (f > 0) {
         const F = s.wide ? .36 : .42, A = w * (s.wide ? .2 : .36) + 50, V = 1.5 * A / F, X = s.wide ? 700 : w * .42, up = k.cl((f - F + .03) / (1.03 - F), 0, 1), x = -50 + (f < F ? A * Math.pow(f / F, 1.5) : A + X * (1 - Math.exp(-V * (f - F) / X))), y = run + 1 - (run - 33) * (1 - Math.pow(1 - up, 2.6)) * k.ease(up * 5), z = .34 * (1 - .5 * k.ease(up)), tilt = -.2 * k.ease(up * 6) + .05 * k.ease((up - .5) * 2), gear = 1 - k.ease((up - .06) * 6), low = 1 - k.cl(up * 4, 0, 1);
         spot(g, S.gold, x, y, 40, .18); if (low > 0) { g.globalAlpha = low * .5; g.save(); g.translate(x, run + 1.5); g.scale(-z, z); g.drawImage(S.ref, B.x, 0, B.w, 84); g.restore(); g.globalAlpha = 1; }
@@ -153,13 +165,20 @@
         g.drawImage(S.fly, B.x, B.y, B.w, B.h); ENG.forEach((e) => prop(g, e[0] - 11, e[1], 14 * e[2], 1, 0, t)); spot(g, S.white, -111, -30, 17, .9); spot(g, S.gold, 0, -37, 50, .16); spot(g, S.red, 103, -75, 16, .25 + .7 * Math.pow(.5 + .5 * Math.sin(t * 5.2), 3)); spot(g, S.green, 41, -14, 9, .85); g.restore();
         if (x < s.mast + 60) { g.fillStyle = "#071216"; g.fillRect(s.mast - .9, 41, 1.8, gy - 61); }
       }
+      // ---- once the airliner rolls, a luggage tug trundles across the free stand and parks
+      const tq = k.cl((p - .7) / .17, 0, 1);
+      if (tq > 0) {
+        const gx = w - (s.wide ? 104 : 32), from = gx + 28, to = s.wide ? cx + 20 : cx + 38, x = from + (to - from) * (tq * (1.6 - .6 * tq * tq * tq)) , y = gy - 7 + Math.sin(x * 1.3) * .12;
+        g.save(); g.beginPath(); g.rect(0, 0, gx, h); g.clip(); g.globalAlpha = .9; g.drawImage(S.shade, x - 30, y - 2.6, 60, 5); g.globalAlpha = .28; g.save(); g.translate(x, y + .4); g.scale(1, -.8); g.drawImage(S.tug, -25, -14, 50, 15); g.restore(); g.globalAlpha = 1; g.drawImage(S.tug, x - 25, y - 14, 50, 15);
+        g.globalAlpha = .5; g.drawImage(S.beam, x - 64, y - 9.4, 40, 13); g.globalAlpha = 1; spot(g, S.white, x - 24, y - 4.6, 5, .9); spot(g, S.gold, x - 14.4, y - 12.8, 8, .35 + .5 * Math.pow(.5 + .5 * Math.sin(t * 4.1), 2)); g.restore();
+      }
       // ---- the airliner on the apron
-      const gone = Math.pow(k.cl((p - .57) / .135, 0, 1), 1.7), px = cx - gone * (cx + 170), en = (i) => seg(k, p, .445 + i * .025, .505 + i * .025);
+      const gone = Math.pow(k.cl((p - .665) / .165, 0, 1), 1.7), px = cx - gone * (cx + 170), en = (i) => seg(k, p, .445 + i * .025, .505 + i * .025);
       if (gone < 1) {
         const run2 = en(1), shake = run2 * (1 - clear) * Math.sin(t * 23) * .1; g.drawImage(S.shade, px - 130, gy - 6, 260, 16);
         // reflection, broken by the wet ground
         for (let i = 0; i < 12; i++) { const y0 = i * 4, dx = Math.sin(t * 1.5 + i * 1.1) * (.15 + i * .09) + Math.sin(t * 2.7 + i * 2.3) * i * .05, sh = S.ref.height / 84; g.drawImage(S.ref, 0, y0 * sh, S.ref.width, 4 * sh, px + B.x + dx, gy + 1 + y0, B.w, 4); }
-        const lamp = seg(k, p, .5, .55); if (lamp > 0) { g.globalAlpha = lamp; g.drawImage(S.beam, px - 90 - 128, gy - 33, 130, 44); g.globalAlpha = 1; }
+        const lamp = seg(k, p, .5, .55); if (lamp > 0) { g.globalAlpha = lamp; g.drawImage(S.beam, px - 90 - 128, gy - 33, 130, 44); g.globalAlpha = 1; spot(g, S.white, px - 90, gy - 12.4, 6, lamp * .8); }
         g.save(); g.translate(px, gy + shake);
         g.drawImage(S.big, B.x, B.y, B.w, B.h);
         // stairs slide in, door closes
@@ -179,9 +198,9 @@
       if (inn < 1) { const e = k.ease(climb), top = k.ease((p - .35) / .02), at = seg(k, p, .30, .31) * 3, mx = x0 - leg * d - at - e * 27 - top * 3, my = gy - e * 24.8, wl = x0 - mx + e * 8; if (climb < .3) { blob(g, k, mx, my + .4, 5, 1, "#010709", .8 * (1 - climb * 3.3)); g.save(); g.translate(mx, my + .6); g.scale(1, -.8); man(g, 0, 0, wl * .75, go, .3 * (1 - climb * 3.3)); g.restore(); } man(g, mx + (go ? 0 : Math.sin(t * .7) * .15), my, wl * .75, go, 1 - inn); }
       { const lx = car - 27, ly = gy + 3; blob(g, k, lx, ly + .3, 5.5, 1.1, "#010709", .8); g.save(); g.translate(lx, ly + .6); g.scale(1, -.8); lady(g, 0, 0, t, .3); g.restore(); lady(g, lx, ly, t, 1); }
       // ---- rain, thinning out as the sky opens
-      const wet = (.45 + .55 * seg(k, p, .1, .4)) * (1 - seg(k, p, .56, .78));
-      if (wet > .01) { const m = Math.round(w / 5.2); g.strokeStyle = "#cfe4da"; [[.5, .2, 175, 9], [.8, .15, 250, 15]].forEach((v, j) => { g.lineWidth = v[0]; g.globalAlpha = v[1] * wet; g.beginPath(); for (let i = j; i < m; i += 2) { const sp = v[2] * (.85 + i % 7 * .05), c = t * sp / (h + 30) + i * .618, y = (c - Math.floor(c)) * (h + 30) - 15, x = (i * 97.3 + Math.floor(c) * 31.7) % (w + 30) - y * .12 + 8; g.moveTo(x, y); g.lineTo(x - v[3] * .12, y + v[3]); } g.stroke(); });
-        g.strokeStyle = "#e8dcb0"; g.lineWidth = .45; const rn = Math.round(w / 17); for (let i = 0; i < rn; i++) { const c = t * (.9 + i % 4 * .13) + i * .377, q = c - Math.floor(c), v = (i * .413 + Math.floor(c) * .271) % 1, x = (i * 83.1 + Math.floor(c) * 47.3) % w, y = gy - 8 + v * 38, R = 1 + q * (3 + v * 4); g.globalAlpha = .42 * (1 - q) * wet; g.beginPath(); g.ellipse(x, y, R, R * .26, 0, 0, 7); g.stroke(); } }
+      const wet = (.45 + .55 * seg(k, p, .1, .4)) * (1 - seg(k, p, .5, .67));
+      if (wet > .01) { const m = Math.round(w / (s.wide ? 7 : 5.2)); [[.2, 175, 9], [.15, 250, 15]].forEach((v, j) => { g.globalAlpha = v[0] * wet; for (let i = j; i < m; i += 2) { const sp = v[1] * (.85 + i % 7 * .05), c = t * sp / (h + 30) + i * .618, y = (c - Math.floor(c)) * (h + 30) - 15, x = (i * 97.3 + Math.floor(c) * 31.7) % (w + 30) - y * .12 + 8; g.drawImage(S.drop[j], x - v[2] * .12 - 1, y - 1, v[2] * .12 + 2, v[2] + 2); } });
+        const rn = Math.round(w / (s.wide ? 24 : 17)); for (let i = 0; i < rn; i++) { const c = t * (.9 + i % 4 * .13) + i * .377, q = c - Math.floor(c), v = (i * .413 + Math.floor(c) * .271) % 1, x = (i * 83.1 + Math.floor(c) * 47.3) % w, y = gy - 8 + v * 38, R = 1 + q * (3 + v * 4); g.globalAlpha = .42 * (1 - q) * wet; g.drawImage(S.ring, x - R * 1.1, y - R * .36, R * 2.2, R * .72); } }
       // water glints where the lamps lie
       g.fillStyle = "#ffeebf"; for (let i = 0; i < 16; i++) { const a = Math.sin(t * (.9 + i % 4 * .2) + i * 1.9); if (a < 0) continue; const v = i * .377 % 1; g.globalAlpha = a * .5; g.fillRect(i % 2 ? s.mast + (i % 5 - 2) * 2 : (i * 71.3) % w, gy - 12 + v * 40, 3 + v * 5, .6); }
       g.restore(); g.globalAlpha = 1;

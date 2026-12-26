@@ -2,6 +2,7 @@
 {
   // lengths are in units of u; the scene scales the canvas first. Two ships talk with lamps over a wide night sea.
   let S = null;
+  const SEA = [["#2a5c88", "#265480", "#214b77", "#1d426d", "#193a63", "#153258", "#122b4e", "#0f2444", "#0b1b36", "#071229"], ["#7a7e9c", "#69769a", "#566b92", "#466088", "#38527b", "#2b456c", "#20385c", "#162b4b", "#0e1f3a", "#08142b"]];
   const make = (w, h, q, f) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const g = c.getContext("2d"); g.scale(q, q); f(g); return c; };
   const dot = (k, hex) => make(96, 96, 1, (g) => { const q = g.createRadialGradient(48, 48, 0, 48, 48, 48); for (let i = 0; i <= 12; i++) q.addColorStop(i / 12, k.col(hex, Math.pow(1 - i / 12, 2.3))); g.fillStyle = q; g.fillRect(0, 0, 96, 96); });
   const put = (g, d, x, y, rx, ry, a) => { if (a <= .004) return; g.globalAlpha = Math.min(1, a); g.drawImage(d, x - rx, y - ry, rx * 2, ry * 2); };
@@ -52,6 +53,17 @@
     box(g, "#c2d6ea", -35, -31, 7, .8); line(g, "#0a1428", .8, -29, -31, -29, -34); box(g, "#0a1428", -30.4, -36.4, 2.6, 3); box(g, "#fff1d6", -28, -36, .8, 2.2); box(g, "#071022", -33.4, -36, 1.8, 5); g.fillStyle = "#071022"; g.beginPath(); g.arc(-32.5, -37, 1.1, 0, 7); g.fill();
     rail(g, 47, 63, -19.6); hull(g, k); };
 
+  // a bell buoy, waterline at y 0
+  const buoy = (g) => { g.fillStyle = "#1a2c4a"; g.beginPath(); g.ellipse(0, -.6, 6.6, 2.6, 0, 0, 7); g.fill(); poly(g, "#5a3140", [-6.4, -3.4, 6.4, -3.4, 6.6, -.4, -6.6, -.4]); poly(g, "rgba(150,190,230,.4)", [-6.4, -3.4, -3.6, -3.4, -3.8, -.4, -6.6, -.4]); g.fillStyle = "#8a5560"; g.beginPath(); g.ellipse(0, -3.4, 6.4, 1.5, 0, 0, 7); g.fill();
+    line(g, "#22395c", .9, -4, -3.4, -1.5, -17, 4, -3.4, 1.5, -17, 0, -2.4, 0, -17); line(g, "#8fb0d2", .35, -4.3, -3.4, -1.8, -17); line(g, "#22395c", .5, -3.2, -8, 3.2, -8, -2.4, -12.4, 2.4, -12.4, -3.2, -8, 2.4, -12.4, 3.2, -8, -2.4, -12.4);
+    g.fillStyle = "#b98f5c"; g.beginPath(); g.moveTo(-1.6, -8.4); g.quadraticCurveTo(-1.2, -11.6, 0, -11.6); g.quadraticCurveTo(1.2, -11.6, 1.6, -8.4); g.fill(); box(g, "#a9c4e2", -2.4, -17.6, 4.8, .8); box(g, "#22395c", -1.1, -20.6, 2.2, 3); box(g, "#ffd9a0", -.8, -20.2, 1.6, 2.2); box(g, "#a9c4e2", -1.4, -21.2, 2.8, .7); };
+  // far coast on the wide screen: three ridges in the haze, a village by the water
+  const coast = (g, k, w, hz, x0) => { const L = w + 6 - x0, r = k.rng(41);
+    [["#24476f", "#2f6089", 23, .0, 1.3], ["#1a3b62", "#24517a", 17, .16, 4.1], ["#112e52", "#1c456c", 11, .36, 7.7]].forEach(([c, c2, top, a, sd], n) => {
+      const f = (x) => { const e = k.cl((x - a) / (1 - a), 0, 1), up = Math.pow(k.ease(e * 1.35), 1.1); return hz + 1 - up * top * (.74 + .2 * Math.sin(x * 9 + sd) + .1 * Math.sin(x * 23 + sd * 2) + .035 * Math.sin(x * 71 + sd * 3) + .02 * Math.sin(x * 160 + sd)); };
+      const q = g.createLinearGradient(0, hz - top, 0, hz); q.addColorStop(0, c); q.addColorStop(1, c2); g.fillStyle = q; g.beginPath(); g.moveTo(x0 + a * L, hz + 2); for (let x = a; x <= 1.004; x += .004) g.lineTo(x0 + x * L, f(x)); g.lineTo(w + 6, hz + 2); g.fill();
+      if (n === 2) { for (let i = 0; i < 26; i++) { const x = .5 + r() * .5, e = .1 + r() * .5, y = hz - (hz - f(x)) * e; box(g, r() < .5 ? "#24486f" : "#1b3a5e", x0 + x * L - 1.4, y - 1.3, 2.8, 1.8); poly(g, "#0c2342", [x0 + x * L - 1.8, y - 1.2, x0 + x * L, y - 2.5, x0 + x * L + 1.8, y - 1.2]); if (r() < .62) box(g, r() < .25 ? "#fff0cf" : "#ffc272", x0 + x * L - .9 + r(), y - .8, .7, .7); } line(g, "#0c2342", .8, x0 + .47 * L, hz + .1, x0 + .6 * L, hz + .1); } }); };
+
   const prep = (W, H, u, k) => {
     const key = W + "/" + H + "/" + u; if (S && S.key === key) return S;
     const P = place(W, H, u), { w, h, hz, mx, big } = P, q = u * 2, D = {};
@@ -76,7 +88,13 @@
     const r = k.rng(19), tw = [], gl = [];
     for (let i = 0; i < Math.round(w / 11); i++) { const y = 6 + r() * (hz - 22); tw.push([r() * w, y, .5 + r() * r() * 1.1, .6 + r() * 1.7, r() * 7, r() < .2]); }
     for (let i = 0; i < Math.round(w / 1.9); i++) { const d = Math.pow(r(), 1.5), near = r() < .5; gl.push([near ? mx + (r() + r() - 1) * (40 + d * 60) : r() * w, d, .7 + r() * 1.6, r() * 7, near ? 1 : .55, r()]); }
-    return S = Object.assign(P, { key, D, way, mir, cl: [cloud(4), cloud(23)], A: ship(shipA), B: ship(shipB), tw, gl });
+    // the lamp beam: a soft cone, bright and narrow at the lamp, dying into the air
+    const ray = make(256, 64, 1, (g) => { for (let x = 0; x < 256; x++) { const e = x / 255, R = 3 + 27 * Math.pow(e, .8), a = .8 * Math.pow(1 - e, 1.5) * Math.min(1, .35 + e * 9), q = g.createLinearGradient(0, 32 - R, 0, 32 + R); for (let i = 0; i <= 12; i++) { const v = i / 6 - 1; q.addColorStop(i / 12, "rgba(255,214,150," + (a * Math.pow(1 - v * v, 2.6)).toFixed(3) + ")"); } g.fillStyle = q; g.fillRect(x, 32 - R, 1, R * 2); } });
+    // the ship upside down in the water, torn sideways by ripples and fading out
+    const refl = (img) => make(156, 44, q, (g) => { for (let y = 0; y < 44; y += .5) { const e = y / 44, sy = (54 - y * 1.2) / 64 * img.height; if (sy < 1) break; g.globalAlpha = Math.pow(1 - e, 1.4); g.drawImage(img, 0, sy, img.width, Math.min(q * .9, img.height - sy), 4 + Math.sin(y * 1.9) * (.3 + e * 2.6) + Math.sin(y * .83) * e * 2, y, 148, .55); } g.globalAlpha = 1; g.globalCompositeOperation = "source-atop"; box(g, "rgba(9,24,54,.55)", 0, 0, 156, 44); });
+    const A = ship(shipA), B = ship(shipB), x0 = w * .78, land = big && make(w + 6 - x0, 32, q * 1.5, (g) => { g.translate(-x0, 30 - hz); coast(g, k, w, hz, x0); });
+    const buo = big && make(20, 28, q * 1.5, (g) => { g.translate(10, 24); buoy(g); });
+    return S = Object.assign(P, { key, x0, land, buo, ray, RA: refl(A), RB: refl(B), D, way, mir, cl: [cloud(4), cloud(23)], A, B, tw, gl });
   };
   // height of the swell at x; d is nearness 0..1
   const swell = (x, d, t, R) => { const z = 1 / (.16 + d); return (Math.sin(x * .021 * z + t * .62 + d * 19) * .6 + Math.sin(x * .047 * z - t * .85 + d * 41) * .28 + Math.sin(x * .11 * z + t * 1.3 + d * 7) * .12) * (.35 + d * 7) * R; };
@@ -106,10 +124,10 @@
       g.globalCompositeOperation = "source-over";
       const cw = w * .8 + 90, a0 = 1 - .8 * k.ease((p - .1) / .6);
       g.globalAlpha = a0; g.drawImage(s.cl[0], -90 - open * w * .5 - Math.sin(t * .03) * 5, 4 - open * 6, cw, hz); g.drawImage(s.cl[1], w * .2 + open * w * .62 + Math.sin(t * .026) * 5, 2 - open * 4, cw, hz);
+      if (s.land) { g.globalAlpha = 1; g.drawImage(s.land, s.x0, hz - 30, w + 6 - s.x0, 32); g.globalCompositeOperation = "lighter"; g.save(); g.beginPath(); g.rect(0, 0, w, hz); g.clip(); put(g, D.rose, s.x0 + 20, hz + 3, w * .3, 22, dawn * .5); put(g, D.blue, w * .93, hz + 1, w * .16, 9, .3); g.restore(); g.globalCompositeOperation = "source-over"; }
       // sea in rows, far to near
       const rows = (i0, i1) => { for (let i = i0; i < i1; i++) { const d = Math.pow(i / 10, 1.7), y = hz + d * sd, q = g.createLinearGradient(0, y - 5 * d * R - .4, 0, y + 3 + 13 * d);
-        q.addColorStop(0, k.mix(k.mixh[0][i], k.mixh[1][i], dawn, .85)); q.addColorStop(1, k.mix("#0a1d42", "#050d24", d, i > 6 ? .75 : .12)); g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.moveTo(-4, h); const st = 4 + d * 5; for (let x = -4; x < w + st; x += st) g.lineTo(x, y + swell(x, d, t, R)); g.lineTo(w + 10, h); g.fill(); } };
-      if (!k.mixh) k.mixh = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ["#2a5c88", "#265480", "#214b77", "#1d426d", "#193a63", "#153258", "#122b4e", "#0f2444", "#0b1b36", "#071229"][i]), ["#7a7e9c", "#69769a", "#566b92", "#466088", "#38527b", "#2b456c", "#20385c", "#162b4b", "#0e1f3a", "#08142b"]];
+        q.addColorStop(0, k.mix(SEA[0][i], SEA[1][i], dawn, .85)); q.addColorStop(1, k.mix("#0a1d42", "#050d24", d, i > 6 ? .75 : .12)); g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.moveTo(-4, h); const st = 4 + d * 5; for (let x = -4; x < w + st; x += st) g.lineTo(x, y + swell(x, d, t, R)); g.lineTo(w + 10, h); g.fill(); } };
       const shine = (x, y0, y1, a, hex, z) => { g.globalCompositeOperation = "lighter"; g.fillStyle = hex; const N = 17; for (let i = 0; i < N; i++) { const e = i / N, y = y0 + e * (y1 - y0), d = (y - hz) / sd, l = (1.5 + e * 11) * z * (.65 + .35 * Math.sin(t * 2.1 + i * 2.4)); g.globalAlpha = k.cl(a * (1 - e * .8) * (.6 + .4 * Math.sin(t * 1.7 + i * 1.9)), 0, 1); g.beginPath(); g.ellipse(x + Math.sin(t * 1.2 + i * 1.7) * (.5 + e * 5) * z * R, y + swell(x, d, t, R) * .6, l, .35 + d * .75, 0, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over"; };
       const glint = (d0, d1) => { g.globalCompositeOperation = "lighter"; for (const q of s.gl) { if (q[1] < d0 || q[1] >= d1) continue; const v = Math.sin(t * q[2] + q[3]); if (v < 0) continue; const l = .5 + q[1] * 3.4 * (.4 + q[5]); g.globalAlpha = v * q[4] * (.25 + .7 * open) * (1 - q[1] * .35); g.fillStyle = q[5] < .15 ? "#ffdcae" : "#cfe4ff"; g.beginPath(); g.ellipse(q[0] + Math.sin(t * .5 + q[3]) * 2, hz + q[1] * sd + swell(q[0], q[1], t, R), l, .22 + q[1] * .3, 0, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over"; };
       // a ship is cut off along the moving water, with a dark mirror and a foam line below it
@@ -117,26 +135,35 @@
         g.globalAlpha = a * .6; g.drawImage(D.deep, x - L * 1.15, y + bob - 5 * z, L * 2.3, 15 * z);
         g.save(); g.beginPath(); g.moveTo(x - L * 1.2, y - 70 * z); g.lineTo(x + L * 1.2, y - 70 * z); for (let i = 12; i >= -12; i--) g.lineTo(x + i * L * .1, y + bob * .6 + Math.sin(i * 1.1 + t * 1.4) * .7 * z * R); g.clip();
         g.translate(x, y + bob); g.rotate(tilt * R); g.scale(flip * z, z); g.globalAlpha = a; g.drawImage(img, -74, -54, 148, 64); g.restore();
-        g.globalCompositeOperation = "lighter"; g.fillStyle = "#a9cdf0"; for (let i = -11; i < 13; i++) { const bow = i * flip > 8; g.globalAlpha = a * (bow ? .6 : .24) * (.6 + .4 * Math.sin(t * 2 + i * 2.2)); g.beginPath(); g.ellipse(x + i * L * .078 - flip * ((t * 3 + i * 1.7) % 4 + 4) % 4 * z, y + bob * .6 + (bow ? .3 : .8) * z, (bow ? 4.4 : 3.2) * z, (bow ? 1 : .5) * z, 0, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over"; return bob; };
+        g.globalCompositeOperation = "lighter"; g.fillStyle = "#a9cdf0"; for (let i = -11; i < 13; i++) { const bow = i * flip > 8; const sl = (((t * 3 + i * 1.7) % 4) + 4) % 4; g.globalAlpha = a * (bow ? .6 : .3) * Math.sin(sl * Math.PI / 4) * (.6 + .4 * Math.sin(t * 2 + i * 2.2)); g.beginPath(); g.ellipse(x + i * L * .078 - flip * sl * z, y + bob * .6 + (bow ? .3 : .8) * z, (bow ? 4.4 : 3.2) * z, (bow ? 1 : .5) * z, 0, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over"; return bob; };
       const zB = .07 + .55 * Math.pow(meet, 1.5), bx = s.bx0 + (s.bx1 - s.bx0) * meet, by = hz + .4 + 27 * zB, xA = ax + (p - .5) * 10, ay = hz + 29, tA = Math.sin(t * .55) * .016, tB = Math.sin(t * .6 + 2) * .016;
       rows(0, 5); g.globalCompositeOperation = "lighter"; g.globalAlpha = .3 + .5 * open; g.drawImage(s.mir, Math.sin(t * .4) * 1.5, hz, w, sd); g.save(); g.beginPath(); g.rect(0, hz, w, sd); g.clip(); put(g, D.rose, mx, hz, w * .6, 34, dawn * .42); g.restore(); g.globalCompositeOperation = "source-over";
       glint(0, .3);
       const bobB = sail(s.B, bx, by, zB, -1, .35 + .65 * k.ease(meet * 2), tB);
+      g.save(); g.translate(bx, by + bobB * .6 + .4 * zB); g.scale(-zB, zB); g.globalAlpha = .45 * k.ease(meet * 2); g.drawImage(s.RB, -78, 0, 156, 44); g.restore();
+      // village lights trembling in the water
+      if (s.land) { g.globalCompositeOperation = "lighter"; g.fillStyle = "#ffbf70"; for (let i = 0; i < 9; i++) { g.globalAlpha = .26 + .2 * Math.sin(t * (1 + i * .13) + i * 2.3); g.fillRect(s.x0 + (w - s.x0) * (.56 + i * .049) + Math.sin(t * .9 + i) * .5, hz + .7 + (i * 7 % 4) * .3, 1.2, 1.4 + i * 5 % 3 * .7); } g.globalCompositeOperation = "source-over"; }
       // lamps: position follows the roll of each ship
       const lx = xA + 24 - tA * R * -34, Lb = [bx + 28 * zB, by + bobB - 35 * zB];
       shine(Lb[0], by + 1.5, h - 14, lb * (.55 + .3 * meet), "#ffcf8c", .55 + zB * .7);
       rows(5, 7); glint(.3, .52);
       // smoke, leaning back over the stern
-      for (let i = 0; i < 11; i++) { const e = (t * .075 + i / 11) % 1; put(g, D.lite, xA - 6 - e * 78, ay - 40 - Math.pow(e, .6) * 25 + Math.sin(e * 9 + t * .3) * 2.5, 3 + e * 14, 2.4 + e * 7, .42 * (1 - e) * Math.min(1, e * 9)); }
+      for (let i = 0; i < 11; i++) { const e = (t * .075 + i / 11) % 1; put(g, D.lite, xA - 6 - e * 78, ay - 40 - Math.pow(e, .6) * 25 + Math.sin(e * 9 + t * .3) * 2.5, 3 + e * 14, 2.4 + e * 7, .62 * (1 - e) * Math.min(1, e * 9)); }
       const bobA = sail(s.A, xA, ay, 1, 1, 1, tA), La = [lx, ay + bobA - 34.4 + tA * R * 24];
       shine(La[0] + 3, ay + 3, h - 6, la * .8, "#ffb454", 1);
-      rows(7, 10); glint(.52, 1.01);
+      rows(7, 10);
+      const under = (img, x, y, z, flip, a) => { g.save(); g.translate(x, y); g.transform(1, 0, Math.sin(t * .7 + x) * .05, 1, 0, 0); g.scale(flip * z, z * (1 + .05 * Math.sin(t * .9))); g.globalAlpha = a; g.drawImage(img, -78, 0, 156, 44); g.restore(); };
+      under(s.RA, xA, ay + bobA * .6 + .6, 1, 1, .5);
+      if (s.buo) { const x = w * .885, y = hz + 43, d = 43 / sd, sw = swell(x, d, t, R) * .7, tl = Math.sin(t * .9 + 1) * .09 * R, v = .35 + .3 * Math.sin(t * .8), Q = [x + Math.sin(tl) * 19, y + sw - Math.cos(tl) * 19];
+        put(g, D.deep, x, y + sw + 1.5, 15, 5, .75); g.save(); g.translate(x, y + sw); g.rotate(tl); g.globalAlpha = 1; g.drawImage(s.buo, -10, -24, 20, 28); g.restore();
+        g.globalCompositeOperation = "lighter"; put(g, D.amber, Q[0], Q[1], 13, 13, v * .8); put(g, D.pale, Q[0], Q[1], 3.4, 3.4, v + .25); g.fillStyle = "#a9cdf0"; for (let i = 0; i < 5; i++) { g.globalAlpha = .28 + .16 * Math.sin(t * 1.8 + i * 2); g.beginPath(); g.ellipse(x + (i - 2) * 3.6, y + sw + 1.3 + (i % 2) * .5, 3, .5, 0, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over"; shine(x, y + 3, h - 5, v * .5, "#ffb454", .55); }
+      glint(.52, 1.01);
       shine(La[0] + 3, ay + 20, h - 4, la * .4, "#ffb454", 1.3);
       // beams and halos
       g.globalCompositeOperation = "lighter";
-      const beam = (a, o, m, wd, hex) => { const dx = o[0] - a[0], dy = o[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, q = g.createLinearGradient(a[0], a[1], o[0], o[1]); q.addColorStop(0, k.col(hex, .62 * m)); q.addColorStop(.3, k.col(hex, .22 * m)); q.addColorStop(1, k.col(hex, .03 * m)); g.globalAlpha = 1; g.fillStyle = q; for (const v of [1, .45]) { g.beginPath(); g.moveTo(a[0] + nx * .5, a[1] + ny * .5); g.lineTo(o[0] + nx * wd * v, o[1] + ny * wd * v); g.lineTo(o[0] - nx * wd * v, o[1] - ny * wd * v); g.lineTo(a[0] - nx * .5, a[1] - ny * .5); g.fill(); } };
-      beam(La, Lb, la, 11, "#ffc77a"); beam(Lb, La, lb * (.25 + .35 * meet), 9, "#ffe0b0");
+      const beam = (a, o, m, wd) => { g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(o[1] - a[1], o[0] - a[0])); g.globalAlpha = k.cl(m, 0, 1); g.drawImage(s.ray, 0, -wd, Math.hypot(o[0] - a[0], o[1] - a[1]) * 1.06, wd * 2); g.restore(); };
+      beam(La, Lb, la * .8, 15); beam(Lb, La, lb * (.2 + .3 * meet), 12);
       const lamp = (q, m, z) => { put(g, D.amber, q[0], q[1], 36 * z, 36 * z, m * .8); put(g, D.pale, q[0], q[1], 10 * z, 10 * z, m); put(g, D.white, q[0], q[1], 3.2 * z, 3.2 * z, .3 + m * .7); g.globalAlpha = m * .55; g.fillStyle = "#ffe6b8"; g.beginPath(); g.ellipse(q[0], q[1], 17 * z, .4, 0, 0, 7); g.ellipse(q[0], q[1], .4, 10 * z, 0, 0, 7); g.fill(); };
-      lamp(La, la, 1); lamp(Lb, lb, .5 + .45 * meet);
+      lamp(La, la, 1); lamp(Lb, lb * (1 - .25 * meet), .5 + .28 * meet);
       g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; } };
 }
