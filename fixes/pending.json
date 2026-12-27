@@ -1,3 +1,5 @@
 [
- { "message_id": "1586729013798502441", "action": "set_field", "field": "Paused", "value": "⏸ 24:57 paused" }
+ { "message_id": "1586847914687463527", "action": "delete" },
+ { "message_id": "1586851758615830628", "action": "delete" },
+ { "message_id": "1586863383582351412", "action": "delete" }
 ]
