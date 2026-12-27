@@ -5844,7 +5844,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) lySen
     if (!spinDisc.state.side) { hideSheet(); setTimeout(() => { discFx.hold(); discFx.back(p); setTimeout(() => glow(c.id, ac), 860); }, 60); return; }
     const from = disc().getBoundingClientRect(), a0 = angle(disc().querySelector(".dl")), w = spinDisc.state.w, D = from.width, S = { x: from.left + D / 2, y: from.top + D / 2 };
     const bx = document.createElement("div"), car = document.createElement("div"), face = discFace(c); bx.style.cssText = "position:fixed;inset:0;z-index:60;pointer-events:none"; car.className = "dcar"; car.style.width = car.style.height = D + "px"; car.appendChild(face); bx.appendChild(car); document.body.appendChild(bx);
-    box.style.visibility = "hidden"; hideSheet(); drawNP(); setTimeout(() => { box.style.visibility = ""; }, 600);
+    box.style.visibility = "hidden"; hideSheet(); drawNP(); sheet.animate([{ transform: "none" }, { transform: "translateY(102%)" }], { duration: 460, easing: "cubic-bezier(.45,0,.75,.6)" }); setTimeout(() => { box.style.visibility = ""; }, 600);
     const t = tileOf(c.id), r = t && flat(t), vis = t && seen(r), H = innerHeight, k = (t ? r.w * .94 : 110) / D, d = D * k, line = vis ? Math.max(r.y, $("top").getBoundingClientRect().bottom) : 0;
     const E = vis ? { x: r.x + r.w / 2, y: line - d / 2 - 4 } : { x: t ? r.x + r.w / 2 : innerWidth / 2, y: t && r.y < H / 2 ? -d : H + d }, C = { x: S.x + (E.x - S.x) * .35, y: Math.min(S.y, E.y) - 70 };
     const N = 96, lift = .24, land = vis ? .84 : 1, ms = 1750, kf = [];
