@@ -344,7 +344,7 @@ function monthHighlights(ps, a, b, name) {   // 15 rivalry, 12 honeymoon, D10 al
   return out;
 }
 // 13: original release dates (Wikipedia; Hotel California and Come On Over re-checked Dec 2026); a post goes up when one turns 10, 20, 30…
-const RELEASED = { "Eagles|Hotel California": "1976-12-08", "Shania Twain|Come On Over": "1997-11-04", "Radiohead|In Rainbows": "2007-10-10", "Black Sabbath|Paranoid": "1970-09-18", "Pink Floyd|Atom Heart Mother": "1970-10-02", "Pink Floyd|The Wall": "1979-11-30", "Dire Straits|Brothers In Arms": "1985-05-13", "Pink Floyd|Delicate Sound Of Thunder": "1988-11-22", "Nirvana|Nevermind": "1991-09-24", "Nirvana|In Utero": "1993-09-21", "Nirvana|MTV Unplugged In New York": "1994-11-01", "Creed|Human Clay": "1999-09-28", "Britney Spears|Oops!... I Did It Again": "2000-05-16", "Coldplay|Parachutes": "2000-07-10", "Radiohead|Kid A": "2000-10-02", "Michael Jackson|Invincible": "2001-10-30", "Red Hot Chili Peppers|By The Way": "2002-07-09", "Evanescence|Fallen": "2003-03-04", "Green Day|American Idiot": "2004-09-21", "Bruno Mars|Doo-Wops & Hooligans": "2010-10-04", "Black Sabbath|13": "2013-06-10", "Daft Punk|Random Access Memories": "2013-05-17", "Red Hot Chili Peppers|Unlimited Love": "2022-04-01" };
+let RELEASED = {}; try { const R = JSON.parse(fs.readFileSync("released.json", "utf8")); for (const c of CDS) if (R[c.id]) RELEASED[c.a + "|" + c.t] = R[c.id]; } catch (e) {}   // original release dates, by CD id; the main page uses the same file
 function anniversaries(force) {
   const d = new Date(now + TZ), md = force || (String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0")), out = [];
   for (const [k, iso] of Object.entries(RELEASED)) {
