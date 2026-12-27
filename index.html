@@ -2616,7 +2616,7 @@ const spinDisc = (() => {
     if (run && Math.abs(speed() - w) > (speed() ? 3 : 0)) hold(); if (!run && (w || speed())) wake();
   }
   pose();
-  return { tick, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, goal, run: !!run, raf: !!raf, turn }; } };
+  return { tick, turn(s) { if (s === side) return; side = s; hint = .085; wake(); }, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, goal, run: !!run, raf: !!raf, turn }; } };
 })();
 
 // ---------- Lyrics & meaning: one sheet, three tabs, on top of the player or the song list ----------
@@ -5768,6 +5768,96 @@ lyFollow = (function (f) { return function (jump) { if (jump || Date.now() > lyH
 }
 $("plPause").addEventListener("click", () => { if (lyPend) lyArm(lyPend.pid, 0, 4000); });   // one Discord edit at a time
 document.addEventListener("visibilitychange", () => { if (document.hidden) lySend(); }); addEventListener("pagehide", lySend);
+</script>
+<script id="endfxjs">
+// ---------- EXAMPLES, not live: what happens when a CD has played to its end. ?end=a turns to its cover, ?end=b goes back to its place on the shelf, ?end=c makes room for the next CD ----------
+// Only something to look at: it never writes a play, the queue, a pause or a stop. Skipped when the page is hidden, late or set to reduced motion
+(function () { try {
+  const kind = new URLSearchParams(location.search).get("end"); if (!/^[abc]$/.test(kind || "")) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)"), sheet = $("plSheet"), box = $("plDisc"), tick0 = spinDisc.tick;
+  const wait = (ms) => new Promise((k) => setTimeout(k, ms)), inOut = (x) => x * x * (3 - 2 * x), done = (a) => new Promise((k) => { a.onfinish = a.oncancel = k; });
+  let cur = null, timer = null, show = null;   // cur: the album that is on and when it ends; show: the animation that is running
+  const inPlayer = () => openSheet === sheet && !infoUp && !seekDrag && sheet.classList.contains("show");
+  function check() {
+    const n = nowPlaying(), now = Date.now();
+    if (cur && (!n || n.p.id !== cur.p.id)) {
+      const c = cur; cur = null; clearTimeout(timer);
+      if (now >= c.end - 60 && now - c.end < 1500 && now - c.seen < 2500 && !document.hidden && !calm.matches && !stoppedMap()[c.p.id] && !undone[c.p.id]) ended(c.p); else if (kind === "b") discFx.release();
+    }
+    if (!n || n.paused || n.p.kind === "song" || document.hidden) { if (cur && kind === "b") discFx.release(); cur = null; return; }
+    const z = pauseOf(n.p), end = n.p.t + z.off + n.len * 1000; cur = { p: n.p, end, seen: now }; clearTimeout(timer);
+    if (end - now < 1500) { if (kind === "b" && !openSheet) discFx.hold(); timer = setTimeout(check, Math.max(20, end - now + 15)); }
+  }
+  setInterval(check, 500);
+  spinDisc.tick = function (n) { check(); if (show) { show.next = n; return; } return tick0(n); };
+  const live = (s) => show === s && inPlayer() && !document.hidden;
+  function over(s) { if (show !== s) return; show = null; s.anims.forEach((a) => a.cancel()); if (inPlayer()) tick0(nowPlaying()); }
+  const drop = () => { if (show) over(show); };
+  new MutationObserver(() => { if (show && !inPlayer()) drop(); }).observe(sheet, { attributes: true, attributeFilter: ["class", "inert"] });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
+  [box, $("plImg")].forEach((e) => e.addEventListener("click", drop, true));
+
+  function ended(p) {
+    const c = byId[p.cd]; if (!c) return; if (show) drop();
+    if (kind === "b") return shelf(p, c);
+    if (!inPlayer() || !spinDisc.state.side) return;
+    const s = show = { anims: [], next: null }; (kind === "a" ? cover(s) : change(s)).catch(() => {}).then(() => over(s));
+  }
+  const disc = () => box.querySelector(".pdf > .dface:last-child");
+  const angle = (dl) => { const m = new DOMMatrix(getComputedStyle(dl).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
+  function brake(s, upright) {   // the motor lets go: it rolls out from the speed it had. Upright: it stops with the print the right way up
+    const dl = disc().querySelector(".dl"), a = angle(dl), w = Math.max(60, spinDisc.state.w); let d = w * 1.05, T = 2.1;
+    if (upright) { d = ((-a % 360) + 360) % 360; if (d < 95) d += 360; T = Math.min(4.4, Math.max(1.7, 2 * d / w)); }
+    const m = Math.min(3, w * T / d), k = []; for (let i = 0; i <= 60; i++) { const u = i / 60; k.push({ transform: "rotate(" + (a + d * (m * (u * u * u - 2 * u * u + u) + 3 * u * u - 2 * u * u * u)).toFixed(3) + "deg)" }); }
+    const r = dl.animate(k, { duration: T * 1000, fill: "forwards" }); s.anims.push(r); tick0(null); return done(r);
+  }
+  async function cover(s) {   // 1. slows down, stops upright, turns over to the cover
+    await brake(s, true); if (!live(s)) return;
+    await wait(420); if (!live(s)) return; spinDisc.turn(0); await wait(1500);
+    if (!live(s) || !s.next) return; spinDisc.turn(1); tick0(s.next); box.querySelectorAll(".pdf > .dface").forEach((f) => f.getAnimations().forEach((a) => a.finish()));   // a queue goes on: the cover is the next CD's by now, and turns over to its disc
+  }
+  async function change(s) {   // 3. slows down, slides out, and the next one drops onto the hub
+    await brake(s, false); for (let i = 0; i < 80 && !s.next && live(s); i++) await wait(100);
+    if (!live(s) || !s.next) return; await wait(160); const old = disc(), n = nowPlaying(); if (!live(s) || !n) return;
+    tick0(Object.assign({}, n, { paused: true })); const f = disc(); if (f === old) return; [old, f].forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
+    const W = box.offsetWidth, far = -(box.getBoundingClientRect().left + W * 1.15), out = [], sh = (y, b, o) => "0 0 0 .5px rgba(0,0,0,.5), 0 " + y + "px " + b + "px rgba(0,0,0," + o + ")";
+    for (let i = 0; i <= 40; i++) { const u = i / 40, up = inOut(Math.min(1, u / .32)), g = Math.max(0, (u - .2) / .8), x = far * g * g * (1.6 - .6 * g); out.push({ transform: "translate3d(" + x.toFixed(1) + "px," + (-W * .03 * up).toFixed(1) + "px,0) scale(" + (1 + .05 * up).toFixed(4) + ") rotate(" + (x / (W / 2) * 24).toFixed(1) + "deg)", boxShadow: sh((1 + 17 * up).toFixed(1), (3 + 27 * up).toFixed(1), .4) }); }   // it is lifted off the hub first, then goes
+    old.style.zIndex = 1; const o = old.animate(out, { duration: 920, fill: "forwards" }); done(o).then(() => old.remove());
+    const y = -W * .02, fall = [];   // falls faster and faster, lands, gives once
+    for (let i = 0; i <= 60; i++) { const u = i / 60, g = u < .62 ? 1 - Math.pow(u / .62, 2.2) : 0, b = u > .62 ? Math.sin((u - .62) / .38 * Math.PI * 2) * Math.exp(-(u - .62) / .38 * 2.6) : 0; fall.push({ opacity: Math.min(1, u / .2), transform: "translate3d(0," + (y * g).toFixed(2) + "px,0) scale(" + (1 + .2 * g - .026 * b).toFixed(4) + ")", boxShadow: sh((1 + 40 * g).toFixed(1), (3 + 46 * g).toFixed(1), (.35 + .1 * g).toFixed(2)) }); }
+    await done(f.animate(fall, { duration: 820, delay: 640, fill: "backwards" })); if (live(s)) await wait(120);
+  }
+  // 2. back to its place on the shelf
+  const flat = (e) => { let x = 0, y = 0; for (let n = e; n; n = n.offsetParent) { x += n.offsetLeft + (n === e ? 0 : n.clientLeft); y += n.offsetTop + (n === e ? 0 : n.clientTop); } return { x, y: y - scrollY, w: e.offsetWidth, h: e.offsetHeight }; };
+  const tileOf = (id) => { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'); return t && t.offsetWidth ? t : null; };
+  const seen = (r) => Math.min(r.y + r.h, innerHeight) - Math.max(r.y, $("top").getBoundingClientRect().bottom) >= 24;
+  function glow(id, ac) {
+    const t = tileOf(id); if (!t || openSheet || document.hidden || !seen(flat(t))) return; const base = getComputedStyle(t).boxShadow, g = (r, b, o) => "0 0 0 " + r + "px color-mix(in srgb, " + ac + " " + o + "%, transparent), 0 0 " + b + "px " + b / 4 + "px color-mix(in srgb, " + ac + " " + o + "%, transparent)";
+    t.animate([{ boxShadow: g(0, 4, 0), zIndex: 2 }, { boxShadow: g(2, 34, 95), zIndex: 2, offset: .2, easing: "ease-in-out" }, { boxShadow: g(1.5, 26, 70), zIndex: 2, offset: .5, easing: "ease-in-out" }, { boxShadow: g(0, 8, 0), zIndex: 2 }], { duration: 1900, easing: "ease-out" });
+    t.animate([{ transform: "none" }, { transform: "translateY(3px) scale(.99)", offset: .12 }, { transform: "scale(1.035)", offset: .4, easing: "ease-in-out" }, { transform: "none" }], { duration: 900, easing: "ease-out" });
+    const im = t.querySelector("img"); if (im) im.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.22)", offset: .2, easing: "ease-in-out" }, { filter: "brightness(1)" }], { duration: 1900, easing: "ease-out" });
+  }
+  function shelf(p, c) {
+    const ac = getComputedStyle($("np")).getPropertyValue("--np-ac").trim() || "var(--accent-hi)";
+    if (!openSheet) { discFx.back(p); setTimeout(() => glow(c.id, ac), 860); return; }
+    if (!inPlayer() || (qRunning() && Q.items.some((it) => !it.pid))) return;   // with a queue on, the player stays open for the next CD
+    if (!spinDisc.state.side) { hideSheet(); setTimeout(() => { discFx.hold(); discFx.back(p); setTimeout(() => glow(c.id, ac), 860); }, 60); return; }
+    const from = disc().getBoundingClientRect(), a0 = angle(disc().querySelector(".dl")), w = spinDisc.state.w, D = from.width, S = { x: from.left + D / 2, y: from.top + D / 2 };
+    const bx = document.createElement("div"), car = document.createElement("div"), face = discFace(c); bx.style.cssText = "position:fixed;inset:0;z-index:60;pointer-events:none"; car.className = "dcar"; car.style.width = car.style.height = D + "px"; car.appendChild(face); bx.appendChild(car); document.body.appendChild(bx);
+    box.style.visibility = "hidden"; hideSheet(); drawNP(); setTimeout(() => { box.style.visibility = ""; }, 600);
+    const t = tileOf(c.id), r = t && flat(t), vis = t && seen(r), H = innerHeight, k = (t ? r.w * .94 : 110) / D, d = D * k, line = vis ? Math.max(r.y, $("top").getBoundingClientRect().bottom) : 0;
+    const E = vis ? { x: r.x + r.w / 2, y: line - d / 2 - 4 } : { x: t ? r.x + r.w / 2 : innerWidth / 2, y: t && r.y < H / 2 ? -d : H + d }, C = { x: S.x + (E.x - S.x) * .35, y: Math.min(S.y, E.y) - 70 };
+    const N = 96, lift = .24, land = vis ? .84 : 1, ms = 1750, kf = [];
+    for (let i = 0; i <= N; i++) { const u = i / N, l = inOut(Math.min(1, u / lift)); let x = S.x, y = S.y - 14 * l, s = 1 + .07 * l, tilt = 0;
+      if (u > lift) { const v = Math.min(1, (u - lift) / (land - lift)), q = v * v * v * (v * (6 * v - 15) + 10), i2 = 1 - q; x = i2 * i2 * S.x + 2 * i2 * q * C.x + q * q * E.x; y = i2 * i2 * (S.y - 14) + 2 * i2 * q * C.y + q * q * E.y; s = 1.07 * Math.pow(k / 1.07, q); tilt = Math.sin(Math.PI * q); }
+      if (u > land) { const v = (u - land) / (1 - land); y = E.y + (d + 8) * Math.pow(v, 1.9); }
+      kf.push({ transform: "translate3d(" + (x - D / 2).toFixed(2) + "px," + (y - D / 2).toFixed(2) + "px,0) perspective(" + Math.round(D * 4) + "px) rotateX(" + (30 * tilt).toFixed(2) + "deg) rotateY(" + ((E.x < S.x ? -22 : 22) * tilt).toFixed(2) + "deg) scale(" + s.toFixed(4) + ")" }); }
+    const fly = car.animate(kf, { duration: ms, fill: "both" }), T = ms / 1000;
+    face.querySelector(".dl").animate([{ transform: "rotate(" + a0 + "deg)" }, { transform: "rotate(" + (a0 + w * T * .6) + "deg)" }], { duration: ms, fill: "both", easing: "cubic-bezier(.3,.5,.6,1)" });
+    if (vis) bx.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 0 0)", offset: land }, { clipPath: "inset(0 0 " + (H - line) + "px 0)", offset: land }, { clipPath: "inset(0 0 " + (H - line) + "px 0)" }], { duration: ms, fill: "both" });   // from here it goes in behind the cover
+    const end = () => bx.remove(); done(fly).then(() => { end(); if (vis) glow(c.id, ac); }); setTimeout(end, ms + 1500); document.addEventListener("visibilitychange", end, { once: true });
+  }
+} catch (e) { console.error("end", e); } })();
 </script>
 </body>
 </html>
