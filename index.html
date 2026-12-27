@@ -5601,13 +5601,17 @@ window.lapseDev = { heatOf, allPlays, openLapse, state: () => ({ p, playing, cur
   .dcar, .dshade { position: absolute; left: 0; top: 0; will-change: transform; }
   .dshade { border-radius: 50%; background: radial-gradient(circle closest-side, rgba(0,0,0,.75) 0 74%, rgba(0,0,0,.4) 86%, transparent 100%); } .dcar .dface > i { will-change: transform; }
   #np img { transition: opacity .16s; } #np.dwait img { opacity: .1; }
+  /* the tray: slides out from under the Now playing bar, takes the disc, slides back in */
+  .dtray { position: fixed; left: 0; right: 0; z-index: 14; overflow: hidden; pointer-events: none; }
+  .dtray > div { position: absolute; border-radius: 6px 6px 16px 16px; background: linear-gradient(180deg, #0c0e0d, #2a2e2c 60%, #343937); box-shadow: 0 5px 0 #101312, 0 6px 0 rgba(255,255,255,.12), 0 16px 22px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.09); will-change: transform; }
+  .dtray .dwell { position: absolute; border-radius: 50%; background: radial-gradient(circle closest-side, #050606 0 17%, #3b413e 18% 20%, #1a1d1c 21% 70%, #202422 71% 97%, #0b0d0c 98%); box-shadow: inset 0 3px 7px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.13); }
   /* lyrics you can tap */
   .ly.real .l { position: relative; cursor: pointer; }
   .ly .l.hit::before { content: ""; position: absolute; inset: 0 -10px; border-radius: 10px; background: var(--accent-hi); opacity: 0; pointer-events: none; animation: lyHit .7s ease-out; }
   @keyframes lyHit { 0% { opacity: 0; transform: scale(.97); } 18% { opacity: .38; transform: none; } 100% { opacity: 0; } }
 </style>
 <script id="discfxjs">
-// ---------- the disc comes out: discFace(c) draws a CD; tapping a cover flies it into the Now playing bar, Stop sends it back ----------
+// ---------- the disc comes out: discFace(c) draws a CD; tapping a cover flies it onto the tray that slides out of the Now playing bar, Stop sends it back ----------
 let discPics = null; const discImgs = {};   // discs.json: photos of the real discs, { "<cd id>": { u, x, y, r } }
 const discLoad = (async () => {
   for (let i = 0; i < 5 && !discPics; i++) { try { const r = await fetch("./discs.json"), j = r.ok ? await r.json() : null; if (j && typeof j === "object") discPics = j; } catch (e) {} if (!discPics) await new Promise((k) => setTimeout(k, 2000 * (i + 1))); }
@@ -5637,6 +5641,26 @@ const discFx = (() => {
   const flat = (e) => { let x = 0, y = 0; for (let n = e; n; n = n.offsetParent) { x += n.offsetLeft + (n === e ? 0 : n.clientLeft); y += n.offsetTop + (n === e ? 0 : n.clientTop); } return { x, y: y - scrollY, w: e.offsetWidth, h: e.offsetHeight }; };   // where it is without the small scale and slide effects
   const head = () => $("top").getBoundingClientRect().bottom;
   const slot = () => { const r = $("top").getBoundingClientRect(); return { x: r.left + np.offsetLeft + np.clientLeft + npImg.offsetLeft + npImg.offsetWidth / 2, y: r.top + np.offsetTop + np.clientTop + npImg.offsetTop + npImg.offsetHeight / 2, w: npImg.offsetWidth }; };
+  const TILT = 50, bay = (() => {   // the tray, one at a time. The disc's centre is the point it tilts around, so a disc that lands with the same tilt lies exactly in the well
+    let t = null;
+    const kill = (x) => { if (t === x) t = null; x.el.remove(); };
+    const slide = (x, rate) => { x.a.onfinish = null; x.a.updatePlaybackRate(rate); x.a.play(); };
+    return {
+      spot(P) { const r = $("top").getBoundingClientRect(), top = r.top + np.offsetTop + np.offsetHeight, d = Math.round(Math.min(132, np.offsetWidth * .36)); return { top, d, P, x: r.left + np.offsetLeft + np.offsetWidth / 2, y: top + Math.round(d * .37) }; },
+      open(S) {
+        if (t && Math.abs(t.S.x - S.x) < 1 && Math.abs(t.S.top - S.top) < 1 && t.S.P === S.P) { slide(t, 1); t.well.textContent = ""; return t; }
+        if (t) kill(t);
+        const el = document.createElement("div"), pl = document.createElement("div"), well = document.createElement("div"), m = Math.round(S.d * .07), w = S.d + m * 6, h = S.d + m * 3; el.className = "dtray"; well.className = "dwell";
+        el.style.top = S.top + "px"; el.style.height = Math.round(S.d * .95) + "px"; pl.style.cssText = "width:" + w + "px;height:" + h + "px;left:" + (S.x - w / 2) + "px;top:" + (S.y - S.top - m * 1.5 - S.d / 2) + "px"; well.style.cssText = "width:" + S.d + "px;height:" + S.d + "px;left:" + m * 3 + "px;top:" + m * 1.5 + "px";
+        pl.appendChild(well); el.appendChild(pl); document.body.appendChild(el);
+        const pose = (y) => "perspective(" + S.P + "px) rotateX(" + TILT + "deg) translateY(" + y.toFixed(1) + "px)", far = -(h * 1.45);
+        const x = t = { el, pl, well, S, pose, a: pl.animate([{ transform: pose(far), easing: "cubic-bezier(.3,.1,.3,1)" }, { transform: pose(3), offset: .88, easing: "ease-out" }, { transform: pose(0) }], { duration: 430, fill: "both" }) };
+        setTimeout(() => kill(x), 9000); return x;
+      },
+      shut(x, then) { if (!x || t !== x) { if (then) then(); return; } slide(x, -1); x.a.onfinish = () => { kill(x); if (then) then(); }; },
+      kill(x) { if (x) kill(x); }
+    };
+  })();
   const wait = () => np.classList.toggle("dwait", [...live].some((f) => f.waits));
   function track(a, b, c1, c2, straight) {   // straight out of the cover, then a curve; measured by length so the speed is even
     const pts = straight.map((p) => [p[0], p[1], 0]), st = straight[straight.length - 1] || a, N = 48;
@@ -5655,11 +5679,11 @@ const discFx = (() => {
       ks.push({ transform: "translate3d(" + (f.x - D / 2 + 5 * f.z).toFixed(2) + "px," + (f.y - D / 2 + f.s * D * .05 + 30 * f.z).toFixed(2) + "px,0) scale(" + (f.s * (1.02 + .16 * f.z)).toFixed(4) + ")", opacity: ((f.o == null ? 1 : f.o) * (.62 - .26 * f.z)).toFixed(3) }); kc.push({ transform: "rotate(" + (-26 + f.ry * .8 + f.rx * 1.3 + 22 * i / N).toFixed(1) + "deg)" }); }   // the light hardly moves: only with the tilt
     const a = car.animate(k, { duration: ms, fill: "both" }), spin = []; for (let i = 0; i <= 12; i++) spin.push({ transform: "rotate(" + (turns(i / 12) * 360).toFixed(1) + "deg)" });
     const o = { duration: ms, fill: "both" }, b = face.querySelector(".dl").animate(spin, o), g = face.querySelector(".ds").animate(kc, o), sa = sh.animate(ks, o);
-    const fl = { c, box, car, face, a, all: [a, b, g, sa], base: scrollY, end(fade) { if (!live.delete(fl)) return; a.onfinish = null; wait(); const x = () => box.remove(); if (!fade) return x(); const z = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "both" }); z.onfinish = z.oncancel = x; setTimeout(x, fade + 80); } };
+    const fl = { c, box, car, face, a, all: [a, b, g, sa], base: scrollY, end(fade) { if (!live.delete(fl)) return; a.onfinish = null; wait(); if (fl.tray) fl.well ? bay.kill(fl.tray) : bay.shut(fl.tray); const x = () => box.remove(); if (!fade) return x(); const z = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "both" }); z.onfinish = z.oncancel = x; setTimeout(x, fade + 80); } };
     live.add(fl); setTimeout(() => fl.end(), ms + 5000); return fl;   // never left behind, whatever the browser does
   }
   function turnBack(f) {   // undone or swapped in mid-air: the same way back into the cover
-    if (f.back || f.landed) { if (f.landed) f.end(120); return; } f.back = true; f.waits = false; wait();
+    if (f.back || f.landed) { if (f.landed) f.end(120); return; } f.back = true; f.waits = false; wait(); bay.shut(f.tray); f.tray = null;
     f.all.forEach((x) => { x.reverse(); x.playbackRate = -1.5; }); f.a.onfinish = () => f.end();
   }
   function out(id, tile, pid) {   // from the cover into the bar
@@ -5668,19 +5692,24 @@ const discFx = (() => {
     const dusty = tile.classList.contains("wiping") || tile.classList.contains("cleaning");   // a dusty cover is cleaned first
     setTimeout(() => {
       if (!can() || np.hidden || !tileOf(id) || !plays.some((p) => p.id === pid)) return; const n = nowPlaying(); if (!n || n.p.id !== pid) return;
-      const r = flat(tile), H = head(), E = slot(); if (Math.min(r.y + r.h, innerHeight) - Math.max(r.y, H) < 24) return;
-      const D = Math.round(r.w * .94), line = Math.max(r.y, H), x = r.x + r.w / 2, up = line - D / 2 - 3, dist = Math.hypot(x - E.x, up - E.y), k = E.w / D;
+      const r = flat(tile), H = head(); if (Math.min(r.y + r.h, innerHeight) - Math.max(r.y, H) < 24) return;
+      const D = Math.round(r.w * .94), line = Math.max(r.y, H), E = bay.spot(Math.round(D * 5)), x = r.x + r.w / 2, up = line - D / 2 - 3, dist = Math.hypot(x - E.x, up - E.y), k = E.d / D;
       const w = lob(E, x - E.x, Math.min(170, 56 + dist * .22), (c2) => track(null, [E.x, E.y], [x, Math.max(20, up - Math.max(16, Math.min(dist, up) * .34))], c2, [[x, line + D / 2 + 2], [x, up]]), D, k);
-      const lean = (x - E.x) / Math.max(60, dist), ms = Math.max(700, Math.min(830, 600 + w.L * .4));
-      const f = launch(c, D, line, (t) => { const p = w.at(pace(t, .5, .9)), z = Math.sin(Math.PI * p.q); return { x: p.x, y: p.y, z, s: 1 + (k - 1) * soft(p.q) + .1 * z, rx: 34 * z, ry: -26 * z * lean }; }, ms, (t) => 2.6 * Math.pow(t, 2.1));
-      Object.assign(f, { kind: "in", pid, waits: true }); wait();
+      const lean = (x - E.x) / Math.max(60, dist), ms = Math.max(760, Math.min(880, 660 + w.L * .4)), V = innerHeight;
+      const f = launch(c, D, V, (t) => { const p = w.at(pace(t, .5, .9)), z = Math.sin(Math.PI * p.q); return { x: p.x, y: p.y, z, s: 1 + (k - 1) * soft(p.q) + .1 * z, rx: TILT * soft(p.q) + 14 * z, ry: -26 * z * lean }; }, ms, (t) => 2 * soft(t));
+      let clear = 0; while (clear < 1 && w.at(pace(clear, .5, .9)).q <= 0) clear += .01; const cut = "inset(0 0 " + (V - line).toFixed(1) + "px 0)";   // behind its cover until it is all out, then in front of everything
+      f.all.push(f.box.animate([{ clipPath: cut }, { clipPath: cut, offset: clear }, { clipPath: "inset(0)", offset: clear }, { clipPath: "inset(0)" }], { duration: ms, fill: "both" }));
+      Object.assign(f, { kind: "in", pid, waits: true, line, tray: bay.open(E) }); wait();
       if (!dusty) tile.animate([{ transform: "none" }, { transform: "translateY(3px) scale(.985)", offset: .4 }, { transform: "none" }], { duration: 360, easing: "ease-in-out" });   // the cover gives as the disc leaves it
-      f.a.onfinish = () => {   // it drops in: the bar gives a little, the cover takes the disc's place
+      f.a.onfinish = () => {   // it lands in the tray, the tray gives a little and takes it in, and the cover comes up in the bar
         if (!plays.some((p) => p.id === pid) || np.hidden) return f.end(80);
-        f.landed = true; f.waits = false; wait();
-        const hit = []; for (let i = 0; i <= 24; i++) { const t = i / 24, y = 8.4 * Math.sin(t * 9.4) * Math.exp(-4.4 * t); hit.push({ transform: "translateY(" + y.toFixed(2) + "px) scale(" + (1 - Math.abs(y) * .0016).toFixed(4) + ")" }); } hit[24] = { transform: "none" };
-        np.animate(hit, { duration: 520 }); npImg.animate([{ transform: "scale(.8)" }, { transform: "scale(1.09)", offset: .42, easing: "ease-in-out" }, { transform: "scale(.985)", offset: .72, easing: "ease-in-out" }, { transform: "scale(1)" }], { duration: 420, delay: 40, fill: "backwards", easing: "cubic-bezier(.2,.8,.3,1)" });
-        f.face.animate([{ transform: "none" }, { transform: "translateY(" + (6 / k).toFixed(1) + "px) scale(.9)" }], { duration: 120, easing: "ease-out", fill: "both" }); f.end(140);
+        const y = f.tray; f.landed = true; y.well.replaceChildren(f.face); f.well = true; f.box.style.visibility = "hidden";
+        const give = []; for (let i = 0; i <= 16; i++) { const t = i / 16; give.push({ transform: y.pose(0) + " translateZ(" + (-9 * Math.sin(t * 8) * Math.exp(-4 * t)).toFixed(2) + "px)" }); } give[16] = { transform: y.pose(0) };
+        y.pl.animate(give, { duration: 260 }).onfinish = () => bay.shut(y, () => {
+          if (!live.has(f)) return; f.waits = false; f.tray = null; f.end(); if (np.hidden) return;
+          np.animate([{ transform: "none" }, { transform: "translateY(-3px)", offset: .3, easing: "ease-in-out" }, { transform: "translateY(1px)", offset: .65, easing: "ease-in-out" }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+          npImg.animate([{ transform: "scale(.8)" }, { transform: "scale(1.09)", offset: .42, easing: "ease-in-out" }, { transform: "scale(.985)", offset: .72, easing: "ease-in-out" }, { transform: "scale(1)" }], { duration: 420, fill: "backwards", easing: "cubic-bezier(.2,.8,.3,1)" });
+        });
       };
     }, dusty ? 430 : 70);
   }
@@ -5715,7 +5744,7 @@ const discFx = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { live.forEach((f) => f.end()); release(); } });
   $("undo").addEventListener("click", () => live.forEach((f) => {   // taken back while it flies
     if (f.kind !== "in" || plays.some((p) => p.id === f.pid)) return; const t = tileOf(f.c.id); turnBack(f);
-    if (t && f.back) f.box.style.top = (Math.max(flat(t).y, head()) - f.box.offsetHeight) + "px"; }));
+    if (t && f.back) f.box.style.top = (Math.max(flat(t).y, head()) - f.line) + "px"; }));
   $("grid").addEventListener("pointerdown", (e) => { const t = e.target.closest(".tile"); if (t) discPhoto(t.dataset.id); }, { passive: true });
   return { out, back, hold, release, calm() { live.forEach((f) => f.end(110)); release(); } };
 })();
