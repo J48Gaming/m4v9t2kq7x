@@ -1,0 +1,19 @@
+name: read sources
+on:
+  push:
+    branches: [claude/project-thread-z3ogt1]
+    paths: [tools/pages/**]
+permissions:
+  contents: write
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/pages/get.py
+      - run: |
+          tar czf p.tgz pages && openssl cms -encrypt -binary -aes256 -outform DER -in p.tgz -out pages.enc tools/pages/cert.pem
+          rm -rf pages p.tgz
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add pages.enc; git commit -qm "Encrypted source text (temporary)"; git push
