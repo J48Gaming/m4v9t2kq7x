@@ -1,0 +1,63 @@
+import json, os, sys, mimetypes
+os=__import__("os"); os.makedirs("/tmp/scantest",exist_ok=True)
+from playwright.sync_api import sync_playwright
+R=sys.argv[1] if len(sys.argv)>1 else "/home/claude/m4v9t2kq7x"; ok=0; bad=0
+def check(n,c,i=""):
+    global ok,bad
+    ok+=bool(c); bad+=not c; print("PASS" if c else "FAIL",n,"" if c else str(i)[:300])
+rid="aaaaaaaa-0000-4000-8000-000000000001"; TR=[("One More Time",320),("Aerodynamic",212),("Digital Love",301),("Harder, Better, Faster, Stronger",224)]
+def rel(i,title,tr,bc="724384960650",rg="g1"): return {"id":i,"title":title,"barcode":bc,"date":"2001-03-12","country":"XE","status":"Official","artist-credit":[{"name":"Daft Punk","joinphrase":"","artist":{"genres":[]}}],"release-group":{"id":rg,"first-release-date":"2001-03-12","genres":[{"name":"french house","count":9},{"name":"electronic","count":5}],"secondary-types":[]},"cover-art-archive":{"front":True},"media":[{"format":"CD","track-count":len(tr),"tracks":[{"title":t,"length":s*1000,"recording":{}} for t,s in tr]}]}
+mode={"mb":"ok","post":200}; posts=[]; ext=[]
+def route(r):
+    u=r.request.url; m=r.request.method
+    if u.startswith("http://localhost/"):
+        p=u[17:].split("?")[0] or "index.html"; f=os.path.join(R,p)
+        if p=="plays.json": return r.fulfill(status=200,content_type="application/json",body='{"messages":[]}')
+        if os.path.isfile(f): return r.fulfill(status=200,content_type={"mjs":"text/javascript","js":"text/javascript","wasm":"application/wasm","html":"text/html"}.get(p.split(".")[-1],mimetypes.guess_type(p)[0] or "application/json"),body=open(f,"rb").read())
+        return r.fulfill(status=404,body="")
+    ext.append(u)
+    if "musicbrainz.org" in u:
+        H={"access-control-allow-origin":"*"}
+        if mode["mb"]=="down": return r.abort()
+        if mode["mb"]=="busy": mode["mb"]="ok"; return r.fulfill(status=503,headers=H,body="{}")
+        C=json.loads(open(R+"/index.html").read().split("const CDS = ")[1].split("];\n")[0]+"]"); wall=next(c for c in C if c["id"]=="tame-impala-currents")
+        if "query=" in u:
+            out=[] if mode["mb"]=="none" else [rel(rid,"Discovery",TR)]+([rel(rid[:-1]+"2","Discovery (Tour Edition)",TR+[("Extra",100)],rg="g2")] if mode["mb"]=="two" else [])
+            if mode["mb"]=="own": out=[rel(rid,"Currents (CD)",[tuple(t) for t in wall["tr"]])]
+            return r.fulfill(status=200,headers=H,content_type="application/json",body=json.dumps({"releases":out}))
+        x=rel(rid,"Discovery",TR) if mode["mb"]!="own" else rel(rid,"Currents (CD)",[tuple(t) for t in wall["tr"]])
+        return r.fulfill(status=200,headers=H,content_type="application/json",body=json.dumps(x))
+    if "itunes.apple.com" in u: 
+        cb=u.split("callback=")[1].split("&")[0] if "callback=" in u else "x"; return r.fulfill(status=200,content_type="text/javascript",body=cb+'({"results":[]})')
+    if "discord.com/api/webhooks" in u:
+        if m=="POST": posts.append(json.loads(r.request.post_data))
+        return r.fulfill(status=mode["post"],content_type="application/json",body='{"id":"d1"}')
+    if r.request.resource_type=="image": return r.fulfill(status=200,content_type="image/svg+xml",body='<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="#b9a25a"/></svg>')
+    return r.abort()
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-video-capture=/tmp/scantest/cam.mjpeg"])
+    def page(w=390,h=844,dark=True,cam=True):
+        c=b.new_context(viewport={"width":w,"height":h},color_scheme="dark" if dark else "light",device_scale_factor=2)
+        c.add_init_script("try{localStorage.setItem('cdlog-tour-last',String(Date.now()))}catch(e){}"+("" if cam else "navigator.mediaDevices.getUserMedia=()=>Promise.reject(new Error('no'))"))
+        g=c.new_page(); g.errs=[]; g.on("pageerror",lambda e:g.errs.append(str(e))); g.route("**/*",route); g.goto("http://localhost/index.html"); g.wait_for_timeout(1500); return g
+    g=page(); check("nothing scan-related loads at start",not any("zxing" in u or "musicbrainz" in u for u in ext),ext)
+    n0=g.evaluate("plays.length")
+    if g.evaluate("innerWidth<900"): g.click("#mbtn"); g.wait_for_timeout(500)
+    g.screenshot(path="/tmp/scantest/1menu.png"); g.click("#scBtn"); g.wait_for_selector("#scCam:not([hidden])",timeout=8000); g.wait_for_timeout(150); g.screenshot(path="/tmp/scantest/2cam.png")
+    g.wait_for_selector("#scOne:not([hidden])",timeout=30000); g.wait_for_timeout(600); g.screenshot(path="/tmp/scantest/3found.png")
+    check("camera reads the barcode and finds the CD",g.inner_text("#scT")=="Discovery",g.inner_text("#scSheet")); check("length shown",g.inner_text("#scL")=="4 tracks · 17:37",g.inner_text("#scL"))
+    check("camera is off after the read",g.evaluate("!document.querySelector('#scCam video').srcObject"))
+    check("nothing posted before the tap",not posts,posts); mode["post"]=500; g.click("#scAdd"); g.wait_for_timeout(400); check("failed send says so, can retry",g.is_enabled("#scAdd") and "send" in g.inner_text("#scMsg"),g.inner_text("#scMsg"))
+    posts.clear(); mode["post"]=200; g.evaluate("$('scAdd').click();$('scAdd').click()"); g.wait_for_timeout(500); check("one post with barcode and release",len(posts)==1 and json.loads(posts[0]["embeds"][0]["footer"]["text"][4:])==["724384960650","mb",rid],posts); g.screenshot(path="/tmp/scantest/4added.png")
+    check("no play was made",g.evaluate("plays.length")==n0)
+    posts.clear()
+    def num(v,want,t=15000):
+        g.evaluate("$('scBtn').click()"); g.wait_for_timeout(450); g.fill("#scNo",v); g.evaluate("$('scForm').requestSubmit()"); g.wait_for_function("(w)=>document.querySelector('#scSheet').innerText.includes(w)",arg=want,timeout=t); return True
+    g.close(); g=page(cam=False)
+    check("no camera: number box",num("724384960650","Discovery")); mode["mb"]="busy"; check("busy database is asked again",num("724384960650","4 tracks"))
+    check("bad number",num("12345","isn't a CD barcode")); mode["mb"]="none"; check("not found",num("724384960650","Not found")); mode["mb"]="own"; check("already on the shelf",num("724384960650","Already on your shelf") and not g.is_visible("#scAdd")); g.screenshot(path="/tmp/scantest/5own.png")
+    mode["mb"]="two"; check("two CDs, one barcode: choose",num("724384960650","Tour Edition")); g.click("#scMany button"); g.wait_for_selector("#scOne:not([hidden])"); check("chosen one opens",True); mode["mb"]="down"; check("offline says so",num("724384960650","Couldn't reach",60000)); mode["mb"]="ok"; g.click("#scAgain"); g.wait_for_selector("#scOne:not([hidden])",timeout=9000); check("Try again finds it",g.inner_text("#scAgain")=="Scan again")
+    check("no post from any of that",not posts,posts); check("no page errors",not g.errs,g.errs); g.close()
+    g=page(1240,860,False,True); g.click("#scBtn"); g.wait_for_selector("#scOne:not([hidden])",timeout=30000); g.wait_for_timeout(600); g.screenshot(path="/tmp/scantest/6wide.png"); check("no page errors, wide and light",not g.errs,g.errs)
+    b.close()
+print(ok,"ok",bad,"failed")
