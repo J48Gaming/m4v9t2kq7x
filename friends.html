@@ -21,19 +21,19 @@
   .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   h1 { font-size: 28px; letter-spacing: -.02em; margin: 0; } h1 i { font-style: normal; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { color: var(--muted); margin: 2px 0 18px; font-size: 14px; }
-  .live { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; } .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 10px var(--ac); animation: pulse 2s infinite; }
+  .top .live { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; } .top .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 10px var(--ac); animation: pulse 2s infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
   h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ac); margin: 30px 0 12px; font-weight: 800; }
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); } .reveal.in { opacity: 1; transform: none; }
   /* now playing */
-  .now { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; background: var(--card); border: 1px solid var(--line); }
+  .now { position: relative; overflow: hidden; overflow: clip; border-radius: 24px; padding: 18px; background: var(--card); border: 1px solid var(--line); }
   .now .glow { position: absolute; inset: -40%; background-size: cover; background-position: center; filter: blur(50px) saturate(1.4); opacity: .45; z-index: 0; }
   .now > *:not(.glow) { position: relative; z-index: 1; }
   .now .k { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--ac); display: flex; gap: 8px; align-items: center; }
   .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; } .eq span { width: 3px; background: var(--ac); border-radius: 2px; animation: eq 1s ease-in-out infinite; } .eq span:nth-child(2) { animation-delay: -.3s; } .eq span:nth-child(3) { animation-delay: -.6s; }
   @keyframes eq { 0%,100% { height: 3px; } 50% { height: 12px; } } .paused .eq span { animation: none; height: 4px; }
   .np { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
-  .np img { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex: none; background: #0a2419; box-shadow: 0 12px 34px rgba(0,0,0,.5); animation: breathe 5s ease-in-out infinite; } .paused .np img { animation: none; filter: saturate(.6); }
+  .np > img { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex: none; background: #0a2419; box-shadow: 0 12px 34px rgba(0,0,0,.5); animation: breathe 5s ease-in-out infinite; } .paused .np > img { animation: none; filter: saturate(.6); }
   @keyframes breathe { 50% { transform: scale(1.03); } }
   .np b { display: block; font-size: 20px; line-height: 1.15; } .np .a { color: var(--muted); } .np .tr { margin-top: 8px; font-size: 14px; } .np .tr em { font-style: normal; color: var(--muted); }
   .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); margin-top: 14px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ac), #2ec8c0); border-radius: 2px; transition: width 1s linear; }
@@ -41,6 +41,33 @@
   .off { color: var(--muted); }
   .next { margin-top: 12px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; } .next::-webkit-scrollbar { display: none; }
   .next div { flex: none; width: 70px; } .next img { width: 70px; height: 70px; border-radius: 10px; object-fit: cover; display: block; background: #0a2419; } .next span { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the song's own scene, the CD itself and the words */
+  .stage { height: 0; margin: 0 -18px; overflow: hidden; pointer-events: none; transition: height .9s cubic-bezier(.3,.7,.2,1), margin .9s cubic-bezier(.3,.7,.2,1); } .stage.on { height: 176px; margin: -18px -18px 10px; }
+  .stage .sv { position: absolute; left: 0; right: 0; top: 0; height: 182px; opacity: 0; transition: opacity 1.4s ease; -webkit-mask: linear-gradient(#000 74%, transparent 96%); mask: linear-gradient(#000 74%, transparent 96%); } .stage .sv.on { opacity: 1; } .stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .cdh { flex: none; width: min(146px, 36vw); } .cdv { position: relative; width: 100%; aspect-ratio: 1; perspective: 900px; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; } .cdv.cover { border-radius: 14px; } .cdv:focus-visible { outline: 2px solid var(--ac); outline-offset: 4px; }
+  .cdx { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.3,1.25,.45,1); } .cdv.cover .cdx { transform: rotateY(180deg); }
+  .cdx > * { -webkit-backface-visibility: hidden; backface-visibility: hidden; } .cdx > .dface { position: absolute; inset: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.5), 0 14px 34px rgba(0,0,0,.5); }
+  .cdx > .cvr { position: absolute; inset: 3%; border-radius: 14px; overflow: hidden; transform: rotateY(180deg); background: #0a2419; box-shadow: 0 12px 34px rgba(0,0,0,.5); } .cdx > .cvr img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dface { border-radius: 50%; } .dface > i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); }
+  .dface .dl { background: #1b3a2c; will-change: transform; } .dface .dl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dface .dl .dph { inset: auto; left: 50%; top: 50%; height: auto; max-width: none; object-fit: fill; opacity: 0; transition: opacity .2s; } .dface.real .dl .dph { opacity: 1; }
+  .dface .dl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle closest-side, rgba(214,222,224,.92) 14%, rgba(168,178,181,.9) 17%, rgba(232,238,240,.92) 19%, rgba(190,200,203,.9) 27%, rgba(120,130,133,.85) 28.4%, transparent 29.4%, transparent 95.4%, rgba(225,232,235,.9) 96.4%, rgba(150,160,164,.95) 100%); } .dface.real .dl::after { opacity: 0; }
+  .dface .ds { background: repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3.5px),
+    conic-gradient(from 8deg, transparent 0deg, rgba(255,86,120,.30) 14deg, rgba(255,196,84,.36) 24deg, rgba(150,255,140,.36) 34deg, rgba(92,214,255,.40) 45deg, rgba(158,120,255,.32) 56deg, transparent 74deg, transparent 96deg, rgba(255,255,255,.34) 112deg, transparent 128deg, transparent 180deg, rgba(158,120,255,.26) 196deg, rgba(92,214,255,.34) 208deg, rgba(150,255,140,.30) 219deg, rgba(255,196,84,.30) 229deg, rgba(255,86,120,.24) 240deg, transparent 256deg, transparent 280deg, rgba(255,255,255,.26) 294deg, transparent 308deg); } .dface.real .ds { opacity: .8; }
+  .np > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .lyr { position: relative; height: 0; overflow: hidden; cursor: pointer; font-size: 17px; line-height: 1.5; font-weight: 600; transition: height .6s cubic-bezier(.3,.7,.2,1), margin .6s; -webkit-mask: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask: linear-gradient(transparent, #000 22%, #000 72%, transparent); }
+  .lyr.on { height: 128px; margin-top: 12px; } .lyr.on.open { height: min(52vh, 420px); overflow-y: auto; scrollbar-width: none; } .lyr::-webkit-scrollbar { display: none; } .lyr:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 10px; }
+  .lyr p { margin: 0; padding: 0 2px 5px; transition: opacity .3s; } .lyr.sync p { opacity: .4; } .lyr.sync p.on { opacity: 1; } .lyr::before, .lyr::after { content: ""; display: block; height: 44px; } .lyr.open::after { height: 45%; }
+  .too { color: var(--muted); font-size: 13px; margin-top: 10px; } .too:empty { display: none; } .too b { color: var(--text); }
+  /* the whole shelf */
+  .shq { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; }
+  .shg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .shg button { padding: 0; border: 0; border-radius: 10px; background: #0a2419; aspect-ratio: 1; overflow: hidden; cursor: pointer; transition: transform .2s; } .shg button:active { transform: scale(.95); } .shg button:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; } .shg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sha { display: block; margin: 12px auto 0; } @media (min-width: 560px) { .shg { grid-template-columns: repeat(6, 1fr); } .cdh { width: 176px; } }
+  dialog.cd { color: var(--text); background: #0a2017; border: 1px solid var(--line); border-radius: 26px; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: min(86vh, 860px); overflow: hidden; } dialog.cd[open] { display: flex; flex-direction: column; animation: sheet .4s cubic-bezier(.2,.8,.2,1); } dialog.cd::backdrop { background: rgba(0,8,4,.72); }
+  @keyframes sheet { from { transform: translateY(26px) scale(.98); opacity: 0; } }
+  .cdb { overflow-y: auto; padding: 24px 20px 20px; position: relative; } .cdb .cdh { width: min(230px, 62vw); margin: 0 auto 18px; } .cdb h3 { margin: 0; font-size: 22px; line-height: 1.15; text-align: center; } .cdb .m { text-align: center; color: var(--muted); margin-top: 4px; font-size: 14px; } .cdb .pl { text-align: center; color: var(--ac); font-weight: 800; font-size: 13px; margin: 10px 0 14px; }
+  .cdb ol { list-style: none; margin: 0; padding: 0; } .cdb li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .cdb li i { font-style: normal; color: var(--muted); width: 20px; text-align: right; flex: none; } .cdb li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cdb li u { text-decoration: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cdq { position: absolute; right: 12px; top: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
   /* blocks */
   .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .nums div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; } .nums b { display: block; font-size: 22px; letter-spacing: -.02em; } .nums span { color: var(--muted); font-size: 12px; }
   .row { display: flex; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: 0; }
@@ -62,7 +89,7 @@
   .chosen { display: flex; gap: 10px; align-items: center; } .chosen img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; } .chosen b { display: block; } .chosen span { color: var(--muted); font-size: 13px; }
   .other { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; align-self: flex-start; }
   .otherBox { display: none; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; } .otherBox.on { display: flex; } .noteBox.on { display: flex; flex-direction: column; } .noteBox textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 84px; resize: vertical; } .noteBox .gbtn { align-self: flex-end; } .cnt { color: var(--muted); font-size: 12px; align-self: flex-end; }
-  .guess .np img { filter: blur(18px) saturate(.6); transform: scale(1.05); } .guess .np b { letter-spacing: .3em; } .opts.live { margin-top: 14px; } .rec input, .who input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .guess .np > img { filter: blur(18px) saturate(.6); transform: scale(1.05); } .guess .np b { letter-spacing: .3em; } .opts.live { margin-top: 14px; } .rec input, .who input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
   .note { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 16px; }
   .who { display: flex; gap: 8px; margin-top: 10px; }
   .game { border-radius: 24px; padding: 18px; background: var(--card); border: 1px solid var(--line); text-align: center; }
@@ -112,7 +139,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 const sy = (t) => { const d = new Date(t); return new Date(d.getTime() + (180 + d.getTimezoneOffset()) * 6e4); };   // J's own clock (GMT+3), wherever the friend is: his days, the calendar and the daily game
 const akey = (artist, album) => norm(artist) + "|" + norm(album);   // two artists can have an album of the same name
-const FBUILD = "f13";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f14";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -136,12 +163,16 @@ async function boardGet() {
   let v = []; try { v = i < 0 ? [] : JSON.parse(d.slice(i)); } catch (e) {}
   return Array.isArray(v) ? v.filter((x) => x && x.id) : [];
 }
-async function boardLoad() { try { const v = await boardGet(); if (v) { board = v; drawMine(); drawCall(); cnKeep(); } } catch (e) {} }
+async function boardLoad() { try { const v = await boardGet(); if (v) { board = v; drawMine(); drawToo(); drawCall(); cnKeep(); } } catch (e) {} }
+function boardFit(l) {   // Discord's size limit. What nobody sees any more goes first, then who's listening, then the oldest request
+  const age = (x) => Date.now() - x.at, a = l.filter((x) => age(x) < (x.k === "too" ? 4 / 24 : 30) * 864e5).sort((x, y) => x.at - y.at);
+  while (a.length > 20 || (a.length && JSON.stringify(a).length > 3800)) { let i = a.findIndex((x) => x.k !== "too" && (x.x || age(x) > 14 * 864e5)); if (i < 0) i = a.findIndex((x) => x.k === "too"); a.splice(Math.max(0, i), 1); } return a;
+}
 async function boardEdit(fn) {   // read, change, write back (once more if it fails); newest 20 kept, well under Discord's size limit
   for (let k = 0; k < 2; k++) {
     try {
       const cur = await boardGet(); if (!cur) return null;
-      let next = fn(cur).sort((a, b) => a.at - b.at).slice(-20); while (next.length && JSON.stringify(next).length > 3800) next = next.slice(1);
+      const next = boardFit(fn(cur));
       const r = await fetch(FRIEND_HOOK + "/messages/" + boardMid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ description: "board:" + JSON.stringify(next), footer: { text: "friends requests and changers, kept by the CD Log" } }] }) });
       if (r.ok) { board = next; drawMine(); return next; }
     } catch (e) {}
@@ -177,18 +208,20 @@ function parse(data) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+let clk = 0;   // how far this device's clock is behind the real time, when that's more than a moment: the words must not drift
 let liveMid = null, live = null;   // live status message J's site edits the moment he plays, pauses, stops or swaps a CD
 async function readLive() {
-  try { if (!liveMid) liveMid = (await (await fetch("./now.json?t=" + Date.now(), { cache: "no-store" })).json()).mid; } catch (e) { return; }
+  try { if (!liveMid) { const a = Date.now(), r = await fetch("./now.json?t=" + a, { cache: "no-store" }), d = Date.parse(r.headers.get("date") || ""), off = d + 500 - (a + Date.now()) / 2; if (!+r.headers.get("age") && Math.abs(off) > 2000) clk = off; liveMid = (await r.json()).mid; } } catch (e) { return; }
   if (!liveMid || !FRIEND_HOOK) return;
   try { const m = await (await fetch(FRIEND_HOOK + "/messages/" + liveMid, { cache: "no-store" })).json(), f = ((m.embeds || [])[0] || {}).footer;
-    if (f && f.text && f.text.startsWith("now:")) { const v = JSON.parse(f.text.slice(4)); if (!live || v.at !== live.at) { live = v; renderNow(); } } } catch (e) {}
+    if (f && f.text && f.text.startsWith("now:")) { const v = JSON.parse(f.text.slice(4)); const ed = Date.parse(m.edited_timestamp || ""); v.real = Math.abs(ed - v.at) > 2000 ? ed : v.at;   // J's own clock can be off too: then Discord's time counts
+      if (!live || v.at !== live.at) { live = v; const n = nowState(); if (n && !guessed(n.p) && !document.querySelector("#now .rec.on, #now .noteBox.on") && !(document.activeElement && document.activeElement.closest("#chg, #call, #shelf"))) render(); else renderNow(); } } } catch (e) {}
 }
 function nowState() {   // what's on right now: the live status if it's newer than the synced log, else the last post
   const last = plays[plays.length - 1];
   if (live && live.at && (!last || live.at >= last.t - 5000)) {
     if (live.none) return null;
-    const len = live.len || (cdOf(live.artist, live.album) || {}).sec || 0, el = live.paused ? live.el : live.el + (Date.now() - live.at) / 1000;
+    const len = live.len || (cdOf(live.artist, live.album) || {}).sec || 0, el = live.paused ? live.el : live.el + (Date.now() + clk - live.real) / 1000;
     if (live.paused ? Date.now() - live.at < 3 * 3600e3 : el < len) {   // a pause left for hours counts as stopped, like the log
       const hit = plays.find((x) => Math.abs(x.t - live.t) < 2000 && x.artist === live.artist);
       const p = Object.assign({}, hit || { t: live.t, artist: live.artist, album: live.album, song: live.song, img: cov(live.artist, live.album) }, { secs: len, shuffle: live.shuffle || (hit && hit.shuffle), stopped: false, pausedSince: 0, pausedOff: 0 });
@@ -197,7 +230,7 @@ function nowState() {   // what's on right now: the live status if it's newer th
     if (last && Math.abs(live.t - last.t) < 2000) return null;   // the live status already saw this one end
   }
   if (!last || last.stopped) return null;
-  const now = Date.now();
+  const now = Date.now() + clk;
   if (last.pausedSince) return now - last.pausedSince < 3 * 3600e3 ? { p: last, paused: true, el: (last.pausedSince - last.t - last.pausedOff) / 1000 } : null;
   const el = (now - last.t - last.pausedOff) / 1000; return el >= 0 && el < last.secs ? { p: last, paused: false, el } : null;
 }
@@ -206,9 +239,20 @@ function trackAt(p, el) {   // current track of an album play
   let at = 0; for (let i = 0; i < c.tr.length; i++) { const [name, len] = c.tr[i]; if (el < at + len) return { n: i + 1, of: c.tr.length, name, left: at + len - el }; at += len; }
   return null;
 }
-function reactBox(p) {
+// Has this friend already guessed (or been shown) this play? J moving to another moment changes a play's start time, so the CD counts, not the exact time
+const samePlay = (a, t, p) => a === playKey(p) && Math.abs(t - p.t) < Math.max(60, p.secs) * 1000;
+const playKey = (p) => (cdOf(p.artist, p.album) || {}).id || akey(p.artist, p.album);
+function guessed(p) {
+  if (p.song || !cdOf(p.artist, p.album)) return true; let g = null, l = null; try { g = localStorage.getItem("cdf-live-" + p.t); l = JSON.parse(localStorage.getItem("cdf-live-last")); } catch (e) {}
+  if (!g && !(l && samePlay(l.cd, l.t, p))) return false;
+  if (!l || l.cd !== playKey(p) || l.t !== p.t) try { localStorage.setItem("cdf-live-last", JSON.stringify({ cd: playKey(p), t: p.t })); } catch (e) {} return true;
+}
+function openPlays() {   // the log without the CD this friend is still guessing: nothing further down may give it away
+  const s = nowState(); return !s || guessed(s.p) ? plays : plays.filter((x) => x.song || !samePlay(playKey(x), x.t, s.p));
+}
+function reactBox(p, on) {
   if (!FRIEND_HOOK) return "";
-  return '<div class="react"><button type="button" data-r="note">Send J a note</button><button type="button" data-r="rec">Rec me something</button><button type="button" data-r="love">Love this</button></div>' +
+  return '<div class="react">' + (on ? '<button type="button" data-too aria-pressed="false">I\'m listening too</button>' : "") + '<button type="button" data-r="note">Send J a note</button><button type="button" data-r="rec">Rec me something</button><button type="button" data-r="love">Love this</button></div>' + (on ? '<div class="too"></div>' : "") +
     '<div class="noteBox"><textarea maxlength="400" placeholder="Say anything, like what this song reminds you of"></textarea><span class="cnt">0 / 400</span><button type="button" class="gbtn" data-r="sendnote">Send note</button></div>' +
     '<div class="rec"><span class="lbl">FROM J\'S SHELF</span><span class="hint">Pick one of the CDs J has with him</span>' +
     '<input class="recSearch" placeholder="Search his CDs" autocomplete="off"><div class="pick"></div><div class="chosen" hidden></div>' +
@@ -227,6 +271,7 @@ function wireReact(p) {
     if (r === "ok") { btn.classList.add("sent"); say("Sent to J"); } else say(r === "limit" ? "That's a lot for one hour, try again later" : "Couldn't send, try again");
     return r;
   };
+  const too = box.querySelector("[data-too]"); if (too) too.onclick = () => tooTap(say);
   box.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
     const r = b.dataset.r;
     if (r === "love") send(b, "❤️ " + me() + " loves what you're playing", "**" + what + "** · " + p.artist);
@@ -257,36 +302,159 @@ function renderNow() {
   const box = document.getElementById("now"); if (!box) return;
   const s = nowState(), last = plays[plays.length - 1];
   if (!s) {
-    const key = "off|" + (last ? last.t : 0); if (box.dataset.key === key) return; box.dataset.key = key;
+    show.off(); const key = "off|" + (last ? last.t : 0); if (box.dataset.key === key) return; box.dataset.key = key;
     box.className = "now off reveal in"; box.innerHTML = last ? '<div class="k">LAST SPUN · ' + esc(ago(last.t + last.secs * 1000)) + '</div><div class="np">' + img(last.img) + '<div><b>' + esc(last.song || last.album) + '</b><span class="a">' + esc(last.artist) + "</span></div></div>" + reactBox(last) : '<div class="k">NOTHING SPINNING</div>';
     if (last) wireReact(last); return;
   }
   const p = s.p, total = p.secs, tr = trackAt(p, s.el), pct = total > 0 ? Math.min(100, (s.el / total) * 100) : 0;
-  const gk = "cdf-live-" + p.t; let g = null; try { g = JSON.parse(localStorage.getItem(gk)); } catch (e) {}
   const c0 = cdOf(p.artist, p.album);
-  if (!g && c0 && !p.song) return liveGuess(box, p, c0, gk, s.paused);
+  if (!guessed(p)) { show.off(); return liveGuess(box, p, c0, "cdf-live-" + p.t, s.paused); }
   const key = p.t + "|" + s.paused + "|" + (tr ? tr.n : 0) + "|" + (queue && queue.edited);
   const writing = box.dataset.key && box.dataset.key !== key && box.querySelector(".rec.on, .noteBox.on");   // a friend is writing: don't rebuild under them, catch up once they close it
   if (box.dataset.key === key || writing) {   // same song: only move the bar and the clock
     const bar = box.querySelector(".bar i"), t = box.querySelectorAll(".times span");
     if (bar) bar.style.width = pct.toFixed(2) + "%"; if (t.length === 2) { t[0].textContent = mmss(s.el); t[1].textContent = total > 0 ? "-" + mmss(total - s.el) : ""; }
-    return;
+    return show.on(box, s);
   }
-  box.dataset.key = key;
+  box.dataset.key = key; box.dataset.cd = playKey(p);
   box.className = "now reveal in" + (s.paused ? " paused" : "");
-  box.innerHTML = '<div class="glow" style="background-image:url(\'' + esc(p.img) + '\')"></div>' +
+  box.innerHTML = '<div class="glow" style="background-image:url(\'' + esc(p.img) + '\')"></div><div data-slot="stage"></div>' +
     '<div class="k"><span class="eq"><span></span><span></span><span></span></span>' + (s.paused ? "PAUSED" : p.shuffle ? "ON SHUFFLE" : "PLAYING NOW") + "</div>" +
-    '<div class="np">' + img(p.img) + "<div><b>" + esc(p.song || p.album) + '</b><span class="a">' + esc(p.artist) + (p.song && p.album ? " · " + esc(p.album) : "") + "</span>" +
+    '<div class="np"><div data-slot="disc"></div>' + "<div><b>" + esc(p.song || p.album) + '</b><span class="a">' + esc(p.artist) + (p.song && p.album ? " · " + esc(p.album) : "") + "</span>" +
     (tr ? '<div class="tr">' + esc(tr.name) + " <em>· track " + tr.n + " of " + tr.of + "</em></div>" : "") + "</div></div>" +
     '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="times"><span>' + mmss(s.el) + "</span><span>" + (total > 0 ? "-" + mmss(total - s.el) : "") + "</span></div>" +
-    reactBox(p) + (queue && queue.items && queue.items.length ? '<div class="next">' + queue.items.filter((x) => x[2] > Date.now()).slice(0, 5).map((x) => "<div>" + img(cov(x[0], x[1], 200)) + "<span>" + esc(x[1]) + "</span></div>").join("") + "</div>" : "");
-  wireReact(p);
+    '<div data-slot="words"></div>' + reactBox(p, true) + (queue && queue.items && queue.items.length ? '<div class="next">' + queue.items.filter((x) => x[2] > Date.now()).slice(0, 5).map((x) => "<div>" + img(cov(x[0], x[1], 200)) + "<span>" + esc(x[1]) + "</span></div>").join("") + "</div>" : "");
+  wireReact(p); show.on(box, s);
 }
-
+// ---------- the CD that's on: the disc itself, the song's own scene and its words. Only shown once the friend has guessed ----------
+let mainSrc = "", discPics = null;   // mainSrc: J's own page. The lyrics finder is taken from it, so there is only one copy to look after
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mkEl = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+const discLoad = fetch("./discs.json").then((r) => r.json()).then((j) => { discPics = j; }).catch(() => {});
+function discFace(c, cover) {   // like the player on J's page: the photo of his real CD, the cover as its label until that's there. .dl turns, the light on it (.ds) stays
+  const el = mkEl("div", "dface"), l = mkEl("i", "dl"), s = mkEl("i", "ds"); el.append(l, s);
+  const pic = (src, cls) => { const i = new Image(); i.alt = ""; i.draggable = false; if (cls) i.className = cls; i.src = src; l.append(i); return i; };
+  if (cover) pic(cover).onerror = (e) => e.target.remove();
+  discLoad.then(() => { const d = c && discPics && discPics[c.id]; if (!d || !d.u || !(d.r > 0)) return;
+    const i = pic(d.u, "dph"); let n = 0; i.style.width = 50 / d.r + "%"; i.style.transform = "translate(" + -100 * d.x + "%," + -100 * d.y + "%)";
+    i.onload = () => el.classList.add("real"); i.onerror = () => { if (n < 5) setTimeout(() => { i.src = d.u + "#" + n; }, 1500 * Math.pow(2, n++)); else i.remove(); }; });
+  return el;
+}
+function makeDisc(c, cover) {   // a CD you can turn over to its cover. spin(true) runs it up to speed, spin(false) lets it run down
+  const el = mkEl("div", "cdh"), v = mkEl("div", "cdv"), x = mkEl("div", "cdx"), f = discFace(c, cover), cv = mkEl("div", "cvr"); cv.innerHTML = cover ? img(cover) : ""; x.append(f, cv); v.append(x); el.append(v);
+  const label = () => v.setAttribute("aria-label", v.classList.contains("cover") ? "Show the CD" : "Show the cover"), flip = () => { v.classList.toggle("cover"); label(); };
+  v.setAttribute("role", "button"); v.tabIndex = 0; label(); v.onclick = flip; v.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+  const dl = f.querySelector(".dl"); let an = null, rate = 0, goal = 0, raf = 0, last = 0;
+  const step = (t) => { const d = Math.min(.1, (t - last) / 1000); last = t; rate += (goal - rate) * Math.min(1, d * 2.6); if (Math.abs(goal - rate) < .012) rate = goal; an.playbackRate = rate; raf = rate === goal ? 0 : requestAnimationFrame(step); };
+  return { el, spin(on) { goal = on && !calm() ? 1 : 0; if (!dl.animate || (!an && !goal)) return; if (!an) { an = dl.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 2667, iterations: Infinity }); an.playbackRate = 0; }
+    if (rate !== goal && !raf) { last = performance.now(); raf = requestAnimationFrame(step); } }, end() { cancelAnimationFrame(raf); if (an) an.cancel(); } };
+}
+function nowTrack(s) {   // the CD and song that are on, and how far into the song he is. Nothing when he's on shuffle: the order isn't known
+  const p = s.p, c = cdOf(p.artist, p.album); if (!c || !c.tr) return null;
+  if (p.song) { let i = p.track ? p.track - 1 : c.tr.findIndex((x) => x[0] === p.song); if (!c.tr[i]) i = c.tr.findIndex((x) => norm(x[0]) === norm(p.song)); return i < 0 ? null : { c, i, into: s.el, len: c.tr[i][1] }; }
+  const t = trackAt(p, s.el); return t && { c, i: t.n - 1, into: c.tr[t.n - 1][1] - t.left, len: c.tr[t.n - 1][1] };
+}
+const scenes = (() => {   // the scenes from J's landscape (scenes.js and scenes/): W, H and u as on his phone
+  const el = mkEl("div", "stage"), H = 182; let list = 0, cur = "", v = null, W = 0, K = 1, u = 1, k = null, t0 = 0, on = 0, p0 = 0, len = 240, run = false, raf = 0, last = 0, gap = 27, pace = 33, n = 0, fine = 1, inView = true;
+  const add = (src, then, bad) => { const e = mkEl("script"); e.src = src + "?v=" + ((/const BUILD = "([^"]+)"/.exec(mainSrc) || [])[1] || FBUILD); e.onload = then; e.onerror = () => { e.remove(); if (bad) bad(); }; document.head.append(e); };
+  const all = () => (typeof SC === "object" ? SC : {});
+  const canvas = (c, z) => { const w = Math.round(W * z), h = Math.round(H * z); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"); g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, H); return g; };
+  function back() { const w = el.clientWidth; if (!w || w === W && v.done) return; W = w; K = Math.min(3, devicePixelRatio || 1); u = W > 700 ? 1.42 : 1; k = skit(u); v.done = true; const g = canvas(v.b, K); g.save(); try { all()[cur].back(g, W, H, u, k); } catch (e) {} g.restore(); }
+  function draw(now) { back(); if (!W) return; const g = canvas(v.m, Math.max(1, Math.min(K, 2) * fine)), s = (now - on) / 1000; g.save(); try { all()[cur].move(g, W, H, u, k, calm() ? 60 : t0 + s, Math.max(0, Math.min(1, p0 + (run ? s / len : 0)))); } catch (e) {} g.restore(); }
+  function frame(now) { raf = 0; if (!cur || document.hidden || !inView || !el.isConnected) return; if (now - last >= gap) { const late = now - last; if (late < 300) { pace += (late - pace) * .1; if (++n > 24 && pace > gap + 20 && gap < 55) { gap += 14; fine *= .72; pace = gap; n = 0; } } last = now; draw(now); } if (!calm()) raf = requestAnimationFrame(frame); }   // a phone that can't keep up gets fewer, lighter frames
+  const wake = () => { if (!raf && cur) raf = requestAnimationFrame(frame); };
+  try { new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; wake(); }).observe(el); } catch (e) {}
+  function set(tr, paused) {
+    if (tr && list === 0) { list = 1; add("./scenes.js", () => { list = 2; }, () => setTimeout(() => { list = 0; }, 30e3)); }
+    const name = tr && tr.c.tr[tr.i][0], key = tr ? Object.keys(all()).find((q) => all()[q].cd === tr.c.id && all()[q].song.test(name)) || "" : ""; let id = key;
+    if (key && !all()[key].back) { const s = all()[key], m = s.as && all()[s.as]; if (m && m.back) { s.back = m.back; s.move = m.move; } else { id = ""; if (Date.now() - (s.asked || 0) > 60e3) { s.asked = Date.now(); add("./scenes/" + s.src + ".js", () => {}); } } }
+    if (id !== cur) {
+      const old = v; cur = id; v = null; el.classList.toggle("on", !!id); if (old) { old.el.classList.remove("on"); setTimeout(() => old.el.remove(), 1500); }
+      if (id) { const e = mkEl("div", "sv"); v = { el: e, b: mkEl("canvas"), m: mkEl("canvas"), done: false }; e.append(v.b, v.m); el.append(e); W = 0; t0 = tr.into; on = performance.now(); setTimeout(() => e.classList.add("on"), 30); }
+    }
+    if (id) { const now = performance.now(); if (Math.abs(t0 + (now - on) / 1000 - tr.into) > 3 && !paused) t0 = tr.into - (now - on) / 1000; len = tr.len || 240; run = !paused; p0 = tr.into / len - (run ? (now - on) / 1000 / len : 0); wake(); }
+  }
+  return { el, set, wake, get state() { return { cur, W, gap, fine }; } };
+})();
+const words = (() => {   // the lyrics, found by this browser on LRCLIB the way J's page does it. They are never kept anywhere but in this browser
+  const el = mkEl("div", "lyr"); el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", "Lyrics"); let eng = 0, key = "", at = [], hit = -1, ctl = null, touched = 0, again = 0;
+  const flip = () => { const s = getSelection(); if (s && !s.isCollapsed) return; el.classList.toggle("open"); touched = 0; hit = -1; follow(true); setTimeout(() => { hit = -1; follow(true); }, 650); };
+  el.onclick = flip; el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } }; ["touchmove", "wheel"].forEach((e) => el.addEventListener(e, () => { if (el.classList.contains("open")) touched = Date.now(); }, { passive: true }));
+  function engine() { if (eng === 0) { eng = null; const a = mainSrc.indexOf("const lyEngine = (() => {"), b = mainSrc.indexOf("// ENGINE-END", a); if (a > 0 && b > a) try { eng = new Function(mainSrc.slice(a, b) + "\nreturn lyEngine;")(); } catch (e) { console.warn("lyrics", e); } } return eng; }
+  function clear() { if (ctl) ctl.abort(); ctl = null; key = ""; at = []; hit = -1; el.textContent = ""; el.classList.remove("on", "open", "sync"); }
+  async function set(tr) {
+    const k = tr ? tr.c.id + "|" + tr.i : ""; if (k === key && !(again && Date.now() > again)) return; const open = el.classList.contains("open"); clear(); key = k; again = 0; if (!k || !engine()) return;
+    const my = ctl = new AbortController(); let r = null; try { r = await engine().getLyrics(tr.c, tr.i, my.signal); } catch (e) {} if (my !== ctl || key !== k) return;
+    if (!r || r.state === "offline") { again = Date.now() + 60e3; return; } if (r.state !== "ok") return;
+    const text = String(r.text || "").replace(/\r\n?/g, "\n").trim(), L = r.lines ? r.lines.map((x) => x[1]) : text.split("\n"); if (!L.some((x) => x.trim())) return;
+    if (r.lines) at = r.lines.map((x) => x[0]); else { const w = L.map((x) => (x ? 12 + x.length : 14)), sum = w.reduce((a, b) => a + b, 0); let q = 0; at = w.map((x) => { const t = tr.len * (.07 + .86 * q / sum); q += x; return t; }); }   // no real times: spread over the song, like on J's page
+    L.forEach((x) => { const d = mkEl("p"); d.dir = "auto"; d.textContent = x || "\u00a0"; el.append(d); }); el.classList.add("on"); if (open) el.classList.add("open"); follow(true);
+  }
+  function follow(jump) {
+    if (!at.length || !el.isConnected) return; const s = nowState(), tr = s && guessed(s.p) && nowTrack(s); if (!tr || tr.c.id + "|" + tr.i !== key) return;
+    let k = -1; for (let q = 0; q < at.length && at[q] <= tr.into + .4; q++) if (el.children[q].textContent.trim()) k = q; el.classList.toggle("sync", k >= 0); if (k === hit && !jump) return;
+    if (el.children[hit]) el.children[hit].classList.remove("on"); hit = k; const d = el.children[k]; if (!d) { if (jump) el.scrollTop = 0; return; } d.classList.add("on"); if (Date.now() - touched < 5000) return;
+    el.scrollTo({ top: Math.max(0, d.offsetTop - el.clientHeight * .36), behavior: jump || calm() ? "auto" : "smooth" });
+  }
+  return { el, set, follow, clear, moved() { hit = -1; el.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); follow(true); } };
+})();
+const show = (() => {   // keeps the three in the now card, also when the card is drawn again, so nothing jumps or starts over
+  let disc = null, id = "";
+  const put = (box, name, el) => { const s = box.querySelector('[data-slot="' + name + '"]'); if (s) s.replaceWith(el); return !!s; };
+  return {
+    on(box, s) {
+      const p = s.p, k = playKey(p); if (box.dataset.cd !== k) return;   // a friend is still writing under the CD before this one
+      if (k !== id) { if (disc) disc.end(); const c = cdOf(p.artist, p.album), had = id, old = disc && disc.el.isConnected ? disc.el : null; id = k; disc = makeDisc(c, p.img); if (old) old.replaceWith(disc.el);
+        if (had && !calm() && disc.el.animate) disc.el.animate([{ transform: "translateY(-9%) scale(1.09)", opacity: 0 }, { transform: "translateY(-2%) scale(1.03)", opacity: 1, offset: .5 }, { transform: "scale(.985)", offset: .78 }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.3,.7,.3,1)" }); }
+      put(box, "disc", disc.el); disc.spin(!s.paused); put(box, "stage", scenes.el); const tr = nowTrack(s); scenes.set(tr, s.paused);
+      const moved = put(box, "words", words.el); words.set(tr); if (moved) words.moved(); drawToo();
+    },
+    off() { if (disc) disc.end(); disc = null; id = ""; scenes.set(null); words.clear(); }
+  };
+})();
+// "I'm listening too": this friend's name stands on the requests board for this play, so the others see it, and J gets one message
+let tooBusy = false;
+const tooOn = (p) => { const by = new Map(); board.filter((e) => e.k === "too" && typeof e.n === "string" && samePlay(e.cd, e.t, p) && Date.now() - e.at < 4 * 3600e3).forEach((e) => by.set(cnKey(e.n), e)); return [...by.values()]; };
+function drawToo() {
+  const box = document.getElementById("now"), b = box && box.querySelector("[data-too]"), s = nowState(); if (!b || !s || box.dataset.cd !== playKey(s.p)) return;
+  const l = tooOn(s.p), mine = l.some((e) => cnKey(e.n) === cnKey(me())), who = l.filter((e) => cnKey(e.n) !== cnKey(me())).map((e) => cnName(e.n)).filter(Boolean), t = box.querySelector(".too"), say = who.length > 3 ? who.slice(0, 2).concat([who.length - 2 + " others"]) : who;
+  b.classList.toggle("sent", mine); b.setAttribute("aria-pressed", String(mine)); b.textContent = mine ? "Listening too" : "I'm listening too"; b.disabled = tooBusy;
+  const h = say.length ? say.map((x) => "<b>" + esc(x) + "</b>").join(", ").replace(/, (?!.*, )/, " and ") + (who.length === 1 ? " is" : " are") + " listening too" : ""; if (t.dataset.h !== h) { t.dataset.h = h; t.innerHTML = h; }
+}
+async function tooTap(say) {
+  const s = nowState(); if (!s || tooBusy) return; const n = cnName(me()), p = s.p;
+  if (!n) { say("Add your name first"); const i = document.querySelector("#now #whoName"); if (i) i.focus(); return; }
+  const mine = (e) => e.k === "too" && cnKey(e.n) === cnKey(n), on = tooOn(p).some(mine), e = { k: "too", id: rid(), n, cd: playKey(p), t: p.t, at: Date.now() }, was = board;
+  tooBusy = true; board = board.filter((x) => !mine(x)).concat(on ? [] : [e]); drawToo();
+  const r = await boardEdit((l) => l.filter((x) => !mine(x)).concat(on ? [] : [e])); tooBusy = false;
+  if (!r) { board = was; drawToo(); return say("Couldn't send, try again"); } drawToo(); if (on) return;
+  setTimeout(async () => { try { const v = await boardGet(); if (v && !v.some(mine) && board.some((x) => x.id === e.id)) await boardEdit((l) => (l.some(mine) ? l : l.concat([e]))); drawToo(); } catch (x) {} }, 3000 + Math.random() * 3000);   // two friends at the same moment can overwrite each other
+  let told = null; try { told = JSON.parse(localStorage.getItem("cdf-too")); } catch (x) {} if (told && samePlay(told.cd, told.t, p)) return;   // one message to J for each play
+  const tr = nowTrack(s), what = tr ? tr.c.tr[tr.i][0] : p.song || p.album; if (await tell("🎧 " + n + " is listening too", "**" + what + "** · " + p.artist) === "ok") try { localStorage.setItem("cdf-too", JSON.stringify({ cd: e.cd, t: p.t })); } catch (x) {}
+}
+// J's shelf: every CD he has with him. No ratings, moods, prices or notes
+const shelf = { q: "", all: false };
+function drawShelf() {
+  const box = document.getElementById("shelf"); if (!box || !CDS.length) return; const cols = innerWidth >= 560 ? 6 : 4;
+  box.innerHTML = '<input class="shq" placeholder="Search his CDs" aria-label="Search his CDs" autocomplete="off" value="' + esc(shelf.q) + '"><div class="shg"></div><button type="button" class="gbtn sha"></button>';
+  const q = box.querySelector(".shq"), g = box.querySelector(".shg"), more = box.querySelector(".sha"), by = (c) => c.a.replace(/^the /i, "") + " " + String(c.y);
+  const own = CDS.slice().sort((a, b) => by(a).localeCompare(by(b)));
+  const fill = () => { const f = norm(shelf.q), l = own.filter((c) => !f || norm(c.a + " " + c.t).includes(f) || (c.tr || []).some((x) => norm(x[0]).includes(f))), cut = !f && !shelf.all ? l.slice(0, cols * 3) : l;
+    g.innerHTML = cut.map((c) => '<button type="button" data-cd="' + esc(c.id) + '" aria-label="' + esc(c.t + " · " + c.a) + '">' + img(cov(c.a, c.t, 200)) + "</button>").join(""); more.hidden = !!f; more.textContent = shelf.all ? "Show less" : "All " + own.length + " CDs"; };
+  q.oninput = () => { shelf.q = q.value; fill(); }; more.onclick = () => { shelf.all = !shelf.all; fill(); if (!shelf.all) box.scrollIntoView({ block: "nearest" }); };
+  g.onclick = (e) => { const b = e.target.closest("[data-cd]"); if (b) openCD(CDS.find((c) => c.id === b.dataset.cd)); }; fill();
+}
+function openCD(c) {
+  const d = mkEl("dialog", "cd"), x = mkEl("button", "cdq"), b = mkEl("div", "cdb"), disc = makeDisc(c, cov(c.a, c.t, 600)), mine = openPlays().filter((p) => (cdOf(p.artist, p.album) || {}).id === c.id), full = mine.filter((p) => !p.song), n = full.length || mine.length, last = mine[mine.length - 1];
+  x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Close"); d.setAttribute("aria-label", c.t + " · " + c.a);
+  b.innerHTML = "<h3>" + esc(c.t) + '</h3><div class="m">' + esc(c.a) + '</div><div class="m">' + [c.y, c.g, c.sec ? dur(c.sec) : ""].filter(Boolean).map(esc).join(" · ") + '</div><div class="pl">' + (n ? (full.length ? "Played " : "Songs played ") + n + (n === 1 ? " time" : " times") + " · " + esc(ago(last.t)) : "Not played yet") + "</div><ol>" + (c.tr || []).map((t, i) => "<li><i>" + (i + 1) + "</i><span>" + esc(t[0]) + "</span><u>" + mmss(t[1]) + "</u></li>").join("") + "</ol>";
+  b.prepend(disc.el); d.append(x, b); document.body.append(d); const bye = () => { disc.end(); d.remove(); };
+  x.onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); }; d.addEventListener("close", bye); if (d.showModal) d.showModal(); else { d.setAttribute("open", ""); x.onclick = bye; } disc.spin(true);
+}
 function render() {
-  const app = document.getElementById("app"), now = sy(Date.now());
-  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - 6); const week = plays.filter((p) => sy(p.t) >= w0);
-  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), mon = plays.filter((p) => sy(p.t) >= m0);
+  const app = document.getElementById("app"), now = sy(Date.now()), seen = openPlays();
+  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - 6); const week = seen.filter((p) => sy(p.t) >= w0);
+  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), mon = seen.filter((p) => sy(p.t) >= m0);
   const albs = new Map(); week.forEach((p) => { if (!p.album) return; const ak = akey(p.artist, p.album), o = albs.get(ak) || { artist: p.artist, album: p.album, s: 0, img: p.img }; o.s += p.secs; albs.set(ak, o); });
   const top = [...albs.values()].sort((a, b) => b.s - a.s).slice(0, 5);
   const sng = new Map(), add = (name, artist, album, img) => { const k = norm(name) + "|" + artist, o = sng.get(k) || { name, artist, album, img, n: 0 }; o.n++; sng.set(k, o); };
@@ -302,30 +470,33 @@ function render() {
   h += '<section class="reveal"><h2>Guess the CD</h2><div class="game" id="game"></div></section>';
   h += '<section class="reveal"><h2>Call J\'s next CD</h2><div class="game cnx" id="call"></div></section>';
   h += '<section class="reveal"><h2>Fill J\'s changer</h2><div class="game chg" id="chg"></div></section>';
+  h += '<section class="reveal"><h2>J\'s shelf</h2><div id="shelf"></div></section>';
   const byDay = new Map(); mon.forEach((p) => { const k = dayStr(sy(p.t)), ak = akey(p.artist, p.album), v = byDay.get(k) || new Map(); v.set(ak, { s: ((v.get(ak) || {}).s || 0) + p.secs, img: p.img }); byDay.set(k, v); });
   const lead = (m0.getDay() + 6) % 7, dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
   let cal = ["M", "T", "W", "T", "F", "S", "S"].map((x) => '<div class="wd">' + x + "</div>").join("") + "<div style='background:none'></div>".repeat(lead);
   for (let d = 1; d <= dim; d++) { const v = byDay.get(dayStr(new Date(m0.getFullYear(), m0.getMonth(), d))); const a = v ? [...v.values()].sort((x, y) => y.s - x.s)[0] : null; cal += '<div' + (d === now.getDate() ? ' class="today"' : "") + ">" + (a ? img(a.img) : "") + "<i>" + d + "</i></div>"; }
   h += '<section class="reveal"><h2>' + esc(m0.toLocaleDateString([], { month: "long" })) + ' in covers</h2><div class="cal">' + cal + "</div></section>";
-  h += '<section class="reveal"><h2>Recently played</h2>' + plays.slice(-8).reverse().map((p) => '<div class="row">' + img(p.img) + '<div class="t"><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + esc(new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })) + "</span></div></div>").join("") + "</section>";
+  h += '<section class="reveal"><h2>Recently played</h2>' + seen.slice(-8).reverse().map((p) => '<div class="row">' + img(p.img) + '<div class="t"><b>' + esc(p.song || p.album) + "</b><span>" + esc(p.artist) + " · " + esc(new Date(p.t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })) + "</span></div></div>").join("") + "</section>";
   h += '<p class="foot">' + CDS.length + " CDs on the shelf · read-only · updates every few minutes</p>";
-  app.innerHTML = h; renderNow(); renderGame(); drawMine(); drawChanger(); drawCall();
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+  app.innerHTML = h; renderNow(); renderGame(); drawMine(); drawChanger(); drawCall(); drawShelf();
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .05 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 }
 // Guess the CD: one mystery cover a day, the same for every friend, from what J played in the last two weeks
 function seeded(n) { let x = n >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+function mixed(l, n) { const r = seeded(Math.floor(n / 1000) * 7919 + n % 1000), a = l.slice(); r(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }   // every order as likely as another
 function liveGuess(box, p, c0, gk, paused) {   // something is spinning: guess it before it's shown
   const gkey = "guess|" + p.t + "|" + !!paused; if (box.dataset.key === gkey) return; box.dataset.key = gkey;
-  const rnd = seeded(Math.floor(p.t / 1000)), opts = [c0, ...CDS.filter((c) => c.id !== c0.id && c.c).sort(() => rnd() - .5).slice(0, 3)].sort(() => rnd() - .5);
+  let ask = null; try { ask = JSON.parse(localStorage.getItem("cdf-live-ask")); } catch (e) {}
+  if (!ask || !samePlay(ask.cd, ask.t, p) || !Array.isArray(ask.ids)) ask = { ids: mixed(mixed(CDS.filter((c) => c.id !== c0.id && c.c), p.t).slice(0, 3).concat([c0]), p.t + 1).map((c) => c.id) };   // the same four for the whole play, also when J moves to another moment
+  ask.cd = playKey(p); ask.t = p.t; try { localStorage.setItem("cdf-live-ask", JSON.stringify(ask)); } catch (e) {} const opts = ask.ids.map((id) => CDS.find((c) => c.id === id)).filter(Boolean);
   box.className = "now reveal in guess" + (paused ? " paused" : "");
   box.innerHTML = '<div class="k"><span class="eq"><span></span><span></span><span></span></span>' + (paused ? "PAUSED · " : "") + 'GUESS WHAT I\'M PLAYING</div><div class="np">' + img(p.img) + '<div><b>? ? ?</b><span class="a">Pick the CD to see it</span></div></div>' +
     '<div class="opts live">' + opts.map((c) => '<button type="button" class="gbtn" data-lg="' + esc(c.id) + '">' + esc(c.t) + "<span>" + esc(c.a) + "</span></button>").join("") + "</div>" + reactBox(p);
   wireReact(p);
   box.querySelectorAll("[data-lg]").forEach((b) => b.onclick = () => {
     const won = b.dataset.lg === c0.id; try { localStorage.setItem(gk, JSON.stringify({ won })); } catch (e) {}
-    box.dataset.key = ""; renderNow();
-    const n = box.querySelector(".note"); if (n) n.textContent = won ? "You got it!" : "Not quite, it's this one";
+    render(); const n = document.querySelector("#now .note"); if (n) n.textContent = won ? "You got it!" : "Not quite, it's this one";
     if (me()) tell((won ? "🎯 " : "🙈 ") + me() + (won ? " guessed what you're playing" : " guessed wrong on what you're playing"), "**" + c0.t + "** \u00b7 " + c0.a + (won ? "" : " (they said " + (CDS.find((c) => c.id === b.dataset.lg) || {}).t + ")"), won ? 0x2ee66b : 0x7d8a93);
   });
 }
@@ -362,7 +533,7 @@ function drawMine() {
   const nm = norm(me()), mine = nm ? board.filter((e) => e.k === "req" && norm(e.n) === nm && Date.now() - e.at < 30 * 864e5 && CDS.some((c) => c.id === e.cd)).slice(-5).reverse() : [];
   box.hidden = !mine.length; if (!mine.length) { box.innerHTML = ""; return; }
   box.innerHTML = "<h2>Your requests</h2>" + mine.map((e) => {
-    const c = CDS.find((x) => x.id === e.cd), pl = plays.find((p) => p.t > e.at && (cdOf(p.artist, p.album) || {}).id === e.cd);
+    const c = CDS.find((x) => x.id === e.cd), pl = openPlays().find((p) => p.t > e.at && (cdOf(p.artist, p.album) || {}).id === e.cd);
     return '<div class="row">' + img(cov(c.a, c.t, 200)) + '<div class="t"><b>' + esc(e.song || c.t) + "</b><span>" + esc(e.song ? c.t + " · " + c.a : c.a) + "</span></div>" +
       '<span class="st' + (pl ? " ok" : "") + '">' + (pl ? "J played it · " + esc(ago(pl.t)) : "Waiting") + "</span></div>";
   }).join("");
@@ -371,7 +542,7 @@ function drawMine() {
 const chg = { picks: [], q: "", sent: "", fresh: -1 };
 function chgScore(ids) {   // J's last 60 days of album plays, ranked by listening time: top 5 = 1, ranks 6-15 = 0.6, played at all = 0.3
   const t0 = Date.now() - 60 * 864e5, tot = new Map();
-  plays.forEach((p) => { if (p.song || p.t < t0) return; const c = cdOf(p.artist, p.album); if (c) tot.set(c.id, (tot.get(c.id) || 0) + p.secs); });
+  openPlays().forEach((p) => { if (p.song || p.t < t0) return; const c = cdOf(p.artist, p.album); if (c) tot.set(c.id, (tot.get(c.id) || 0) + p.secs); });
   const rank = [...tot.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
   const w = (id) => { const r = rank.indexOf(id); return r < 0 ? 0 : r < 5 ? 1 : r < 15 ? .6 : .3; };
   return Math.round(100 * ids.reduce((a, id) => a + Math.min(1, w(id)), 0) / 5);
@@ -522,7 +693,7 @@ function drawCall() {
   const mk = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }, pic = (c, size) => { const im = mk("img"); im.alt = ""; im.loading = "lazy"; im.onerror = () => { im.style.visibility = "hidden"; }; im.src = c ? cov(c.a, c.t, size) : ""; return im; };
   const list = cnRead(callsTxt), albums = cnPlays(), my = cnKey(me()), e = my ? list.find((x) => cnKey(x.n) === my) : null, open = e && e.segs.find((s) => !s.to), byH = new Map(CDS.map((c) => [cnHash(c.id), c]));
   let done = open ? cnSettle(open, albums) : null, held = "";
-  if (done) { const ns = nowState(); let seen = null; try { seen = ns && localStorage.getItem("cdf-live-" + ns.p.t); } catch (x) {} if (ns && ns.p.id === done.p.id && !seen) { held = done.p.id; done = null; } }   // still guessing what's playing above: don't give it away here
+  if (done) { const ns = nowState(); if (ns && !guessed(ns.p) && !openPlays().some((x) => x.id === done.p.id)) { held = done.p.id; done = null; } }   // still guessing what's playing above: don't give it away here
   const locked = open && !done && !call.edit, sig = JSON.stringify([callsTxt, albums.length, (albums[albums.length - 1] || {}).id, my, locked, held, call.pick, call.busy, call.err, cnMonth(Date.now())]);
   if (box.dataset.sig === sig || (box.dataset.sig && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) return; box.dataset.sig = sig; box.textContent = "";
   if (locked) {
@@ -550,25 +721,26 @@ function drawCall() {
 setInterval(() => { if (!document.hidden) try { drawCall(); } catch (e) {} }, 3000);
 async function freshen() {   // a newer friends page is out: reload, unless a friend is halfway through typing
   try { const h = await (await fetch("./friends.html?v=" + Date.now(), { cache: "no-store" })).text(), m = /const FBUILD = "([^"]+)"/.exec(h);
-    const typing = [...document.querySelectorAll("textarea, input")].some((x) => x.value);
+    const typing = [...document.querySelectorAll("textarea, input")].some((x) => x.value) || document.querySelector("dialog[open]");
     if (m && m[1] !== FBUILD && !typing) location.replace(location.pathname + "?v=" + m[1]); } catch (e) {}
 }
 async function load(first) {
   let data;
   try { data = await (await fetch("./plays.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (e) { if (first) document.getElementById("app").innerHTML = '<p class="sub">Couldn\'t load the log right now.</p>'; return; }
   if (first) {
-    try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); } catch (e) {}
+    try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); mainSrc = h; } catch (e) {}
     try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
   }
   plays = parse(data); queue = data.queue || null; owner = data.owner || null; boardLoad();
-  if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg, #call")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
+  if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg, #call, #shelf")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
   render();
 }
 load(true);
-setInterval(renderNow, 1000);                                   // progress bar and track move live
+setInterval(renderNow, 1000); setInterval(() => { if (!document.hidden) words.follow(); }, 400); setInterval(() => { if (!document.hidden && nowState()) boardLoad(); }, 30000);
+                                  // progress bar and track move live
 setInterval(() => { if (!document.hidden) { load(false); freshen(); } }, 120000);   // new plays every 2 minutes, and a newer page if there is one
 freshen(); readLive(); setInterval(() => { if (!document.hidden) readLive(); }, 15000);   // pause, stop and swaps show within about 15 seconds
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); freshen(); readLive(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { readLive().finally(() => load(false)); freshen(); } });
 </script>
 </body>
 </html>
