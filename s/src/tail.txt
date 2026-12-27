@@ -1,6 +1,6 @@
   // ---------- the switch, and keeping up with the date ----------
   const sw = document.createElement("button"); sw.type = "button"; sw.className = "mi"; sw.id = "mSeason"; sw.innerHTML = "<div><b>Seasons</b><span></span></div>"; $("mDust").after(sw);
-  sw.addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-seasons", on() ? "0" : "1"); tick(); });
+  sw.addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-seasons", on() ? "0" : "1"); tick(); setTimeout(weather, 3000); });
   function tick() { try { sw.querySelector("span").textContent = on() ? "on" : "off"; sw.setAttribute("aria-pressed", on()); view(); gold(); tame(); lamp(); cast(); } catch (e) { console.warn("season", e); } }
   async function look(force) { tick(); if (new Date(Date.now() + Z).getUTCMonth() === 0) { await pull(force); tick(); } }
   const after = (f) => setTimeout(() => { try { f(); } catch (e) {} }, 0);
@@ -11,5 +11,7 @@
   new ResizeObserver(re).observe(host); let nightWas = root.classList.contains("night"); new MutationObserver(() => { const n = root.classList.contains("night"); if (n !== nightWas) { nightWas = n; re(); } }).observe(root, { attributes: true, attributeFilter: ["class"] }); if (lightQ.addEventListener) lightQ.addEventListener("change", re);
   new MutationObserver(() => { tame(); gold(); }).observe(grid, { childList: true });
   tick(); wake(); setTimeout(() => { look(); wake(); }, 900); setTimeout(() => { const e = document.createElement("script"); e.src = "./scenes.js?v=" + BUILD; e.onload = () => tick(); document.head.appendChild(e); }, 600); setInterval(() => { if (!document.hidden) look(); }, 60e3); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else { look(); wake(); } }); if (calmQ.addEventListener) calmQ.addEventListener("change", () => { stop(); G(fx); tick(); wake(); });
-  window.SEASON = { setScene, grow, yearAt, tick, look, gust, wake, S, state: () => ({ cur: cur && cur.id, on: on(), hidden: host.hidden, bits: bits.reduce((m, b) => { m[b.k] = (m[b.k] || 0) + 1; return m; }, {}), run: !!run, gap, fine, lit: host.classList.contains("lit"), show: slots.map((s) => s.id), song: topOn, scene: songScene, p: +sceneP.toFixed(3), W, H }) };
+  setTimeout(weather, 4500); setInterval(weather, 60e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(weather, 3000); });
+  const wxTest = (c, now) => { wxForced = c !== undefined; const o = c === undefined ? wxKeep() : c ? wxRead(c) : null; wxAim(o, now); return o; };   // tests: a made-up answer, null for no weather, nothing for the real one again
+  window.SEASON = { wx: wxTest, weather, setScene, grow, yearAt, tick, look, gust, wake, S, state: () => ({ cur: cur && cur.id, on: on(), hidden: host.hidden, bits: bits.reduce((m, b) => { m[b.k] = (m[b.k] || 0) + 1; return m; }, {}), run: !!run, gap, fine, lit: host.classList.contains("lit"), show: slots.map((s) => s.id), song: topOn, scene: songScene, wx: wxTo.k ? Object.assign({}, wx) : null, drops: drops.length, p: +sceneP.toFixed(3), W, H }) };
 
