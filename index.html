@@ -1231,7 +1231,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v87";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v88";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -3363,7 +3363,7 @@ function ratePid(c, i) {   // the play a score belongs to: the CD that is on, or
   const L = ratePlays().filter((p) => p.cd === c.id && p.t <= Date.now() + 60e3), n = nowPlaying(); if (n && n.p.cd === c.id && (n.p.kind !== "song" || n.p.track === i + 1)) return n.p.id;
   const p = L.filter((x) => !x.track || x.track === i + 1).pop() || L.pop(); return p ? p.pid : null;
 }
-function rateLast(c, i) { const L = ratePlays().filter((p) => p.cd === c.id); for (let k = L.length - 1; k >= 0; k--) { const s = ratesOf(L[k].pid)[i + 1]; if (s) return s; } return 0; }
+const rateOld = (pid) => { const n = nowPlaying(); if (n && n.p.id === pid) return false; const p = ratePlays().find((x) => x.pid === pid); return !p || Date.now() - p.t > 6 * 3600e3; };   // an earlier listen: its score stays out of sight, so it can't sway the next one
 function rateLocal(pid) {   // the copies on this device follow
   const o = ratesOf(pid), p = plays.find((x) => x.id === pid), q = outbox.find((x) => x.id === pid);
   if (p) { p.ratings = o; saveLog(); } if (q) { q.ratings = o; saveQ(); }
@@ -3449,7 +3449,7 @@ function rateBtns() {
   if (rt.host === "pl") set($("plRate"), true, rt.c, rt.i, rt.pid, true);
   else { const n = infoNow(), p = n && n.i >= 0 && nowPlaying(); set($("plRate"), !!p, p && n.c, p && n.i, p && p.p.id, false); }
   if (rt.host === "in") set($("inRate"), true, rt.c, rt.i, rt.pid, true);
-  else if (infoUp) { const pid = inf.tab !== "album" && (inf.c.tr || [])[inf.i] ? ratePid(inf.c, inf.i) : null; set($("inRate"), !!pid, inf.c, inf.i, pid, false); }
+  else if (infoUp) { const pid = inf.tab !== "album" && (inf.c.tr || [])[inf.i] ? ratePid(inf.c, inf.i) : null, hide = pid && ratesOf(pid)[inf.i + 1] && rateOld(pid); set($("inRate"), !!pid && !hide, inf.c, inf.i, pid, false); }
 }
 function rateShow() {
   const has = !!ratesOf(rt.pid)[rt.i + 1]; rtIn.value = rt.v; rateRun();
@@ -3457,7 +3457,7 @@ function rateShow() {
 }
 const rtSheet = (h) => $(h === "pl" ? "plSheet" : "infoSheet"), rtHost = (h) => $(h === "pl" ? "plRt" : "inRt"), rtBtn = (h) => $(h === "pl" ? "plRate" : "inRate");
 function rateOpen(host, c, i, pid) {
-  rateClose(); if (rt.end) rt.end(); Object.assign(rt, { host, c, i, pid, touched: false }); rt.v = ratesOf(pid)[i + 1] || rateLast(c, i) || 5;
+  rateClose(); if (rt.end) rt.end(); Object.assign(rt, { host, c, i, pid, touched: false }); rt.v = ratesOf(pid)[i + 1] || 5;   // never an earlier play's score
   const h = rtHost(host), sh = rtSheet(host); h.classList.remove("out"); h.appendChild(rtEl); h.hidden = false; rtEl.classList.remove("saved"); rtEl.classList.add("in"); sh.classList.remove("unrating"); sh.classList.add("rating"); Object.assign(rk, { x: 0, vx: 0, n: 1, vn: 0, s: 1, vs: 0, grab: null });
   sh.querySelectorAll(".rtnm").forEach((x) => { x.textContent = c.tr[i][0]; }); rtIn.setAttribute("aria-label", "Rating for " + c.tr[i][0]); rateShow(); rateBtns();
   if (rt.t4) { clearTimeout(rt.t4); rt.t4 = null; } else rt.top = null; if (host === "pl" && !rt.top) { const w = sh.querySelector(".plw"), low = h.getBoundingClientRect().bottom + 12 - w.getBoundingClientRect().bottom; if (low > 0) { rt.top = [w.scrollTop, w.scrollTop + low]; w.scrollTo({ top: rt.top[1], behavior: rtStill() ? "auto" : "smooth" }); } }
