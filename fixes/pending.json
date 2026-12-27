@@ -1,35 +1,3 @@
 [
- {
-  "message_id": "new-origin-27dec",
-  "action": "create",
-  "embed": {
-   "title": "💿 Origin Of Symmetry",
-   "description": "**Muse**",
-   "color": 10209628,
-   "timestamp": "2026-12-27T15:06:00.000Z",
-   "footer": {
-    "text": "pmy61ukx4om7k-e"
-   },
-   "thumbnail": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/0c/c8/0b/0cc80b73-aa09-492d-4fcc-984cab29acfa/825646096909.jpg/300x300bb.jpg"
-   },
-   "fields": [
-    {
-     "name": "Length",
-     "value": "51:37",
-     "inline": true
-    },
-    {
-     "name": "Genre",
-     "value": "Indie & Modern Rock",
-     "inline": true
-    },
-    {
-     "name": "Released",
-     "value": "2001",
-     "inline": true
-    }
-   ]
-  }
- }
+ { "message_id": "1586729013798502441", "action": "set_field", "field": "Paused", "value": "⏸ 24:57 paused" }
 ]
