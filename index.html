@@ -528,6 +528,11 @@
   .intxt.ly { white-space: pre-wrap; font-size: 17px; line-height: 1.65; }
   .ly .l { transition: opacity .3s, color .3s; } .ly.sync .l { opacity: .45; } .ly.sync .l.on { opacity: 1; font-weight: 700; } .intxt .cr a { color: inherit; }
   .intxt p { margin: 0 0 1em; white-space: pre-line; } .intxt p:last-child { margin-bottom: 0; } .intxt .cr { font-size: 12.5px; color: var(--muted); }
+  .fcts { list-style: none; margin: 0; padding: 0; } .fcts li { padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--muted) 22%, transparent); line-height: 1.5; } .fcts li:first-child { border-top: 0; padding-top: 2px; } .intxt .fcts + .cr { margin: 2px 0 1.7em; } .intxt .cr + .fcts { margin-top: 1.5em; } .intxt > .cr:last-child { margin-bottom: 0; }
+  #endFact { display: flex; align-items: flex-start; flex: 1; min-width: 0; margin: 0 0 6px; border-radius: 14px; background: rgba(127,127,127,.12); animation: npIn .35s cubic-bezier(.2,.8,.2,1); } #endFact[hidden] { display: none; }
+  #endFact button { border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; } #endFact .efb { flex: 1; min-width: 0; padding: 10px 0 10px 13px; text-align: left; } #endFact .efx { flex: none; width: 44px; min-height: 44px; color: var(--muted); font-size: 13px; }
+  #endFact b { display: block; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #endFact span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; } #endFact button:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: -2px; border-radius: 14px; }
+  @media (min-width: 900px) { #endFact { max-width: 680px; margin: 0 auto 6px; } } @media (prefers-reduced-motion: reduce) { #endFact { animation: none; } }
   .inmsg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 60%; text-align: center; color: var(--muted); font-size: 15px; animation: swapIn .28s cubic-bezier(.2,.8,.2,1); }
   .inmsg button { border: 0; border-radius: 999px; padding: 11px 20px; font: inherit; font-weight: 700; background: rgba(127,127,127,.18); color: var(--text); cursor: pointer; }
   .insk { animation: inSk .3s .15s ease both; } .insk i { display: block; height: 12px; margin: 0 0 16px; border-radius: 6px; background: rgba(127,127,127,.18); animation: inPulse 1.5s ease-in-out infinite; } .insk i.gap { margin-bottom: 38px; }
@@ -657,14 +662,14 @@
 <div id="dscrim"></div>
 <nav id="side" aria-label="Menu"><div class="sidehead"><b>CD <i>Log</i></b><button type="button" id="sideX" aria-label="Close menu">✕</button></div><input id="find" type="search" placeholder="Find a CD…" autocomplete="off" enterkeyhint="search" aria-label="Find a CD"><div id="fres" hidden></div><div class="sideprim"><button type="button" id="pick5">Pick 5 for me</button><button type="button" id="qbtn">Queue 5</button></div><div class="sgh">Listening</div><button type="button" class="mi" id="mSess"><div><b id="mSessT">Listening session</b><span id="mSessS">start when you sit down, stop when done, get a summary</span></div></button><button type="button" class="mi" id="mToday"><div><b>History</b><span>fix or remove plays, today or earlier</span></div></button><button type="button" class="mi" id="mQuiz"><div><b>Quick quiz</b><span>one-tap questions, as many as you like</span></div></button><div class="sgh">Statistics</div><button type="button" class="mi" id="mStats"><div><b>Stats &amp; records</b><span>your numbers and personal bests</span></div></button><button type="button" class="mi" id="mRot"><div><b>Rotation</b><span>which CDs you played each month</span></div></button><button type="button" class="mi" id="mCal"><div><b>Calendar</b><span>a cover for every day you listened</span></div></button><button type="button" class="mi" id="mShare"><div><b>Share cards</b><span>week, month and songs, for your story</span></div></button><button type="button" class="mi" id="mDust"><div><b>Dust</b><span id="mDustSub">covers you haven't played gather dust</span></div></button><div class="sgh">Backup &amp; sync</div><button type="button" class="mi" id="mAuto"><div><b>Auto-sync</b><span>keep the log copied every 5 minutes</span></div></button><button type="button" class="mi" id="bkBtn"><div><b>Copy backup</b><span>all your plays, copied as text</span></div></button><button type="button" class="mi" id="rsBtn"><div><b>Restore backup</b><span>paste a backup to merge it back in</span></div></button><textarea id="bk" hidden></textarea><div class="mtools"><button type="button" id="rsGo" hidden>Merge this backup in</button></div></nav>
 <main id="main">
-<div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div><div class="nptr"><em></em><u></u></div><div class="npbar nps"><i></i></div></div><small></small></div></div>
+<div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div><div class="nptr"><em></em><u></u></div><div class="npbar nps"><i></i></div></div><small></small></div><div id="endFact" hidden><button type="button" class="efb"><b></b><span></span></button><button type="button" class="efx" aria-label="Close">✕</button></div></div>
 <div id="reqs" hidden><div class="rqh">Requests</div><div class="rqrow"></div></div>
 <div id="grid" class="grid"></div>
 <div id="foot"><div id="pend" hidden></div></div>
 </main>
 <div id="scrim"></div>
 <div id="iscrim"></div>
-<div id="infoSheet" class="sheet" role="dialog" aria-label="Lyrics and meaning" inert><div class="grab"></div><div class="shead"><div id="inCv"><img id="inImg" alt=""></div><div id="inTx"><b id="inT"></b><div class="inln"><span id="inA"></span><button type="button" id="inRate" class="rtb" aria-expanded="false" hidden>Rate</button></div></div><button type="button" class="instep" id="inPrev" aria-label="Previous track">‹</button><button type="button" class="instep" id="inNext" aria-label="Next track">›</button></div><div id="inTabs" role="tablist" aria-label="Lyrics and meaning"><button type="button" role="tab" id="inTabLyrics" data-tab="lyrics" aria-controls="inBody">Lyrics</button><button type="button" role="tab" id="inTabSong" data-tab="song" aria-controls="inBody">Song</button><button type="button" role="tab" id="inTabAlbum" data-tab="album" aria-controls="inBody">Album</button></div><div id="inRt" class="rthost" hidden></div><div id="inBody" role="tabpanel" tabindex="0"></div></div>
+<div id="infoSheet" class="sheet" role="dialog" aria-label="Lyrics and meaning" inert><div class="grab"></div><div class="shead"><div id="inCv"><img id="inImg" alt=""></div><div id="inTx"><b id="inT"></b><div class="inln"><span id="inA"></span><button type="button" id="inRate" class="rtb" aria-expanded="false" hidden>Rate</button></div></div><button type="button" class="instep" id="inPrev" aria-label="Previous track">‹</button><button type="button" class="instep" id="inNext" aria-label="Next track">›</button></div><div id="inTabs" role="tablist" aria-label="Lyrics and meaning"><button type="button" role="tab" id="inTabLyrics" data-tab="lyrics" aria-controls="inBody">Lyrics</button><button type="button" role="tab" id="inTabSong" data-tab="song" aria-controls="inBody">Song</button><button type="button" role="tab" id="inTabFacts" data-tab="facts" aria-controls="inBody">Facts</button><button type="button" role="tab" id="inTabAlbum" data-tab="album" aria-controls="inBody">Album</button></div><div id="inRt" class="rthost" hidden></div><div id="inBody" role="tabpanel" tabindex="0"></div></div>
 <div id="songSheet" class="sheet" role="dialog" aria-label="Log songs"><div class="grab"></div><div class="shead"><img id="ssImg" alt=""><div><b id="ssAlb"></b><span id="ssArt"></span><button type="button" id="ssInfo">Lyrics &amp; meaning</button></div></div><div id="ssList" data-anim="1" class="tracks"></div><button type="button" id="ssEarly">I played this whole CD earlier</button><div id="ssEarlyBox" hidden><input id="ssWhen" type="datetime-local" aria-label="When you played it"><button type="button" id="ssEarlyGo">Log it</button></div></div>
 <div id="ldSheet" class="sheet" role="dialog" aria-label="In the player"><div class="grab"></div><div class="shead"><div><b>In the player</b><span id="ldSub"></span></div></div><div class="tracks"><div id="ldTray" class="tray"></div><div id="ldAct"></div><div id="ldPick" hidden><input id="ldSearch" type="search" placeholder="Search a CD to put in…" autocomplete="off" style="display:block;width:calc(100% - 8px);margin:4px;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--muted);background:transparent;color:var(--text);padding:9px 12px"><div id="ldGrid" class="qgrid"></div></div><div id="ldHow">Fills itself: CDs you queue go in first, and every CD you tap goes in too. When all 5 slots are full, the disc you played longest ago comes out.</div></div><div id="ldNote"></div><div class="p5bar"><button type="button" id="ldClear">Empty the player</button><button type="button" id="ldDone" class="go">Done</button></div></div>
 <div id="siriSheet" class="sheet" role="dialog" aria-label="Which CD?"><div class="grab"></div><div class="shead"><div><b>Which CD?</b><span id="siriSub"></span></div></div><div class="tracks"><div id="siriPick"></div></div></div>
@@ -3119,7 +3124,19 @@ const lyEngine = (() => {
 async function getLyrics(c, i, signal) { return lyEngine.getLyrics(c, i, signal); }
 async function getAbout(c, signal, i) { return lyEngine.getAbout(c, signal, i); }
 // ENGINE-END
-const INFO_TABS = ["lyrics", "song", "album"];
+const INFO_TABS = ["lyrics", "song", "facts", "album"];
+const factP = {};
+function getFacts(id) {   // facts/<CD>.json: { src: [[name, url]], album: [[text, source]], songs: { "1": [[text, source]] } }, or null when that CD has none yet
+  return factP[id] || (factP[id] = fetch("./facts/" + id + ".json?v=" + BUILD).then((r) => { if (r.status === 404) return null; if (!r.ok) throw new Error("facts " + r.status); return r.json(); }).catch((e) => { delete factP[id]; throw e; }));
+}
+function factList(el, F, L) {   // facts from one page together, with one credit under them
+  const by = new Map(); L.forEach(([t, s]) => by.set(s, (by.get(s) || []).concat(t)));
+  by.forEach((ts, s) => {
+    const ul = document.createElement("ul"), p = document.createElement("p"), a = document.createElement("a"), src = F.src[s] || ["", ""]; ul.className = "fcts"; ul.setAttribute("role", "list");
+    ts.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }); el.appendChild(ul);
+    if (/^https?:/.test(src[1])) { p.className = "cr"; a.href = src[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = src[0]; p.appendChild(a); el.appendChild(p); }
+  });
+}
 const inf = { c: null, i: 0, tab: "lyrics", key: "", player: false, follow: false, ctl: null, seq: 0, timer: null, from: null, at: 0 };
 function infoNow() {   // the CD and track that are on right now; i is -1 when the track can't be told
   const n = nowPlaying(); if (!n) return null; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title); if (!c) return null;
@@ -3199,16 +3216,18 @@ async function infoLoad() {
   const div = (cls) => { const d = document.createElement("div"); d.className = cls; return d; };
   const sk = div("insk"); sk.setAttribute("aria-hidden", "true"); [72, 58, 80, 64, 76, 50, 68, 60].forEach((w, k) => { const l = document.createElement("i"); l.style.width = (tab === "lyrics" ? w : k % 4 === 3 ? 55 : 100 - k % 3 * 4) + "%"; if (k % 4 === 3) l.className = "gap"; sk.appendChild(l); });
   put(sk); body.setAttribute("aria-busy", "true");
-  let r; try { r = await (tab === "lyrics" ? getLyrics(c, i, ctl.signal) : getAbout(c, ctl.signal, tab === "song" ? i : null)); } catch (e) { r = null; }
+  const FP = tab === "facts" || tab === "album" ? getFacts(c.id).catch(() => undefined) : null;
+  let r; try { r = await (tab === "facts" ? FP.then((F) => F === undefined ? null : { state: "ok" }) : tab === "lyrics" ? getLyrics(c, i, ctl.signal) : getAbout(c, ctl.signal, tab === "song" ? i : null)); } catch (e) { r = null; }
+  const F = FP && await FP, FL = F ? (tab === "album" ? F.album : (F.songs || {})[i + 1]) || [] : [];
   if (tok !== inf.seq || !infoUp) return;   // you moved on while this was loading
   body.removeAttribute("aria-busy"); r = r || { state: "offline" };
-  if (r.state === "offline") { const m = div("inmsg"), t = document.createElement("div"), b = document.createElement("button"); t.textContent = "Couldn't load"; b.type = "button"; b.textContent = "Try again"; b.addEventListener("click", () => { infoLoad(); body.focus({ preventScroll: true }); }); m.append(t, b); put(m); return; }
+  if (r.state === "offline" && !FL.length) { const m = div("inmsg"), t = document.createElement("div"), b = document.createElement("button"); t.textContent = "Couldn't load"; b.type = "button"; b.textContent = "Try again"; b.addEventListener("click", () => { infoLoad(); body.focus({ preventScroll: true }); }); m.append(t, b); put(m); return; }
   const text = String((tab === "lyrics" ? r.state === "ok" && r.text : r.text) || "").replace(/\r\n?/g, "\n").replace(/^\s*\n|\s+$/g, "");
-  if (!text) { const m = div("inmsg"); m.textContent = tab !== "lyrics" ? "Nothing on Wikipedia" : r.state === "instrumental" ? "Instrumental" : "No lyrics found"; put(m); return; }
+  if (!text && !FL.length) { const m = div("inmsg"); m.textContent = tab === "facts" ? "No facts yet" : tab !== "lyrics" ? "Nothing on Wikipedia" : r.state === "instrumental" ? "Instrumental" : "No lyrics found"; put(m); return; }
   const el = div("intxt" + (tab === "lyrics" ? " ly" : "")); el.dir = "auto";
   if (tab === "lyrics") lySet(el, r.lines, text, (c.tr[i] || [])[1] || 0);
-  else { text.split(/\n\s*\n/).forEach((x) => { const q = document.createElement("p"); q.textContent = x; el.appendChild(q); }); if (r.url) { const q = document.createElement("p"), k = document.createElement("a"); q.className = "cr"; k.href = r.url; k.target = "_blank"; k.rel = "noopener"; k.textContent = r.src || "Wikipedia"; q.appendChild(k); el.appendChild(q); } }
-  put(el); if (tab === "lyrics") { lyUser = 0; lyFollow(true); }
+  else if (text) { text.split(/\n\s*\n/).forEach((x) => { const q = document.createElement("p"); q.textContent = x; el.appendChild(q); }); if (r.url) { const q = document.createElement("p"), k = document.createElement("a"); q.className = "cr"; k.href = r.url; k.target = "_blank"; k.rel = "noopener"; k.textContent = r.src || "Wikipedia"; q.appendChild(k); el.appendChild(q); } }
+  factList(el, F, FL); put(el); if (tab === "lyrics") { lyUser = 0; lyFollow(true); }
 }
 $("plLy").addEventListener("click", () => { const n = infoNow(); if (n) openInfo(n.c, n.i, "lyrics", true); });
 $("plMe").addEventListener("click", () => { const n = infoNow(); if (n) openInfo(n.c, n.i, "song", true); });
@@ -3220,10 +3239,33 @@ $("inTabs").addEventListener("keydown", (e) => {
   const L = (inf.c && (inf.c.tr || []).length) ? INFO_TABS : ["album"], k = L.indexOf(inf.tab), to = { ArrowRight: (k + 1) % L.length, ArrowLeft: (k + L.length - 1) % L.length, Home: 0, End: L.length - 1 }[e.key];
   if (to === undefined) return; e.preventDefault(); infoTab(L[to], true);
 });
+const endFact = (() => {   // when a whole CD has played to its end: one fact about the album where the bar was, for 10 minutes. Only reads what is playing, never changes it
+  const KEY = "cdlog-endfact-v1", box = $("endFact"), st = () => { try { return JSON.parse(store.get(KEY)) || {}; } catch (e) { return {}; } }; let shown = "", busy = "";
+  function ended() {   // the newest play, if it's an album that ended by itself a moment ago
+    if (!syncTried || nowPlaying() || !$("np").hidden) return null; const now = Date.now(), all = plays.concat([syncedLast, Q.now].filter((x) => x && x.id && !plays.some((p) => p.id === x.id)));
+    const p = all.reduce((a, x) => (x.t <= now && (!a || x.t > a.t) ? x : a), null);
+    if (!p || p.kind === "song" || !byId[p.cd] || p.stopped || stoppedMap()[p.id] || (syncedLast && syncedLast.id === p.id && syncedLast.stopped)) return null;
+    const z = pauseOf(p), ago = now - p.t - z.off - (p.secs || 0) * 1000; return !z.since && p.secs && ago > 3000 && ago < 600e3 ? p : null;
+  }
+  function hide() { box.hidden = true; shown = ""; }
+  async function tick() {
+    if (document.hidden) return; const p = ended(); if (!p) { if (shown) hide(); return; }
+    if (shown === p.id || busy === p.id || st().off === p.id) return; busy = p.id;
+    try {
+      const F = await getFacts(p.cd), L = (F && F.album) || [], c = byId[p.cd]; if (!L.length) return; const q = ended(); if (!q || q.id !== p.id) { busy = ""; return; }
+      const s = st(), at = (s.cd = s.cd || {})[p.cd] || ["", -1]; if (at[0] !== p.id) { s.cd[p.cd] = [p.id, (at[1] + 1) % L.length]; store.set(KEY, JSON.stringify(s)); }   // the next fact each time this CD ends
+      box.dataset.cd = p.cd; box.querySelector("b").textContent = c.t; box.querySelector("span").textContent = L[s.cd[p.cd][1] % L.length][0]; box.hidden = false; shown = p.id; busy = "";
+    } catch (e) { setTimeout(() => { busy = ""; }, 30000); }
+  }
+  box.querySelector(".efb").addEventListener("click", () => { const c = byId[box.dataset.cd]; if (c) openInfo(c, 0, "album", false); });
+  box.querySelector(".efx").addEventListener("click", () => { const s = st(); s.off = shown; store.set(KEY, JSON.stringify(s)); hide(); });
+  setInterval(tick, 1000); document.addEventListener("visibilitychange", tick);
+  return { tick, hide };
+})();
 const infoHash = location.hash;   // read before the launch-link code below clears it
-function infoLink(hash) {   // #info=<cd id>:<track number>:<lyrics|song|album>
+function infoLink(hash) {   // #info=<cd id>:<track number>:<lyrics|song|facts|album>
   try {
-    const m = /[#&]info=([^&]+)/.exec(hash); if (!m) return; const x = /^([^:]+):(\d{1,3}):(lyrics|song|album)$/.exec(decodeURIComponent(m[1])); if (!x) return;
+    const m = /[#&]info=([^&]+)/.exec(hash); if (!m) return; const x = /^([^:]+):(\d{1,3}):(lyrics|song|facts|album)$/.exec(decodeURIComponent(m[1])); if (!x) return;
     const c = CDS.find((d) => d.id === x[1]), i = x[2] - 1, tr = (c && c.tr) || []; if (!c || (tr.length ? !tr[i] : x[3] !== "album")) return;
     const rest = location.hash.slice(1).split("&").filter((q) => !/^info=/.test(q)).join("&"); history.replaceState(null, "", location.pathname + location.search + (rest ? "#" + rest : ""));   // used once, so a reload doesn't open it again
     openInfo(c, i, x[3], false);
