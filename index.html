@@ -1228,7 +1228,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v90";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v91";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -1804,11 +1804,21 @@ $("mShare").addEventListener("click", viaMenu(openShare));
 
 // ---------- Now playing: the latest play on this phone, while it should still be spinning ----------
 let syncedLast = null, syncedAt = 0, qPulledOnce = false; const bootT = Date.now();   // the newest play from any device, refreshed from the synced log
+function syncPick(L) {   // the newest play post. A queue CD can't start while the CD before it is paused, so a queue post from during a pause never takes the paused CD's place
+  const last = L[L.length - 1], ts = [];
+  for (let i = L.length - 1; i >= 0 && i >= L.length - 15; i--) {
+    const m = L[i], e = m.embeds[0], id = (e.footer && e.footer.text) || "", f = (n) => ((e.fields || []).find((x) => x.name === n) || {}).value, pz = f("Stopped") ? null : parsePause(f("Paused"));
+    if (pz && pz.since) return ts.every((t) => t.q ? t.t > pz.since : t.t < pz.since) && Date.now() - pz.since < 12 * 3600e3 && !stoppedMap()[id] && !(Q.resumed && Q.resumed.pid === id && Q.resumed.at > pz.since) ? m : last;
+    const q = /^q/.test(id); if (!q && !/-e$/.test(id)) return last;   // tapped by hand: that one is on now
+    ts.push({ q, t: new Date(e.timestamp || m.timestamp).getTime() });
+  }
+  return last;
+}
 async function refreshSyncedLast() {
   try { const j0 = await fetchSynced(SYNC), qq = j0 && j0.queue; qReload();
     if (qq && qq.mid && qq.mid !== Q.annMid && !qq.paused && (qq.items || []).length && qq.items.every((x) => x[2] + x[3] * 1000 < Date.now() - 15 * 60e3)) fetch(HOOK + "/messages/" + qq.mid, { method: "DELETE" }).catch(() => {});
   } catch (e) {}
-  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); ciFeed(j); coMsgs = j.messages || []; coAt = Date.now(); const m = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }).pop(); if (!m) return;
+  try { const j = await fetchSynced(SYNC); syncedAt = Date.parse(j.updated || "") || 0; rateRead(j); ciFeed(j); coMsgs = j.messages || []; coAt = Date.now(); const L = (j.messages || []).filter((x) => { const e = (x.embeds || [])[0]; return e && /^(💿|🎶)/u.test(e.title || "") && !removedMids().has(x.id); }), m = syncPick(L); if (!m) return;
     const e = m.embeds[0], f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     const song = e.title.startsWith("🎶"), desc = (e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), artist = song ? (k < 0 ? desc : desc.slice(0, k)) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : postTitle(e.title);
     const c = CDS.find((x) => x.a === artist && x.t === album) || {};
@@ -1951,7 +1961,7 @@ function drawReqs() {
 function reqQueue(e) {   // a friend's changer into the queue, like Pick 5's "Queue these": you press Start when you put them on
   qReload(); if (qRunning()) { showToast("Your queue is already running", false); return; }
   const ids = e.cds.filter((id) => byId[id]).slice(0, MAXQ);
-  Q = { items: ids.map(mkItem), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: ids.map(mkItem), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   qGridBuild(); qDraw(); showSheet($("qSheet"));
   reqDismiss(e, null);
 }
@@ -2442,7 +2452,10 @@ async function jumpTo(p, c, n) {   // the disc is on another track than the page
   const newT = Math.round(now - (pz.off || 0) - (pz.since ? now - pz.since : 0) - before * 1000);
   const local = plays.find((x) => x.id === p.id); if (local) { local.t = newT; local.day = dayStr(new Date(newT)); saveLog(); }
   if (syncedLast && syncedLast.id === p.id) syncedLast.t = newT;
-  try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.t = newT; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
+  try { qReload(); if (Q.now && Q.now.id === p.id) { Q.now.t = newT; Q.now.at = Date.now(); }
+    const k = Q.items.findIndex((it) => it.pid === p.id), from = Q.items.findIndex((it, i) => i > k && !it.pid);   // the queued CDs after it move too
+    if (k >= 0) Q.items[k].at = newT; if (k >= 0 && from >= 0 && p.secs) qChain(from, newT + p.secs * 1000 + (pz.off || 0));
+    qCommit(); setTimeout(qPush, 0); setTimeout(qSync, 0); } catch (e) {}
   p.t = newT; plWheelUser = 0; drawNP(); drawPlayer();
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   showToast("Now on track " + (n + 1) + ": " + c.tr[n][0], false, "updating the log…");
@@ -3223,13 +3236,27 @@ const QS = "https://qstash.upstash.io/v2";
 const qsTok = () => (store.get("cdlog-qstash") || "").trim();
 // a launch link ending in #qs=<token> saves the token on this device, then removes it from the address bar (so it never has to be pasted again, and is never stored in the public page)
 (function () { try { const m = /[#&]qs=([^&]+)/.exec(location.hash), b = /[#&]bt=([^&]+)/.exec(location.hash); if (m || b) { const ok = (x) => { const t = decodeURIComponent(x[1]).trim(); return /^[A-Za-z0-9_.=+\/-]{20,}$/.test(t) ? t : ""; }; if (m && ok(m)) store.set("cdlog-qstash", ok(m)); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} })();
+const qWipe = (tok) => fetch(QS + "/messages?url=" + encodeURIComponent(HOOK), { method: "DELETE", headers: { Authorization: "Bearer " + tok }, keepalive: true });   // keepalive: still sent when the phone is locked right after the tap
+const qFresh = () => Q.items.some((it) => it.pid && it.at <= Date.now() && Date.now() - it.at < 20000);   // a queued CD started a moment ago: its post may still be on the way
 let qsBusy = false, qsNote = "", qsAgain = false;
 async function qSync() {
   const tok = qsTok(); if (!tok) return; if (qsBusy) { qsAgain = true; return; } qsBusy = true; qsAgain = false;
   const H = { Authorization: "Bearer " + tok };
   try {
     qReload();
+    qsNote = "";
     const held = () => (!!(Q.pause && Q.pause.since) && !stalePause()) || discordHeld();   // paused: nothing after it may post until you resume
+    if (held()) { const z = Q.pause && Q.pause.since ? Q.pause : { pid: syncedLast.id, since: syncedLast.pause.since }, k = z.pid + "-" + Math.floor(z.since / 1000); if (Q.held !== k) { Q.held = k; Q.sweep = Date.now(); qCommit(); } }   // once for every pause
+    if (Q.sweep) {   // clear every waiting play post, also ones no copy of the queue remembers (two devices can lose track of each other's), then book the right ones again
+      const now = Date.now(), soon = Q.items.some((it) => it.at && (it.pid || it.qs) && Math.abs(it.at - now) < 20000);
+      if (held() ? qFresh() : soon) setTimeout(qSync, 25000);   // one is going out right now: leave it alone
+      else {
+        const at = Q.sweep, r = await qWipe(tok);
+        if (r.ok || r.status === 404) { qReload(); for (const it of Q.items) if (!it.pid && it.qs) { it.qs = null; it.pre = null; } Q.cancel = []; Q.gen = at.toString(36); if (Q.sweep === at) Q.sweep = 0; qCommit(); }
+        else if (r.status === 401 || r.status === 403) qsNote = "token rejected";
+        else if (r.status === 429) qsNote = "busy, trying again";   // still clearing: book nothing until it is done
+      }
+    }
     if (held() && Q.items.some((it) => !it.pid && it.qs)) { for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qCommit(); }
     while (Q.cancel && Q.cancel.length) {
       const id = Q.cancel[0];
@@ -3246,7 +3273,7 @@ async function qSync() {
         const pre = it.pre || qPre(it);
         const bp = buildPlay(c, it.at, pre), sh = shTxt(it.cd); if (sh) bp.shuffle = sh;
         const init = await postInit(bp, true);   // scheduled posts are plain JSON (no attached cover file)
-        const headers = Object.assign({}, init.headers || {}, H, { "Upstash-Not-Before": String(Math.floor(it.at / 1000)), "Upstash-Retries": "3", "Upstash-Deduplication-Id": pre });
+        const headers = Object.assign({}, init.headers || {}, H, { "Upstash-Not-Before": String(Math.floor(it.at / 1000)), "Upstash-Retries": "3", "Upstash-Deduplication-Id": pre + (Q.gen ? "-" + Q.gen : "") });
         const r = await fetch(QS + "/publish/" + HOOK, { method: "POST", headers, body: init.body });
         if (!r.ok) { qsNote = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; break; }
         const j = await r.json();
@@ -3301,15 +3328,21 @@ async function patchPlay(pid, change) {   // edit one play's Discord post (or th
   } catch (e) { return false; } });
 }
 function pauseTxt(pz) { return pz.since ? "⏸ paused since <t:" + Math.floor(pz.since / 1000) + ":t>" + (pz.off >= 1000 ? " · " + fmtLen(Math.round(pz.off / 1000)) + " earlier" : "") : "⏸ " + fmtLen(Math.round(pz.off / 1000)) + " paused"; }
+let tpBusy = false;
 async function togglePause() {
-  const n = nowPlaying(); if (!n) return; qReload();
-  const p = n.p, pz = pauseOf(p), now = Date.now();
+  let n = nowPlaying(); if (!n || tpBusy) return; qReload(); const now = Date.now();
+  if (qsTok() && !qDirty && now - qPullAt > 3000) {   // first see what your other device did to the queue
+    const id = n.p.id, was = !!pauseOf(n.p).since; tpBusy = true; try { await Promise.race([qPull(), sleep(2500)]); } catch (e) {} finally { tpBusy = false; }
+    qReload(); n = nowPlaying(); if (!n || n.p.id !== id || !!pauseOf(n.p).since !== was) { drawNP(); if (openSheet === $("plSheet") && n) drawPlayer(); return; }   // already done on the other device
+  }
+  const p = n.p, pz = pauseOf(p);
   if (!pz.since) Q.pause = { pid: p.id, since: now, off: pz.off };
   else {
-    const gap = now - pz.since; Q.pause = { pid: p.id, since: 0, off: pz.off + gap, res: now };   // res: you really pressed resume
+    const gap = now - pz.since; Q.pause = { pid: p.id, since: 0, off: pz.off + gap, res: now }; Q.resumed = { pid: p.id, at: now };   // res: you really pressed resume
     if (qRunning()) for (const it of Q.items) if (!it.pid && it.at) { it.at += gap; qCancelLater(it); }   // the rest of the queue waits too
   }
   if (!pz.since && qRunning()) for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it);   // hold queued CDs while paused
+  if (!pz.since && qsTok() && !qFresh()) qWipe(qsTok()).catch(() => {});   // straight away, before anything else can get in between
   const np = Q.pause; qSave(); drawNP(); clearTimeout(qAnnT); qAnnT = setTimeout(qAnnounce, 1500); if (openSheet === $("plSheet")) drawPlayer();
   const local = plays.find((x) => x.id === p.id); if (local) { local.pause = { since: np.since, off: np.off }; local.pausedTxt = pauseTxt(np); saveLog(); }
   showToast(np.since ? "Paused" : "Resumed", false, np.since ? "the clock stops until you resume" : "paused " + dur(Math.round((np.off) / 1000)) + " in total");
@@ -3617,22 +3650,37 @@ setTimeout(async () => { try { qReload(); if (loadedIds().length) return; const 
 
 // ---------- shared queue: the whole queue is also kept in your Upstash account (one tiny yearly "schedule" that never does anything but hold it), so every device sees and edits the same queue ----------
 const QSTATE = "cdlog-queue-state", QSTATE_URL = "https://j48gaming.github.io/m4v9t2kq7x/qstate";
+const qBase = () => +store.get("cdlog-qbase") || 0, qPz = (q) => q && q.pause && q.pause.since ? q.pause.pid + "-" + q.pause.since : "", qBaseP = () => store.get("cdlog-qbasep") || "", qBaseSet = (r, q) => { store.set("cdlog-qbase", String(r || 0)); store.set("cdlog-qbasep", qPz(q)); };   // the last shared revision this device had: tells whether another device changed the queue since (and the pause it had then)
+const qBooked = (q) => (q.items || []).filter((it) => it.qs && !it.pid).map((it) => it.qs.id).sort().join();
+let qClash = null, qPullP = null, qPullAt = 0, qPullEnd = 0;
+function qMerge(o, baseP) {   // two devices changed the queue at once and the newest copy (Q) wins: keep a pause that only the other copy has, and clear the posts that only it knew about. true if Q changed
+  let ch = false; const a = Q.pause, b = o.pause;
+  if (qBooked(o) !== qBooked(Q)) { Q.sweep = Date.now(); ch = true; }
+  if (b && b.since && qPz(o) !== baseP && !(a && a.pid === b.pid && (a.since || (a.res || 0) > b.since)) && !stoppedMap()[b.pid]) { Q.pause = { pid: b.pid, since: b.since, off: b.off || 0 }; ch = true; }
+  if (a && b && a.since && a.pid === b.pid && !b.since && (b.res || 0) > a.since) { Q.pause = b; if ((o.items || []).map((x) => x.u).join() === Q.items.map((x) => x.u).join()) Q.items = o.items; ch = true; }   // the other device resumed it
+  if (o.resumed && (!Q.resumed || o.resumed.at > Q.resumed.at)) { Q.resumed = o.resumed; ch = true; }
+  return ch;
+}
+function qPull() { return qPullP || (qPullP = qPull0().finally(() => { qPullP = null; })); }
 let qDirty = store.get("cdlog-qdirty") === "1", qPushing = false, qPulling = false, qShared = "";
-async function qPull() {
+async function qPull0() {
   const tok = qsTok(); if (!tok || qPulling || qDirty) { if (!tok || qDirty) qPulledOnce = true; return false; } qPulling = true;
   try {
     const r = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
     if (!r.ok) { qShared = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status; return false; }
     const s = ((await r.json()) || []).find((x) => x.scheduleId === QSTATE);
-    qShared = "";
+    qShared = ""; qPullAt = Date.now();
     if (!s || !s.body) { qReload(); if (Q.items.length || (Q.cancel && Q.cancel.length)) { qDirty = true; store.set("cdlog-qdirty", "1"); } return false; }   // nothing shared yet: share ours
     let remote = null; try { remote = JSON.parse(s.body); } catch (e) { try { remote = JSON.parse(atob(s.body)); } catch (e2) { remote = null; } }
     if (!remote || !remote.q || !Array.isArray(remote.q.items)) return false;
     qReload();
+    if (qBase() && (remote.rev || 0) < (Q.rev || 0) && remote.rev !== qBase()) { qDirty = true; store.set("cdlog-qdirty", "1"); }   // another device wrote an older copy over ours at the same moment: share ours again
     if ((remote.rev || 0) > (Q.rev || 0)) {
+      if (!qClash && qBase() && remote.base && remote.base < qBase()) qClash = { q: JSON.parse(JSON.stringify(Q)), base: "" };   // it was written without having seen our last change
       const keep = (Q.cancel || []).filter((x) => !(remote.q.cancel || []).includes(x) && !remote.q.items.some((it) => it.qs && it.qs.id === x));
       const myNow = Q.now, myV = Q.votes;
-      Q = remote.q; Q.rev = remote.rev; Q.cancel = (Q.cancel || []).concat(keep);
+      Q = remote.q; Q.rev = remote.rev; Q.cancel = (Q.cancel || []).concat(keep); qBaseSet(remote.rev, remote.q);
+      if (qClash) { const z = qClash; qClash = null; if (qMerge(z.q, z.base)) { qCommit(); setTimeout(qPush, 0); setTimeout(qSync, 0); } }
       { const mv = mergeVotes(Q.votes, myV); if (mv.length > (Q.votes || []).length) { Q.votes = mv; qCommit(); setTimeout(qPush, 0); } else Q.votes = mv; }
       if (myNow && (!Q.now || (myNow.at || 0) > (Q.now.at || 0))) { Q.now = myNow; qCommit(); setTimeout(qPush, 0); }
       store.set(QKEY, JSON.stringify(Q)); qRender(); tickQueue(); try { drawNP(); } catch (e) {}
@@ -3641,20 +3689,22 @@ async function qPull() {
     if (remote.q.now && (!Q.now || (remote.q.now.at || 0) > (Q.now.at || 0))) { Q.now = remote.q.now; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} }
     if ((remote.q.votes || []).length) { const mv = mergeVotes(Q.votes, remote.q.votes); if (mv.length > (Q.votes || []).length) { Q.votes = mv; store.set(QKEY, JSON.stringify(Q)); } }
   } catch (e) { qShared = "can't reach QStash"; }
-  finally { qPulling = false; qPulledOnce = true; }
+  finally { qPulling = false; qPulledOnce = true; qPullEnd = Date.now(); }
   return false;
 }
 async function qPush() {
-  const tok = qsTok(); if (!tok || !qDirty || qPushing) return; qPushing = true;
+  const tok = qsTok(); if (!tok || !qDirty || qPushing) return; qPushing = true; let seen = qBase();
   try {
     try { const g = await fetch(QS + "/schedules", { headers: { Authorization: "Bearer " + tok } });
       if (g.ok) { const s = ((await g.json()) || []).find((x) => x.scheduleId === QSTATE); let rq = null; try { rq = s && s.body ? JSON.parse(s.body) : null; } catch (e) { try { rq = JSON.parse(atob(s.body)); } catch (e2) {} }
-        qReload(); if (rq && rq.q && Array.isArray(rq.q.items) && (rq.rev || 0) > (Q.rev || 0)) { qDirty = false; store.set("cdlog-qdirty", "0"); qPushing = false; setTimeout(qPull, 0); return; }   // another device changed it since: take theirs, don't overwrite it
+        qReload(); if (rq && rq.q && Array.isArray(rq.q.items) && (rq.rev || 0) > (Q.rev || 0)) { if (qBase() && rq.rev !== qBase()) qClash = { q: JSON.parse(JSON.stringify(Q)), base: qBaseP() }; qDirty = false; store.set("cdlog-qdirty", "0"); qPushing = false; setTimeout(qPull, 0); return; }   // another device changed it since: take theirs, don't overwrite it
+        if (rq && rq.rev) seen = rq.rev;
+        if (rq && rq.q && Array.isArray(rq.q.items) && qBase() && rq.rev && rq.rev !== qBase() && rq.rev !== Q.rev && qMerge(rq.q, qBaseP())) { qCommit(); setTimeout(qSync, 0); }   // it changed too, but ours is newer
         if (rq && rq.q && (rq.q.votes || []).length) { Q.votes = mergeVotes(Q.votes, rq.q.votes); store.set(QKEY, JSON.stringify(Q)); } const rn = rq && rq.q && rq.q.now; if (rn && (!Q.now || (rn.at || 0) > (Q.now.at || 0))) { Q.now = rn; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} } } } catch (e) {}
     qReload();
-    const rev = Q.rev || Date.now();
-    const r = await fetch(QS + "/schedules/" + QSTATE_URL, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Cron": "0 0 1 1 *", "Upstash-Schedule-Id": QSTATE, "Upstash-Method": "POST", "Upstash-Retries": "0" }, body: JSON.stringify({ v: 1, rev, q: Q }) });
-    if (r.ok) { qReload(); if ((Q.rev || 0) <= rev) { qDirty = false; store.set("cdlog-qdirty", "0"); } else setTimeout(qPush, 300); qShared = ""; }
+    const rev = Q.rev || Date.now(), sentQ = JSON.parse(JSON.stringify(Q));
+    const r = await fetch(QS + "/schedules/" + QSTATE_URL, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", "Upstash-Cron": "0 0 1 1 *", "Upstash-Schedule-Id": QSTATE, "Upstash-Method": "POST", "Upstash-Retries": "0" }, body: JSON.stringify({ v: 1, rev, base: seen, q: sentQ }) });
+    if (r.ok) { qBaseSet(rev, sentQ); qReload(); if ((Q.rev || 0) <= rev) { qDirty = false; store.set("cdlog-qdirty", "0"); } else setTimeout(qPush, 300); qShared = ""; }
     else qShared = r.status === 401 || r.status === 403 ? "token rejected" : "error " + r.status;
   } catch (e) { qShared = "can't reach QStash"; }
   finally { qPushing = false; }
@@ -3710,9 +3760,9 @@ function qEarly(i) {   // a queued CD whose start time lands before the CD in fr
   const it = Q.items[i], prev = i > 0 ? Q.items[i - 1] : null;
   return !!(prev && !it.forced && prev.at != null && it.at != null && it.at < qEnd(prev) - 60000);
 }
-function qCancelLater(it) { if (it.qs) { (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; it.pre = null; } }
+function qCancelLater(it) { if (it.qs) { Q.sweep = Date.now(); (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; it.pre = null; } }
 function qChain(from, base) { for (let i = from; i < Q.items.length; i++) { const it = Q.items[i]; if (it.qs && it.qs.at !== base) qCancelLater(it); it.at = base; base = qEnd(it); } }
-function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); }
+function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, ldT: Q.ldT, sweep: c.length ? Date.now() : Q.sweep, gen: Q.gen, held: Q.held, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); }
 
 function qAdd(id) {
   qReload();
@@ -3757,7 +3807,7 @@ function stalePause() {   // a pause left over from a CD that ended, was stopped
   if (!(Q.pause && Q.pause.since)) return false;
   const pid = Q.pause.pid, n = nowPlaying();
   if (n && n.p.id === pid) return false;   // that CD really is paused right now
-  if (n) return true;                      // something else is playing
+  if (n) return !(/^q/.test(n.p.id) && n.p.t > Q.pause.since && !stoppedMap()[pid] && Date.now() - Q.pause.since < 12 * 3600e3);   // something else is playing (but a queue CD from during the pause doesn't count: it never started)
   let known = plays.some((x) => x.id === pid) || !!(syncedLast && syncedLast.id === pid); try { known = known || !!(Q.now && Q.now.id === pid); } catch (e) {}
   if (!known && (Q.items || []).some((it) => it.pid === pid)) return Date.now() - Q.pause.since > 12 * 3600e3;   // a queued CD paused on another device that this one hasn't seen play yet: still paused, not stale
   return known || Date.now() - Q.pause.since > 20 * 60e3;
@@ -3811,7 +3861,7 @@ function discordHeld() {   // Discord shows a CD paused and nobody pressed resum
 function discordResumed() {   // Discord says the CD was resumed (only a total paused time, no "since"): every device follows that
   const sp = syncedLast && syncedLast.pause; if (!sp || sp.since || !sp.off || !Q.pause || Q.pause.pid !== syncedLast.id || !Q.pause.since) return;
   if (sp.off < (Q.pause.off || 0) + 1000 && syncedAt < Q.pause.since + 5 * 60e3) return;   // no more paused time than before this pause: the synced copy still shows an earlier pause of this CD, not a resume
-  Q.pause = { pid: syncedLast.id, since: 0, off: sp.off, res: Date.now() };
+  Q.pause = { pid: syncedLast.id, since: 0, off: sp.off, res: Math.min(Date.now(), Q.pause.since + Math.max(0, sp.off - (Q.pause.off || 0)) + 1000) };   // res: when it really was resumed, so a newer pause from another device still counts
   const own = plays.find((x) => x.id === syncedLast.id); if (own) { own.pause = { since: 0, off: sp.off }; saveLog(); }
   const k = Q.items.findIndex((it) => it.pid === syncedLast.id), from = Q.items.findIndex((it, i) => i > k && !it.pid);
   if (k >= 0 && from >= 0) qChain(from, syncedLast.t + (syncedLast.secs || 0) * 1000 + sp.off);
@@ -3821,6 +3871,7 @@ function tickQueue() {
   qReload();
   if (document.hidden && qsTok()) { qRender(); return; }   // background posting covers a hidden tab: its copy of the queue may be stale (paused on another device), so it never moves the queue on
   if (!(qPulledOnce || !qsTok() || Date.now() - bootT > 15000) || !(syncTried || Date.now() - bootT > 15000) || !(resetChecked || Date.now() - bootT > 15000)) { qRender(); return; }   // wait for the shared queue and Discord before moving anything
+  if (qsTok() && !qDirty && Date.now() - qPullEnd > 45000) { qPull().catch(() => {}).then(() => { qPullEnd = Date.now(); tickQueue(); }); return; }   // just woken up: see the shared queue first, never act on an old copy
   try { discordResumed(); } catch (e) {}
   try { qHeal(); } catch (e) {}
   if (stalePause()) { Q.pause = null; qSave(); }
@@ -3936,7 +3987,7 @@ $("qStop").addEventListener("click", () => { qReset(); qRender(); showToast("Que
 $("qAwake").addEventListener("click", () => { store.set("cdlog-awake", store.get("cdlog-awake") === "1" ? "0" : "1"); qRender(); });
 $("p5queue").addEventListener("click", () => {
   if (qRunning()) { showToast("Your queue is already running", false); return; }
-  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   hideSheet(); qGridBuild(); qDraw(); showSheet($("qSheet"));
 });
 
@@ -3967,7 +4018,7 @@ $("qMellow").addEventListener("change", () => store.set("cdlog-mellow", $("qMell
 $("qSleep").addEventListener("click", () => {
   if (qRunning()) return;
   const hours = parseFloat($("qHours").value), best = fitQueue(hours, $("qMellow").checked);
-  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   const off = Math.round((best.total - hours * 3600) / 60);
   showToast(best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
     Math.abs(off) < 2 ? "right on " + hours + " h" : (off > 0 ? off + " min over " : -off + " min under ") + hours + " h");
@@ -4173,7 +4224,7 @@ setInterval(() => { if (!document.hidden) quizMaybe(); }, 5 * 60e3);
 qShare(); setInterval(() => { if (!document.hidden) qShare(); }, 20000);
 setTimeout(qSync, 3000); setInterval(() => { if (!document.hidden) qSync(); }, 30000);   // keeps scheduled posts in line with pause/resume even if nothing else changed
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { qShare().catch(() => {}).then(() => refreshSyncedLast()).catch(() => {}).then(tickQueue); } });   // catch up on the shared queue and Discord first, then move the queue
-window.addEventListener("focus", () => { tickQueue(); qShare(); });
+window.addEventListener("focus", () => { qShare().catch(() => {}).then(tickQueue); });
 </script>
 <!-- ===== SEASONS (the landscape above the shelf, New Year, Tame Impala) ===== -->
 <style id="seasoncss">
