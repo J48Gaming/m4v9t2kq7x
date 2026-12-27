@@ -1,11 +1,16 @@
 # Downloads article text for checking song facts. Output is encrypted; nothing readable is stored in the repo.
-import json,re,html,time,urllib.request,urllib.parse,os,collections
+import sys,json,re,html,time,urllib.request,urllib.parse,os,collections
 UA={"User-Agent":"cd-facts-reader/1.0 (small personal research script)"}
+T0=time.time(); fails=collections.Counter()
 def get(u,n=3):
     for k in range(n):
+        if time.time()-T0>780: fails['out of time']+=1; return ''
         try:
-            with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=30) as r: return r.read(3000000).decode('utf-8','replace')
-        except Exception as e: err=e; time.sleep(2+4*k)
+            with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=12) as r: return r.read(3000000).decode('utf-8','replace')
+        except Exception as e:
+            err=e; fails[u.split('/')[2]+' '+str(e)[:60]]+=1
+            if getattr(e,'code',0)==404: return ''
+            time.sleep(min(20,int((getattr(e,'headers',None) or {}).get('Retry-After') or 2+3*k)))
     print('failed',u[:120],err); return ''
 nk=lambda x: re.sub(r'[^a-z0-9]','',re.sub(r'\s*\((?:live|acoustic|duet|reprise|.*version|.*mix|with .*)\)','',html.unescape(x).lower().replace('’',"'").replace('&','and')))
 def text(h):
@@ -27,9 +32,10 @@ def links(title):
 s=open('index.html').read(); cds={c['id']:c for c in json.JSONDecoder().raw_decode(s[s.index('const CDS = ')+12:])[0]}
 sfl={}
 def sf(a):
-    if a not in sfl: time.sleep(1); h=get('https://www.songfacts.com/songs/'+a); sfl[a]={nk(re.sub('<[^>]+>','',t)):u for u,t in re.findall(r'href="(?:https://www\.songfacts\.com)?(/facts/[^"]+)"[^>]*>(.*?)</a>',h)}; print('songfacts',a,len(sfl[a]))
+    if a not in sfl: time.sleep(.4); h=get('https://www.songfacts.com/songs/'+a); sfl[a]={nk(re.sub('<[^>]+>','',t)):u for u,t in re.findall(r'href="(?:https://www\.songfacts\.com)?(/facts/[^"]+)"[^>]*>(.*?)</a>',h)}; print('songfacts',a,len(sfl[a]))
     return sfl[a]
-for cid,j in json.load(open('tools/pages/jobs.json')).items():
+P=int(sys.argv[1])
+for cid,j in list(json.load(open('tools/pages/jobs.json')).items())[P::6]:
     L=[]
     for w in j['w']:
         r=wiki(w); rep.append(f"{cid} album {w}: {r and r[1]}"); L+=links(w) if r else []
@@ -47,9 +53,9 @@ for cid,j in json.load(open('tools/pages/jobs.json')).items():
             if u:
                 n='https://www.songfacts.com'+u
                 if n not in done:
-                    time.sleep(1); x=text(get(n)); a0=x.find('Songfacts®:'); x=x[max(0,a0-200):]; x=re.split(r'\nComments:? ?\d*|\nMore songs from ',x)[0]; done[n]=save(n,x) if len(x)>250 else None
+                    time.sleep(.4); x=text(get(n)); a0=x.find('Songfacts®:'); x=x[max(0,a0-200):]; x=re.split(r'\nComments:? ?\d*|\nMore songs from ',x)[0]; done[n]=save(n,x) if len(x)>250 else None
                 if done[n]: got.append(done[n]); break
         rep.append(f"{cid} {i} {t}: {got}")
-for u in json.load(open('tools/pages/extra.json')):
+for u in json.load(open('tools/pages/extra.json'))[P::6]:
     x=text(get(u,2)); rep.append(f"extra {u}: {save(u,x) if len(x)>500 else 'nothing'}"); time.sleep(.5)
-open('pages/REPORT.txt','w').write('\n'.join(rep)); print(len(os.listdir('pages')),'pages')
+open('pages/REPORT.txt','w').write('\n'.join(rep)+'\n'+str(fails)+' seconds '+str(int(time.time()-T0))+'\n'+str({a:len(v) for a,v in sfl.items()})); print(len(os.listdir('pages')),'pages')
