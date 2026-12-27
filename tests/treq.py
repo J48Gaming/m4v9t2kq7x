@@ -87,6 +87,7 @@ async def main():
     check("play posted to log", any(A and (pp["embeds"][0]["title"]) for pp in mainposts), len(mainposts))
     # friends sees J played it
     await fr.evaluate("() => load(false)"); await fr.wait_for_timeout(1500)
+    check("no 'J played it' while the friend is still guessing", "Waiting" in await fr.inner_text("#mine")); await fr.click('[data-lg="%s"]' % A); await fr.wait_for_timeout(800)
     t=await fr.inner_text("#mine"); check("friends page: J played it", "J played it" in t, t)
     await fr.evaluate("() => document.getElementById('mine').scrollIntoView()"); await fr.wait_for_timeout(700); await fr.screenshot(path="/tmp/req_friends_mine.png")
     # C) blend
