@@ -2616,7 +2616,7 @@ const spinDisc = (() => {
     if (run && Math.abs(speed() - w) > (speed() ? 3 : 0)) hold(); if (!run && (w || speed())) wake();
   }
   pose();
-  return { tick, turn(s) { if (s === side) return; side = s; hint = .085; wake(); }, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, goal, run: !!run, raf: !!raf, turn }; } };
+  return { tick, snap(s, a) { side = s; still(); turn = a || 0; if (dl) dl.style.transform = "rotate(" + turn + "deg)"; }, turn(s) { if (s === side) return; side = s; hint = .085; wake(); }, at(n, v) { if (side) { goal = discMm(byId[n.p.cd] || {}, n.p, v); if (calm.matches) still(); else wake(); } }, get state() { return { side, ang, w, goal, run: !!run, raf: !!raf, turn }; } };
 })();
 
 // ---------- Lyrics & meaning: one sheet, three tabs, on top of the player or the song list ----------
@@ -5798,11 +5798,35 @@ lyFollow = (function (f) { return function (jump) { if (jump || Date.now() > lyH
 $("plPause").addEventListener("click", () => { if (lyPend) lyArm(lyPend.pid, 0, 4000); });   // one Discord edit at a time
 document.addEventListener("visibilitychange", () => { if (document.hidden) lySend(); }); addEventListener("pagehide", lySend);
 </script>
+<style id="endfxcss">
+  .ecoin, .ecase { position: absolute; inset: 0; pointer-events: none; }
+  .ecoin > div { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  .ecoin .dface, .ecoin .emir { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .ecoin .dface { box-shadow: 0 0 0 .5px rgba(0,0,0,.5); } .ecoin > u { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(0,0,0,.7) 0 70%, transparent 100%); }
+  .ecoin .emir { transform: rotateY(180deg); border-radius: 50%; -webkit-mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); background:
+    radial-gradient(circle closest-side, rgba(236,242,244,.95) 15%, rgba(176,188,192,.9) 27%, rgba(110,120,124,.9) 30%, transparent 32%, transparent 95%, rgba(230,236,238,.9) 97%),
+    conic-gradient(from 20deg, #aeb8bc, #e9d9e6 24deg, #f3e3b8 34deg, #c4ecc8 44deg, #b5dcf2 56deg, #cbbcf0 68deg, #a4aeb2 92deg, #dfe6e8 120deg, #9aa4a8 160deg, #aeb8bc 180deg, #cbbcf0 204deg, #b5dcf2 216deg, #c4ecc8 228deg, #f3e3b8 238deg, #e9d9e6 248deg, #a4aeb2 272deg, #e6ecee 300deg, #9aa4a8 336deg, #aeb8bc); }
+  .ecase .etray, .ecase .elid, .ecase .elid > i { position: absolute; inset: 0; border-radius: 6px; }
+  .ecase .etray { background: linear-gradient(160deg, #2c302f, #161918); box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.14), inset 9px 0 0 rgba(0,0,0,.35), inset 10px 0 0 rgba(255,255,255,.1); }
+  .ecase .etray > i { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle closest-side, #6d7674 0 8%, #202423 9% 14%, #1b1e1d 15% 95%, #343938 97%, #111413); }
+  .ecase .ewell { position: absolute; inset: 5%; }
+  .ecase .elid { transform-origin: 0 50%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  .ecase .elid > i { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .ecase .elid img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; box-shadow: none; }
+  .ecase .ein { transform: rotateY(180deg); background: linear-gradient(120deg, #f1f0ea, #d9d8d1); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+</style>
 <script id="endfxjs">
-// ---------- EXAMPLES, not live: what happens when a CD has played to its end. ?end=a turns to its cover, ?end=b goes back to its place on the shelf, ?end=c makes room for the next CD ----------
+// ---------- when a CD has played to its end: five endings, a different one each time (cdlog-endings keeps the order on this device) ----------
+// a turns to its cover, b goes back to its place on the shelf, c makes room for the next CD, d spins like a coin, e goes into its case. ?end=a..e always shows that one
 // Only something to look at: it never writes a play, the queue, a pause or a stop. Skipped when the page is hidden, late or set to reduced motion
 (function () { try {
-  const kind = new URLSearchParams(location.search).get("end"); if (!/^[abc]$/.test(kind || "")) return;
+  const only = (/^[a-e]$/.exec(new URLSearchParams(location.search).get("end") || "") || [""])[0]; let held = false;
+  const moreToCome = () => qRunning() && Q.items.some((it) => !it.pid);   // a queue is on and has more to come
+  const fits = (k) => (!openSheet ? k === "b" : k === "b" ? !moreToCome() : k !== "c" || moreToCome());   // with the player closed only the shelf can show it
+  function pick() {   // the one that fits and was shown longest ago
+    if (only) return fits(only) ? only : ""; let l = String(store.get("cdlog-endings") || ""); if ([...l].sort().join("") !== "abcde") l = "aebdc";
+    const k = [...l].find(fits) || ""; if (k) store.set("cdlog-endings", l.replace(k, "") + k); return k;
+  }
+  const letGo = () => { if (held) { held = false; discFx.release(); } };
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), sheet = $("plSheet"), box = $("plDisc"), tick0 = spinDisc.tick;
   const wait = (ms) => new Promise((k) => setTimeout(k, ms)), inOut = (x) => x * x * (3 - 2 * x), done = (a) => new Promise((k) => { a.onfinish = a.oncancel = k; });
   let cur = null, timer = null, show = null;   // cur: the album that is on and when it ends; show: the animation that is running
@@ -5811,26 +5835,27 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) lySen
     const n = nowPlaying(), now = Date.now();
     if (cur && (!n || n.p.id !== cur.p.id)) {
       const c = cur; cur = null; clearTimeout(timer);
-      if (now >= c.end - 60 && now - c.end < 1500 && now - c.seen < 2500 && !document.hidden && !calm.matches && !stoppedMap()[c.p.id] && !undone[c.p.id]) ended(c.p); else if (kind === "b") discFx.release();
+      if (now >= c.end - 60 && now - c.end < 1500 && now - c.seen < 2500 && !document.hidden && !calm.matches && !stoppedMap()[c.p.id] && !undone[c.p.id]) ended(c.p); else letGo();
     }
-    if (!n || n.paused || n.p.kind === "song" || document.hidden) { if (cur && kind === "b") discFx.release(); cur = null; return; }
+    if (!n || n.paused || n.p.kind === "song" || document.hidden) { letGo(); cur = null; return; }
     const z = pauseOf(n.p), end = n.p.t + z.off + n.len * 1000; cur = { p: n.p, end, seen: now }; clearTimeout(timer);
-    if (end - now < 1500) { if (kind === "b" && !openSheet) discFx.hold(); timer = setTimeout(check, Math.max(20, end - now + 15)); }
+    if (end - now < 1500) { if (!openSheet && !held && !calm.matches && (!only || only === "b")) { held = true; discFx.hold(); } timer = setTimeout(check, Math.max(20, end - now + 15)); }
   }
   setInterval(check, 500);
   spinDisc.tick = function (n) { check(); if (show) { show.next = n; return; } return tick0(n); };
   const live = (s) => show === s && inPlayer() && !document.hidden;
-  function over(s) { if (show !== s) return; show = null; s.anims.forEach((a) => a.cancel()); if (inPlayer()) tick0(nowPlaying()); }
+  function over(s) { if (show !== s) return; show = null; s.anims.forEach((a) => a.cancel()); if (s.extra) { s.extra.remove(); box.querySelector(".pdf").style.visibility = ""; } if (inPlayer()) tick0(nowPlaying()); }
   const drop = () => { if (show) over(show); };
   new MutationObserver(() => { if (show && !inPlayer()) drop(); }).observe(sheet, { attributes: true, attributeFilter: ["class", "inert"] });
   document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
   [box, $("plImg")].forEach((e) => e.addEventListener("click", drop, true));
 
   function ended(p) {
-    const c = byId[p.cd]; if (!c) return; if (show) drop();
+    const c = byId[p.cd]; if (!c) return letGo(); if (show) drop();
+    if (openSheet && (!inPlayer() || !spinDisc.state.side)) return letGo();
+    const kind = pick(); if (!kind) return letGo(); if (openSheet) letGo(); held = false;
     if (kind === "b") return shelf(p, c);
-    if (!inPlayer() || !spinDisc.state.side) return;
-    const s = show = { anims: [], next: null }; (kind === "a" ? cover(s) : change(s)).catch(() => {}).then(() => over(s));
+    const s = show = { anims: [], next: null, extra: null }; ({ a: cover, c: change, d: coin, e: jewel })[kind](s, c).catch(() => {}).then(() => over(s));
   }
   const disc = () => box.querySelector(".pdf > .dface:last-child");
   const angle = (dl) => { const m = new DOMMatrix(getComputedStyle(dl).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
@@ -5856,6 +5881,32 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) lySen
     for (let i = 0; i <= 60; i++) { const u = i / 60, g = u < .62 ? 1 - Math.pow(u / .62, 2.2) : 0, b = u > .62 ? Math.sin((u - .62) / .38 * Math.PI * 2) * Math.exp(-(u - .62) / .38 * 2.6) : 0; fall.push({ opacity: Math.min(1, u / .2), transform: "translate3d(0," + (y * g).toFixed(2) + "px,0) scale(" + (1 + .2 * g - .026 * b).toFixed(4) + ")", boxShadow: sh((1 + 40 * g).toFixed(1), (3 + 46 * g).toFixed(1), (.35 + .1 * g).toFixed(2)) }); }
     await done(f.animate(fall, { duration: 820, delay: 640, fill: "backwards" })); if (live(s)) await wait(120);
   }
+  const P3 = "perspective(1100px) ";
+  function stage(s, cls) { const e = s.extra = document.createElement("div"); e.className = cls; e.setAttribute("aria-hidden", "true"); box.appendChild(e); return e; }
+  async function coin(s, c) {   // 4. gets up, spins like a coin on a table, print and mirror side in turn, and rattles flat again
+    await brake(s, true); if (!live(s)) return; await wait(260); if (!live(s)) return;
+    const e = stage(s, "ecoin"), f = discFace(c), m = document.createElement("i"), sh = document.createElement("u"); m.className = "emir"; const t = document.createElement("div"); t.append(m, f); e.append(sh, t); box.querySelector(".pdf").style.visibility = "hidden"; spinDisc.snap(1, 0);
+    const k = [], ks = [], A = 100, B = 90, T1 = 2700, T2 = 1700, end = 360 * 5 - 30;
+    for (let i = 0; i <= A; i++) { const u = i / A, q = u < .16 ? u * u / .16 / 1.84 : 0, v = u < .16 ? q : (() => { const w = (u - .16) / .84, h = .16 / 1.84; return h + (1 - h) * (1 - Math.pow(1 - w, 2.06)); })(), up = inOut(Math.min(1, u / .2)) * (1 - .55 * inOut(u));
+      k.push({ offset: u * T1 / (T1 + T2), transform: P3 + "translateY(" + (-9 * up).toFixed(2) + "%) scale(" + (1 - .07 * up).toFixed(4) + ") rotate3d(0,1,0," + (end * v).toFixed(2) + "deg)" });
+      ks.push({ offset: u * T1 / (T1 + T2), transform: "translateY(" + (3 + 7 * up).toFixed(2) + "%) scale(" + Math.max(.2, Math.abs(Math.cos(end * v * Math.PI / 180))).toFixed(3) + ",.96)", opacity: (.5 - .2 * up).toFixed(3) }); }
+    const l0 = 1 - .55; for (let i = 1; i <= B; i++) { const u = i / B, al = -30 * Math.pow(1 - u, .8), ps = 2 * Math.PI * (.6 * u + 4.4 * u * u * u), up = l0 * Math.pow(1 - u, 1.2);   // the flatter it lies, the faster the rim runs round
+      k.push({ offset: Math.min(1, (T1 + u * T2) / (T1 + T2)), transform: P3 + "translateY(" + (-9 * up).toFixed(2) + "%) scale(" + (1 - .07 * up).toFixed(4) + ") rotate3d(" + Math.sin(ps).toFixed(4) + "," + Math.cos(ps).toFixed(4) + ",0," + al.toFixed(2) + "deg)" });
+      ks.push({ offset: Math.min(1, (T1 + u * T2) / (T1 + T2)), transform: "translateY(" + (3 + 7 * up).toFixed(2) + "%) scale(" + Math.cos(al * Math.PI / 180).toFixed(3) + ",.96)", opacity: (.5 - .2 * up).toFixed(3) }); }
+    s.anims.push(sh.animate(ks, { duration: T1 + T2, fill: "both" })); const a = t.animate(k, { duration: T1 + T2, fill: "both" }); s.anims.push(a); await done(a); if (live(s)) await wait(s.next ? 200 : 60);
+  }
+  async function jewel(s, c) {   // 5. its case comes up from below, the disc clicks onto the hub and the front closes over it
+    await brake(s, true); if (!live(s)) return; await wait(200); if (!live(s)) return;
+    const e = stage(s, "ecase"), tr = document.createElement("div"), hub = document.createElement("i"), lid = document.createElement("div"), inn = document.createElement("i"), out = document.createElement("i"), im = new Image(); im.alt = ""; im.src = coverSrc(c) || (c.c ? big(c.c) : "");
+    tr.className = "etray"; lid.className = "elid"; inn.className = "ein"; out.className = "eout"; out.style.background = tileBg(c); im.onerror = () => im.remove(); if (im.src) out.appendChild(im); lid.append(inn, out); tr.append(hub); const well = document.createElement("div"); well.className = "ewell"; tr.append(well); e.append(tr, lid);
+    const f = disc(), W = box.offsetWidth, ease = "cubic-bezier(.2,.75,.25,1)", play = (el, k, o) => { const a = el.animate(k, Object.assign({ fill: "both" }, o)); s.anims.push(a); return a; }, open = P3 + "rotateY(-178deg)";
+    e.style.zIndex = -1; play(f, [{ transform: "none" }, { transform: "translateY(-5%) scale(1.04)" }], { duration: 420, easing: "ease-in-out" });   // the disc is lifted while the open case slides in under it
+    play(lid, [{ transform: open }, { transform: open }], { duration: 1 }); const inA = play(e, [{ transform: "translateY(70%) scale(.8)", opacity: 0 }, { opacity: 1, offset: .45 }, { transform: "scale(.8)", opacity: 1 }], { duration: 640, easing: ease }); await done(inA); if (!live(s)) return;
+    const dn = play(f, [{ transform: "translateY(-5%) scale(1.04)", easing: "cubic-bezier(.5,0,.8,.5)" }, { transform: "scale(.715)", offset: .7 }, { transform: "scale(.728)", offset: .84 }, { transform: "scale(.72)" }], { duration: 620 }); await done(dn); if (!live(s)) return; await wait(180); if (!live(s)) return;
+    e.style.zIndex = 2; const g = discFace(c); well.appendChild(g); const cl = play(lid, [{ transform: open, easing: "cubic-bezier(.45,.05,.7,.6)" }, { transform: P3 + "rotateY(0deg)", offset: .8 }, { transform: P3 + "rotateY(-3deg)", offset: .88 }, { transform: P3 + "rotateY(0deg)" }], { duration: 900 }); await done(cl); if (!live(s)) return; box.querySelector(".pdf").style.visibility = "hidden";
+    if (s.next) { await wait(620); if (!live(s)) return; await done(play(e, [{ transform: "scale(.8)", opacity: 1 }, { transform: "translateY(64%) scale(.74)", opacity: 0 }], { duration: 420, easing: "cubic-bezier(.5,0,.8,.4)" })); return; }
+    await done(play(e, [{ transform: "scale(.8)" }, { transform: "scale(1)" }], { duration: 460, easing: ease })); if (live(s)) { spinDisc.snap(0); }
+  }
   // 2. back to its place on the shelf
   const flat = (e) => { let x = 0, y = 0; for (let n = e; n; n = n.offsetParent) { x += n.offsetLeft + (n === e ? 0 : n.clientLeft); y += n.offsetTop + (n === e ? 0 : n.clientTop); } return { x, y: y - scrollY, w: e.offsetWidth, h: e.offsetHeight }; };
   const tileOf = (id) => { const t = document.querySelector('#grid .tile[data-id="' + id + '"]'); return t && t.offsetWidth ? t : null; };
@@ -5869,8 +5920,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) lySen
   function shelf(p, c) {
     const ac = getComputedStyle($("np")).getPropertyValue("--np-ac").trim() || "var(--accent-hi)";
     if (!openSheet) { discFx.back(p); setTimeout(() => glow(c.id, ac), 860); return; }
-    if (!inPlayer() || (qRunning() && Q.items.some((it) => !it.pid))) return;   // with a queue on, the player stays open for the next CD
-    if (!spinDisc.state.side) { hideSheet(); setTimeout(() => { discFx.hold(); discFx.back(p); setTimeout(() => glow(c.id, ac), 860); }, 60); return; }
+    
     const from = disc().getBoundingClientRect(), a0 = angle(disc().querySelector(".dl")), w = spinDisc.state.w, D = from.width, S = { x: from.left + D / 2, y: from.top + D / 2 };
     const bx = document.createElement("div"), car = document.createElement("div"), face = discFace(c); bx.style.cssText = "position:fixed;inset:0;z-index:60;pointer-events:none"; car.className = "dcar"; car.style.width = car.style.height = D + "px"; car.appendChild(face); bx.appendChild(car); document.body.appendChild(bx);
     box.style.visibility = "hidden"; hideSheet(); drawNP(); sheet.animate([{ transform: "none" }, { transform: "translateY(102%)" }], { duration: 460, easing: "cubic-bezier(.45,0,.75,.6)" }); setTimeout(() => { box.style.visibility = ""; }, 600);
