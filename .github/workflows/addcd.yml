@@ -1,0 +1,29 @@
+name: add CD
+on:
+  workflow_dispatch:
+    inputs:
+      code: { description: "Barcode", required: true }
+      src: { description: "mb (MusicBrainz) or it (Apple)", default: "mb" }
+      release: { description: "Release id there", required: true }
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CODE: ${{ inputs.code }}
+      SRC: ${{ inputs.src }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "cd-log-sync" && git config user.email "actions@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node scripts/addcd.mjs
+            git add index.html arrivals.json released.json wishlist.json; git diff --cached --quiet && exit 0
+            git commit -q -m "Add a scanned CD to the shelf"
+            git push -q origin HEAD:main && exit 0; sleep 5
+          done
+          exit 1
