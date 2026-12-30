@@ -1251,7 +1251,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v99";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v100";   // bumped on every update; open copies of the page notice and reload themselves
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -5676,7 +5676,8 @@ function build(mi) {   // the shelf as it stood that month
   mine.forEach((r) => { if (!r.cd) return; const a = evs[r.cd] || (evs[r.cd] = []), l = a[a.length - 1];   // songs from one CD in one sitting count as one play
     const same = l && r.song && l.song && r.t - l.end < 30 * 60e3; a.push({ t: r.t, end: r.t + r.secs * 1000, song: r.song, n: l ? l.n + (same ? 0 : 1) : 1, s: (l ? l.s : 0) + r.secs }); });
   const pre = [0]; mine.forEach((r) => pre.push(pre[pre.length - 1] + r.secs));
-  const shelf = [], fresh = []; Object.values(byId).forEach((c) => { let at = (arr && arr[key(c.a, c.t)]) || 0; if (firstEver[c.id] && firstEver[c.id] < at) at = Math.max(t0 <= firstEver[c.id] ? t0 : 0, firstEver[c.id] - 60e3); if (at > t1) return; const o = { c, at: at >= t0 ? at : 0, ev: evs[c.id] || [], prior: Math.max(dustT, before[c.id] || 0, at || 0), k: 0, on: null, lvl: -1, web: -1, n: -1 }; (o.at ? fresh : shelf).push(o); });
+  const shelf = [], fresh = []; Object.values(byId).forEach((c) => { let at = (arr && arr[key(c.a, c.t)]) || 0; if (firstEver[c.id] && firstEver[c.id] < at) at = Math.max(t0 <= firstEver[c.id] ? t0 : 0, firstEver[c.id] - 60e3); if (at > t1) return; if (at === t0) at = Math.max(t0 + 1, Math.min(t0 + Math.min(18 * 36e5, (t1 - t0) / 4), (firstEver[c.id] || Infinity) - 60e3));   // came on the 1st: not there yet when the month starts, then drops in that day
+    const o = { c, at: at >= t0 ? at : 0, ev: evs[c.id] || [], prior: Math.max(dustT, before[c.id] || 0, at || 0), k: 0, on: null, lvl: -1, web: -1, n: -1 }; (o.at ? fresh : shelf).push(o); });
   fresh.sort((a, b) => a.at - b.at); const tiles = shelf.concat(fresh); stage.textContent = ""; const frag = document.createDocumentFragment();
   tiles.forEach((o) => { const el = document.createElement("div"); el.className = "lt"; el.innerHTML = '<div class="lb"><i class="lg"></i><div class="lc"><div class="lv"></div><div class="ld"></div><div class="lf"></div></div><b class="ln"></b></div>';
     const q = (s) => el.querySelector(s); Object.assign(o, { el, b: q(".lb"), g: q(".lg"), box: q(".lc"), v: q(".lv"), d: q(".ld"), f: q(".lf"), cnt: q(".ln") }); o.box.style.background = tileBg(o.c);
@@ -5769,7 +5770,7 @@ function play(wait) { cancelAnimationFrame(raf); raf = 0; playing = true; clearT
 function pause() { playing = false; cancelAnimationFrame(raf); raf = 0; ui(true); }
 function toggle() { if (!M || !M.ready) return; if (p >= 1) { clearTimeout(finT); finale(false); p = 0; render(true); play(calm() ? 0 : 620); } else if (playing) { clearTimeout(finT); pause(); } else { clearTimeout(finT); play(0); } }
 function seekTo2(x) { clearTimeout(finT); p = Math.max(0, Math.min(1, x)); if (p < 1) finale(false); render(false); }
-function show(mi) { build(mi); M.ready = true; if (calm()) { p = 1; render(true); finale(true); pause(); } else { ui(true); play(350); } }
+function show(mi) { build(mi); M.ready = true; if (calm()) { p = 1; render(true); finale(true); pause(); } else { ui(true); play(M.tiles.some((o) => o.at && o.at - M.t0 < DAY) ? 1000 : 350); } }
 async function openLapse() {
   const me = ++run; dustPic(); showSheet(L); L.focus({ preventScroll: true }); $("lpNote").textContent = ""; ui(true); const nowM = monthOf(Date.now());
   const ready = Promise.all([sync(), loadArr()]); let ok = null; await Promise.race([ready.then((r) => { ok = r[0]; }), sleep(250)]); if (me !== run || !shown()) return;
