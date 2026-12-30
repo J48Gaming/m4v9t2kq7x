@@ -1321,7 +1321,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v110";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v111";   // bumped on every update; open copies of the page notice and reload themselves
 $("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
@@ -2736,7 +2736,7 @@ $("plStop").addEventListener("click", () => {
 });
 
 
-// ---------- The CD in the player: tap the cover to turn it over. The print turns and the light stays ----------
+// ---------- The CD in the player: tap the cover to turn it over. Nothing is drawn over it ----------
 function discMm(c, p, el) {   // how far from the centre the laser is, in mm: the data runs from 25 to 58 mm and holds 80 minutes
   const tr = c.tr || [], sum = (n) => tr.slice(0, n).reduce((a, x) => a + x[1], 0); let t = el + dStart(c, p.disc), max = 4800;
   if (p.kind === "song" && tr.length) { const k = trackAt(c, p, el).i; if (k >= 0) t += sum(k); }
@@ -2749,7 +2749,7 @@ const spinDisc = (() => {
   box.prepend(face); img.parentNode.prepend(box);
   [[img, "Show the CD"], [box, "Show the cover"]].forEach(([e, l]) => { e.setAttribute("role", "button"); e.tabIndex = 0; e.setAttribute("aria-label", l); e.addEventListener("click", flip);
     e.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); flip(); } }); });
-  let side = 1, key = "", dl = null, ds = null, playing = false, shown = false, opened = false;   // the player always opens on the CD
+  let side = 1, key = "", dl = null, playing = false, shown = false, opened = false;   // the player always opens on the CD
   let ang = side * 180, va = 0, hint = 0, w = 0, dw = 0, turn = 0, run = null, goal = 25, raf = 0, last = 0;   // ang: 0 the cover, 180 the CD; w: degrees a second; goal: how far out the laser is, in mm
   const up = () => sheet.classList.contains("show") && !sheet.inert && !document.hidden;
   const speed = () => (side && playing && ang > 40 && !calm.matches ? 135 * Math.pow(25 / goal, .6) : 0);   // like a real CD it turns slower the further out the laser is
@@ -2759,7 +2759,6 @@ const spinDisc = (() => {
     const rest = ang === 180 || ang === 0, back = ang > 90, k = Math.sin(Math.min(180, Math.max(0, ang)) * Math.PI / 180), tail = " rotateX(" + (7 * k).toFixed(2) + "deg) scale(" + (1 + .07 * k).toFixed(4) + ")";
     box.hidden = !back; img.style.visibility = back ? "hidden" : "";
     if (rest) { img.style.transform = box.style.transform = ""; } else { img.style.animation = "none"; img.style.transform = "perspective(900px) rotateY(" + ang.toFixed(2) + "deg)" + tail; box.style.transform = "perspective(900px) rotateY(" + (ang - 180).toFixed(2) + "deg)" + tail; }
-    if (ds) ds.style.transform = back && !rest ? "rotate(" + ((ang - 180) * .8).toFixed(2) + "deg)" : "";   // the light slides over the CD as it tilts
   }
   function step(now) {
     raf = 0; if (!up()) return; let left = Math.min(.1, Math.max(.001, (now - last) / 1000)); last = now; const to = side * 180;
@@ -2779,7 +2778,7 @@ const spinDisc = (() => {
   function paint(n) {   // the CD that's in the player, built only while its side is showing
     const c = byId[n.p.cd] || CDS.find((x) => x.a === n.p.artist && x.t === n.p.title) || { id: "", a: n.p.artist, t: n.p.title, c: n.p.thumb || "" }, k = c.id ? c.id + (n.p.disc || "") : n.p.id;
     goal = discMm(c, n.p, n.el); playing = !n.paused; if (k === key || !side) return; const had = key; hold(); w = dw = 0;
-    const f = discFace(c); f.classList.add("pdn"); const old = [...face.children]; face.appendChild(f); dl = f.querySelector(".dl"); ds = f.querySelector(".ds"); key = k; turn = -14; if (dl) dl.style.transform = "rotate(-14deg)";
+    const f = discFace(c); f.classList.add("pdn"); const old = [...face.children]; face.appendChild(f); dl = f.querySelector(".dl"); key = k; turn = -14; if (dl) dl.style.transform = "rotate(-14deg)";
     if (had && up() && !calm.matches && f.animate) {   // the next CD: the old one lifts out, the new one drops onto the hub
       f.animate([{ transform: "translateY(-9%) scale(1.09)", opacity: 0 }, { transform: "translateY(-2%) scale(1.03)", opacity: 1, offset: .5 }, { transform: "scale(.985)", offset: .78 }, { transform: "none" }], { duration: 520, delay: 170, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" });
       old.forEach((o) => { o.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-7%) scale(1.07)", opacity: 0 }], { duration: 200, easing: "ease-in", fill: "forwards" }).onfinish = () => o.remove(); });
@@ -5956,7 +5955,7 @@ window.lapseDev = { heatOf, allPlays, openLapse, state: () => ({ p, playing, cur
 } catch (e) {} })();
 </script>
 <style id="discfx">
-  /* the disc itself (discFace): the photo of the real CD, or the cover as its label, with a centre hole and a sheen that stays put while the disc turns */
+  /* the disc itself (discFace): the photo of the real CD, or the cover as its label, with a centre hole. Nothing is drawn over it: J wants no shine and no ring */
   .dface { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.35); }
   .dface > i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); mask: radial-gradient(circle closest-side, transparent 12.2%, #000 13.2%); }
   .dface .dl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
@@ -5964,10 +5963,6 @@ window.lapseDev = { heatOf, allPlays, openLapse, state: () => ({ p, playing, cur
   .dface.real .dl .dph { opacity: 1; }
   .dface .dl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle closest-side, rgba(214,222,224,.92) 14%, rgba(168,178,181,.9) 17%, rgba(232,238,240,.92) 19%, rgba(190,200,203,.9) 27%, rgba(120,130,133,.85) 28.4%, transparent 29.4%, transparent 95.4%, rgba(225,232,235,.9) 96.4%, rgba(150,160,164,.95) 100%); }
   .dface.real .dl::after { opacity: 0; }
-  .dface .ds { background:
-    repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3.5px),
-    conic-gradient(from 8deg, transparent 0deg, rgba(255,86,120,.30) 14deg, rgba(255,196,84,.36) 24deg, rgba(150,255,140,.36) 34deg, rgba(92,214,255,.40) 45deg, rgba(158,120,255,.32) 56deg, transparent 74deg, transparent 96deg, rgba(255,255,255,.34) 112deg, transparent 128deg, transparent 180deg, rgba(158,120,255,.26) 196deg, rgba(92,214,255,.34) 208deg, rgba(150,255,140,.30) 219deg, rgba(255,196,84,.30) 229deg, rgba(255,86,120,.24) 240deg, transparent 256deg, transparent 280deg, rgba(255,255,255,.26) 294deg, transparent 308deg); }
-  .dface.real .ds { opacity: .8; }
   /* the flight: everything below the cover's top edge is cut off, so the disc comes out from behind the cover */
   .dfly { position: fixed; left: 0; top: 0; width: 100%; z-index: 15; overflow: hidden; pointer-events: none; }
   .dcar, .dshade { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -5990,8 +5985,8 @@ function discPhoto(id) {   // the photo of this CD, loading it when it's asked f
   let im = discImgs[id]; if (!im) { im = discImgs[id] = new Image(); im.decoding = "async"; let n = 0; im.onload = () => { im.ok = true; }; im.onerror = () => { if (n < 6) setTimeout(() => { im.src = d.u + "#" + n; }, 1500 * Math.pow(2, n++)); else { im.bad = true; delete discImgs[id]; } }; im.src = d.u; }   // a photo that fails is asked for again, so an open player still gets it
   return im;
 }
-function discFace(c) {   // a round CD that fills its parent: .dl turns with the disc, .ds is the light on it. The real photo when there is one, else the cover as its label
-  const el = document.createElement("div"), l = document.createElement("i"), s = document.createElement("i"); el.className = "dface"; el.setAttribute("aria-hidden", "true"); l.className = "dl"; s.className = "ds"; el.append(l, s);
+function discFace(c) {   // a round CD that fills its parent: .dl turns with the disc. The real photo when there is one, else the cover as its label
+  const el = document.createElement("div"), l = document.createElement("i"); el.className = "dface"; el.setAttribute("aria-hidden", "true"); l.className = "dl"; el.append(l);
   if (!c) { l.style.background = "#444"; return el; }
   l.style.background = tileBg(c);
   const pic = (src, cls) => { const i = new Image(); i.alt = ""; i.draggable = false; i.className = cls; i.onerror = () => { i.remove(); if (cls === "dph") el.classList.remove("real"); }; i.src = src; l.appendChild(i); return i; };
@@ -6023,11 +6018,11 @@ const discFx = (() => {
   const soft = (q) => q * q * (3 - 2 * q);
   function launch(c, D, region, frames, ms, turns) {   // one overlay, moved with transforms only
     const box = document.createElement("div"), car = document.createElement("div"), sh = document.createElement("div"), face = discFace(c); box.className = "dfly"; box.style.height = region + "px"; car.className = "dcar"; sh.className = "dshade"; [car, sh].forEach((e) => { e.style.width = e.style.height = D + "px"; }); car.appendChild(face); box.append(sh, car); document.body.appendChild(box);
-    const N = 40, k = [], kc = [], ks = []; for (let i = 0; i <= N; i++) { const f = frames(i / N); k.push({ transform: "translate3d(" + (f.x - D / 2).toFixed(2) + "px," + (f.y - D / 2).toFixed(2) + "px,0) perspective(" + Math.round(D * 5) + "px) rotateX(" + f.rx.toFixed(2) + "deg) rotateY(" + f.ry.toFixed(2) + "deg) scale(" + f.s.toFixed(4) + ")", opacity: f.o == null ? 1 : f.o });
-      ks.push({ transform: "translate3d(" + (f.x - D / 2 + 5 * f.z).toFixed(2) + "px," + (f.y - D / 2 + f.s * D * .05 + 30 * f.z).toFixed(2) + "px,0) scale(" + (f.s * (1.02 + .16 * f.z)).toFixed(4) + ")", opacity: ((f.o == null ? 1 : f.o) * (.62 - .26 * f.z)).toFixed(3) }); kc.push({ transform: "rotate(" + (-26 + f.ry * .8 + f.rx * 1.3 + 22 * i / N).toFixed(1) + "deg)" }); }   // the light hardly moves: only with the tilt
+    const N = 40, k = [], ks = []; for (let i = 0; i <= N; i++) { const f = frames(i / N); k.push({ transform: "translate3d(" + (f.x - D / 2).toFixed(2) + "px," + (f.y - D / 2).toFixed(2) + "px,0) perspective(" + Math.round(D * 5) + "px) rotateX(" + f.rx.toFixed(2) + "deg) rotateY(" + f.ry.toFixed(2) + "deg) scale(" + f.s.toFixed(4) + ")", opacity: f.o == null ? 1 : f.o });
+      ks.push({ transform: "translate3d(" + (f.x - D / 2 + 5 * f.z).toFixed(2) + "px," + (f.y - D / 2 + f.s * D * .05 + 30 * f.z).toFixed(2) + "px,0) scale(" + (f.s * (1.02 + .16 * f.z)).toFixed(4) + ")", opacity: ((f.o == null ? 1 : f.o) * (.62 - .26 * f.z)).toFixed(3) }); }
     const a = car.animate(k, { duration: ms, fill: "both" }), spin = []; for (let i = 0; i <= 12; i++) spin.push({ transform: "rotate(" + (turns(i / 12) * 360).toFixed(1) + "deg)" });
-    const o = { duration: ms, fill: "both" }, b = face.querySelector(".dl").animate(spin, o), g = face.querySelector(".ds").animate(kc, o), sa = sh.animate(ks, o);
-    const fl = { c, box, car, face, a, all: [a, b, g, sa], base: scrollY, end(fade) { if (!live.delete(fl)) return; a.onfinish = null; wait(); const x = () => box.remove(); if (!fade) return x(); const z = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "both" }); z.onfinish = z.oncancel = x; setTimeout(x, fade + 80); } };
+    const o = { duration: ms, fill: "both" }, b = face.querySelector(".dl").animate(spin, o), sa = sh.animate(ks, o);
+    const fl = { c, box, car, face, a, all: [a, b, sa], base: scrollY, end(fade) { if (!live.delete(fl)) return; a.onfinish = null; wait(); const x = () => box.remove(); if (!fade) return x(); const z = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "both" }); z.onfinish = z.oncancel = x; setTimeout(x, fade + 80); } };
     live.add(fl); setTimeout(() => fl.end(), ms + 5000); return fl;   // never left behind, whatever the browser does
   }
   function turnBack(f) {   // undone or swapped in mid-air: the same way back into the cover

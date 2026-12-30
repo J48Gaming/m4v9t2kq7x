@@ -52,8 +52,6 @@
   .dface .dl { background: #1b3a2c; will-change: transform; } .dface .dl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .dface .dl .dph { inset: auto; left: 50%; top: 50%; height: auto; max-width: none; object-fit: fill; opacity: 0; transition: opacity .2s; } .dface.real .dl .dph { opacity: 1; }
   .dface .dl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle closest-side, rgba(214,222,224,.92) 14%, rgba(168,178,181,.9) 17%, rgba(232,238,240,.92) 19%, rgba(190,200,203,.9) 27%, rgba(120,130,133,.85) 28.4%, transparent 29.4%, transparent 95.4%, rgba(225,232,235,.9) 96.4%, rgba(150,160,164,.95) 100%); } .dface.real .dl::after { opacity: 0; }
-  .dface .ds { background: repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3.5px),
-    conic-gradient(from 8deg, transparent 0deg, rgba(255,86,120,.30) 14deg, rgba(255,196,84,.36) 24deg, rgba(150,255,140,.36) 34deg, rgba(92,214,255,.40) 45deg, rgba(158,120,255,.32) 56deg, transparent 74deg, transparent 96deg, rgba(255,255,255,.34) 112deg, transparent 128deg, transparent 180deg, rgba(158,120,255,.26) 196deg, rgba(92,214,255,.34) 208deg, rgba(150,255,140,.30) 219deg, rgba(255,196,84,.30) 229deg, rgba(255,86,120,.24) 240deg, transparent 256deg, transparent 280deg, rgba(255,255,255,.26) 294deg, transparent 308deg); } .dface.real .ds { opacity: .8; }
   .np > div:last-child { min-width: 0; overflow-wrap: anywhere; }
   .lyr { position: relative; height: 0; overflow: hidden; cursor: pointer; font-size: 17px; line-height: 1.5; font-weight: 600; transition: height .6s cubic-bezier(.3,.7,.2,1), margin .6s; -webkit-mask: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask: linear-gradient(transparent, #000 22%, #000 72%, transparent); }
   .lyr.on { height: 128px; margin-top: 12px; } .lyr.on.open { height: min(52vh, 420px); overflow-y: auto; scrollbar-width: none; } .lyr::-webkit-scrollbar { display: none; } .lyr:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 10px; }
@@ -139,7 +137,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 const sy = (t) => { const d = new Date(t); return new Date(d.getTime() + (180 + d.getTimezoneOffset()) * 6e4); };   // J's own clock (GMT+3), wherever the friend is: his days, the calendar and the daily game
 const akey = (artist, album) => norm(artist) + "|" + norm(album);   // two artists can have an album of the same name
-const FBUILD = "f15";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+const FBUILD = "f16";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
 let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
@@ -332,8 +330,8 @@ let mainSrc = "", discPics = null;   // mainSrc: J's own page. The lyrics finder
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mkEl = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const discLoad = fetch("./discs.json").then((r) => r.json()).then((j) => { discPics = j; }).catch(() => {});
-function discFace(c, cover) {   // like the player on J's page: the photo of his real CD, the cover as its label until that's there. .dl turns, the light on it (.ds) stays
-  const el = mkEl("div", "dface"), l = mkEl("i", "dl"), s = mkEl("i", "ds"); el.append(l, s);
+function discFace(c, cover) {   // like the player on J's page: the photo of his real CD, the cover as its label until that's there. .dl turns; nothing is drawn over it
+  const el = mkEl("div", "dface"), l = mkEl("i", "dl"); el.append(l);
   const pic = (src, cls) => { const i = new Image(); i.alt = ""; i.draggable = false; if (cls) i.className = cls; i.src = src; l.append(i); return i; };
   if (cover) pic(cover).onerror = (e) => e.target.remove();
   discLoad.then(() => { const d = c && discPics && discPics[c.id]; if (!d || !d.u || !(d.r > 0)) return;
