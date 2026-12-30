@@ -129,11 +129,28 @@ async def main():
             await A.evaluate("(i)=>{logAlbum.force=true;logAlbum(i);logAlbum.force=false}",ids[0]); await w(12); await B.evaluate("()=>qShare().then(refreshSyncedLast)"); await w(5); sa,sb=await st(A),await st(B)
             check("both go on from the CD put back on",all(x["np"]==U and not x["paused"] and abs(x["items"][1][2]-3219)<9 for x in (sa,sb)) and len(pend)==2,(sa,sb,len(pend)))
             await seek(B,14); await w(22); check("next CD posts once",names().count("Human Clay")==1,names())
+        if sc in ("back","backq"):   # a paused CD's cover is tapped after something else: one play, carried on
+            u=lambda: [m for m in plays() if U in m["embeds"][0]["title"]]; pf=lambda: [f["value"] for f in u()[0]["embeds"][0]["fields"] if f["name"]=="Paused"]
+            if sc=="back": await A.evaluate("()=>{qReset()}"); await w(2)
+            await tog(A,True); e0=(await st(A))["el"]; o=await A.evaluate(other); await w(5)
+            await B.evaluate("(o)=>logAlbum(o)",o); await w(9)
+            g=B if sc=="backq" else A
+            await A.evaluate("()=>qShare().then(refreshSyncedLast)"); await w(2); await g.evaluate("(i)=>logAlbum(i)",ids[0]); await w(7)
+            for d in (A,B): await d.evaluate("()=>qShare().then(refreshSyncedLast)")
+            await w(5); sa,sb=await st(A),await st(B)
+            check("one play, carried on from where it was paused, on both",len(u())==1 and "since" not in pf()[0] and all(x["np"]==U and not x["paused"] and abs(x["el"]-e0-14)<6 for x in (sa,sb)),(e0,sa,sb,names(),pf()))
+            if sc=="backq": check("queue follows it",len(pend)==2 and abs(sa["items"][1][2]-(3236-sa["el"]))<4,(sa,len(pend)))
+            await tog(A,True); await w(8); await B.evaluate("()=>qShare().then(refreshSyncedLast)"); await w(6); sb=await st(B); check("paused again on both",sb["np"]==U and sb["paused"] and "since" in pf()[0] and len(pend)==0,(sb,pf(),len(pend)))
+            if sc=="backq":
+                await B.evaluate("(i)=>logAlbum(i)",ids[0]); await w(4); await seek(B,14); await w(20); check("next CD posts once",names().count("Human Clay")==1 and len(u())==1,names())
+            else:
+                await A.evaluate("(i)=>logAlbum(i)",ids[0]); await w(4); await A.evaluate("()=>document.querySelector('#undo2').click()"); await w(6); s=await st(A)
+                check("Log again makes a new play, the old one stays paused",len(u())==2 and "since" in pf()[0] and s["np"]==U and s["el"]<12,(names(),pf(),s))
         if sc=="hand":   # another CD by hand while the queue plays: the next queued CD waits for its end; undo puts it back
             o=await A.evaluate(other); b0=(await st(A))["items"][1][2]
             await A.evaluate("(o)=>logAlbum(o)",o); await seek(A,3600 if False else 2400); await w(9); s=await st(A)
             await A.evaluate("()=>{const n=nowPlaying();seekTo(n.p,n.len-22)}"); await w(10); s=await st(A); check("queue follows the hand-played CD",s["np"]=="Parachutes" and abs(s["items"][1][2]-12)<5,s)
-            await w(17); check("next CD posts once, after it",names().count("Human Clay")==1 and names()[-1]=="Human Clay",names())
+            await w(17); check("next CD posts once, after it",names().count("Human Clay")==1 and names()[-1]=="Human Clay",[(m["embeds"][0]["footer"]["text"],m["timestamp"][14:23]) for m in plays()])
             await A.evaluate("(i)=>logAlbum(i)",ids[2]); await w(33); s=await st(A); check("next queue CD put on early becomes the queue's own",s["items"][2][1] and len(pend)==0,(s,[(k,v[0]-time.time(),v[1][:300]) for k,v in pend.items()],await A.evaluate("()=>[Q.cancel,Q.sweep,qsBusy,qsNote]")))
         if sc=="undo":
             a=(await st(A))["items"]; await tog(A,True); await A.evaluate("(i)=>{logAlbum.force=true;logAlbum(i);logAlbum.force=false}",ids[0]); await w(5); await A.evaluate("()=>removePlay(lastPlayId)"); await w(9)
