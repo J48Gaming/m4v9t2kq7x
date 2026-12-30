@@ -1283,7 +1283,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v107";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v108";   // bumped on every update; open copies of the page notice and reload themselves
 $("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
@@ -3671,7 +3671,7 @@ function rateShow() {
   const has = !!ratesOf(rt.pid)[rt.i + 1]; rtIn.value = rt.v; rateRun();
   rtEl.classList.toggle("set", has || rt.touched); rtX.disabled = !has && !rt.touched;
 }
-const rtSheet = (h) => $(h === "pl" ? "plSheet" : "infoSheet"), rtHost = (h) => $(h === "pl" ? "plRt" : "inRt"), rtBtn = (h) => $(h === "pl" ? "plRate" : "inRate");
+const rtSheet = (h) => $(h === "pl" ? "plSheet" : "infoSheet"), rtHost = (h) => $(h === "pl" ? "plRt" : "inRt"), rtBtn = (h) => { if (h === "pl" && yamSync && $("plSheet").classList.contains("yam")) { yamSync(); return $("yRateK"); } return $(h === "pl" ? "plRate" : "inRate"); };
 function rateOpen(host, c, i, pid) {
   rateClose(); if (rt.end) rt.end(); Object.assign(rt, { host, c, i, pid, touched: false }); rt.v = ratesOf(pid)[i + 1] || 5;   // never an earlier play's score
   const h = rtHost(host), sh = rtSheet(host); h.classList.remove("out"); h.appendChild(rtEl); h.hidden = false; rtEl.classList.remove("saved"); rtEl.classList.add("in"); sh.classList.remove("unrating"); sh.classList.add("rating"); Object.assign(rk, { x: 0, vx: 0, n: 1, vn: 0, s: 1, vs: 0, grab: null });
@@ -6071,6 +6071,151 @@ lyFollow = (function (f) { return function (jump) { if (jump || Date.now() > lyH
 $("plPause").addEventListener("click", () => { if (lyPend) lyArm(lyPend.pid, 0, 4000); });   // one Discord edit at a time
 document.addEventListener("visibilitychange", () => { if (document.hidden) lySend(); }); addEventListener("pagehide", lySend);
 </script>
+<style id="yamcss">
+  /* the Yamaha player: with the switch on, everything from the time bar down gives way to the front of J's CD player */
+  #yam { display: none; --lv: 1; } #plSheet.yam #yam { display: block; }
+  #plSheet.yam .shead, #plSheet.yam .plseek, #plSheet.yam .pltime, #plSheet.yam #plTracks, #plSheet.yam #plInfo, #plSheet.yam .plsong, #plSheet.yam #plMood, #plSheet.yam #plBtns { display: none !important; }
+  #plSheet.yam .grab { padding: 10px 0 16px; } #plSheet.yam .plw { margin-top: -12px; padding: 14px 14px 16px; } #plSheet.yam #plAlb { margin-top: 10px; } #plSheet.yam #plRt { margin-top: 6px; } #plSheet.yam #plFull { margin: 12px 0 0; } #plSheet.yam.rating .y-remote { display: none; }
+  #yam button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #yam button:focus-visible { outline: 2px solid #ffb63d; outline-offset: 2px; }
+  #yTrk { font-size: 16px; font-weight: 700; margin: 6px 0 11px; min-height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .y-unit { color: #d5d9da; border-radius: 5px; overflow: hidden; background: linear-gradient(180deg, #232527, #17191a 40%, #121314); box-shadow: 0 0 0 1px #050505, 0 14px 30px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.16); }
+  .y-lip { height: 9px; background: linear-gradient(180deg, #2f3234, #131415); border-bottom: 1px solid #000; }
+  .y-upper { display: grid; grid-template-columns: 58px 1fr 58px; align-items: stretch; border-bottom: 1px solid #000; box-shadow: 0 1px 0 rgba(255,255,255,.12); } .y-upper > button { justify-self: center; align-self: center; }
+  .y-slot { background: #000; padding: 2px 2px 3px; height: 50px; }
+  .y-front { height: 100%; background: linear-gradient(180deg, #1a1c1d 0, #0d0e0f 47%, #2d3032 49%, #191b1c 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); transition: transform .3s cubic-bezier(.3,.8,.3,1), box-shadow .3s; border-radius: 1px; }
+  #yam.open .y-front { transform: translateY(5px) scale(1.02, 1.04); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 9px 14px rgba(0,0,0,.85); }
+  .y-lower { padding: 10px 10px 12px; display: grid; gap: 9px; background: linear-gradient(180deg, #202224, #141516); position: relative; }
+  .y-glass { background: linear-gradient(178deg, #15100e, #0b0706 45%, #070404); border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 1px 0 1px rgba(255,255,255,.1), inset 0 2px 6px #000; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .y-glass svg { display: block; width: 100%; height: auto; } .y-glass g { fill: none; stroke-linecap: round; stroke-linejoin: round; } .y-glass .lit { opacity: var(--lv); transition: opacity .2s; } .y-glass .off { opacity: .06; }
+  .y-glass .red { stroke: #ff5326; } .y-glass .amb { stroke: #ffb63d; } .y-glass .halo { opacity: .13; } .y-glass .fil { stroke: none; } .y-glass .fil.amb { fill: #ffb63d; }
+  .y-glass.wait .bl { animation: yBl 1s steps(1) infinite; } @keyframes yBl { 50% { opacity: 0; } }
+  .y-keys { display: grid; grid-template-columns: repeat(5, 1fr) 1.25fr 1.25fr; align-items: end; justify-items: center; row-gap: 6px; }
+  .y-keys .y-cap, .y-rk span { font-size: 9px; letter-spacing: .03em; line-height: 1; color: #c3c8c9; white-space: nowrap; text-align: center; }
+  .y-line { grid-column: 1 / 6; width: 88%; display: flex; align-items: center; gap: 8px; } .y-line::before, .y-line::after { content: ""; flex: 1; height: 1px; background: #8d9293; }
+  .y-rnd { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; } #yam .y-rnd { font-size: 12px; font-weight: 600; }
+  .y-rnd::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #33373a, #17191a 62%, #0d0e0f); box-shadow: 0 0 0 2px #050505, 0 0 0 3px rgba(255,255,255,.07), inset 0 1px 1px rgba(255,255,255,.28), 0 3px 4px 1px #000; }
+  .y-rnd > * { position: relative; } .y-rnd svg { display: block; fill: none; stroke: #dfe3e4; stroke-width: 1.5; stroke-linejoin: round; }
+  .y-rnd.big { width: 52px; height: 52px; } .y-rnd.big::before { inset: 3px; box-shadow: 0 0 0 4px #080909, 0 0 0 5px rgba(255,255,255,.1), inset 0 1px 1px rgba(255,255,255,.3), 0 3px 5px 3px #000; }
+  .y-rnd:active::before { transform: scale(.95); filter: brightness(.75); } .y-rnd:active > * { transform: scale(.95); opacity: .8; } #yPower span { font-size: 8px; letter-spacing: .02em; }
+  .y-pair { grid-column: 6 / 8; display: flex; flex-direction: column; align-items: center; gap: 3px; } .y-skips { grid-column: 4 / 6; display: flex; } .y-stk { display: flex; flex-direction: column; align-items: center; gap: 3px; } .y-stk svg { fill: none; stroke: #c3c8c9; stroke-width: 1.2; }
+  .y-mine { grid-column: 1 / 4; justify-self: start; display: flex; gap: 6px; }
+  .y-remote { margin-top: 9px; padding: 8px 8px 9px; border-radius: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; justify-items: center; background: linear-gradient(180deg, #1d1f20, #111213); box-shadow: 0 0 0 1px #050505, 0 10px 22px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.13); color: #d5d9da; }
+  .y-rk { min-width: 46px; height: 44px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 5px; } #yam .y-rk { padding-top: 4px; }
+  .y-rk b { position: relative; width: 46px; height: 24px; border-radius: 4px; background: linear-gradient(180deg, #3a3e40, #1c1e1f 55%, #131415); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.25), 0 2px 3px #000; display: grid; place-items: center; font: 14px/1 sans-serif; } .y-rk:active b { transform: translateY(1px); filter: brightness(.75); }
+  @media (max-height: 740px) { #plSheet.yam #plImg { width: min(44vw, 22vh, 200px); } .y-slot { height: 42px; } .y-lower { gap: 7px; padding: 8px 10px 9px; } #yTrk { margin: 4px 0 8px; } }
+  @media (min-width: 720px) { .y-lower { grid-template-columns: minmax(0, 1fr) 316px; align-items: center; padding: 14px; gap: 16px; } .y-upper { grid-template-columns: 90px 1fr 90px; } .y-slot { height: 40px; } .y-remote { grid-template-columns: repeat(5, 74px); justify-content: center; } }
+  @media (prefers-reduced-motion: reduce) { #yam *, #yam *::before { transition: none !important; } .y-glass.wait .bl { animation: none; } }
+</style>
+<script id="yamjs">
+// ---------- the Yamaha player: another front for the same player. The menu switch (cdlog-yamaha) turns it on for this device ----------
+// It has no log, pause or queue code of its own: every key presses the button, or calls the function, that the normal player uses
+let yamSync = null;
+(function () { try {
+  const sheet = $("plSheet"), yam = document.createElement("div"); yam.id = "yam"; yam.innerHTML = '<div id="yTrk"></div><div class="y-unit"><div class="y-lip"></div><div class="y-upper"><button type="button" class="y-rnd" id="yPower" aria-label="Display on or off"><span>POWER</span></button><div class="y-slot"><div class="y-front"></div></div><button type="button" class="y-rnd" id="yEject" aria-label="Open the queue"><svg width="13" height="12" viewBox="0 0 13 12"><path d="M6.5 1L12 7H1ZM1 10.5H12"/></svg></button></div><div class="y-lower"><div class="y-glass" id="yGlass" role="img" aria-label="Display"></div><div class="y-keys"><div class="y-line y-cap">DISC</div><div class="y-pair"><span class="y-cap">PLAYXCHANGE</span></div><button type="button" class="y-rnd" data-d="0"><span>1</span></button><button type="button" class="y-rnd" data-d="1"><span>2</span></button><button type="button" class="y-rnd" data-d="2"><span>3</span></button><button type="button" class="y-rnd" data-d="3"><span>4</span></button><button type="button" class="y-rnd" data-d="4"><span>5</span></button><div class="y-pair"><button type="button" class="y-rnd" id="yXch" aria-label="Playxchange, open the queue"></button></div><div class="y-mine"><button type="button" class="y-rk" id="yRate"><span>RATE</span><b id="yRateK"></b></button><button type="button" class="y-rk" id="yMood"><span>MOOD</span><b id="yMoodK"></b></button></div><div class="y-skips"><div class="y-stk"><svg width="30" height="8" viewBox="0 0 30 8"><path d="M1 1V7M7 1L2 4L7 7ZM13 1L8 4L13 7ZM15 7.5L17.5 .5M24 1L19 4L24 7ZM29.500 1L24.5 4L29.5 7Z"/></svg><button type="button" class="y-rnd" id="yPrev" aria-label="Previous track, hold to search back"></button></div><div class="y-stk"><svg width="30" height="8" viewBox="0 0 30 8"><path d="M.5 1L5.500 4L.5 7ZM6 1L11 4L6 7ZM12.5 7.5L15 .5M17 1L22 4L17 7ZM23 1L28 4L23 7ZM29 1V7"/></svg><button type="button" class="y-rnd" id="yNext" aria-label="Next track, hold to search forward"></button></div></div><button type="button" class="y-rnd big" id="yPlay" aria-label="Play or pause"><svg width="26" height="10" viewBox="0 0 26 10"><path d="M1 1L9 5L1 9ZM11 9.500L14 .5M16 1H19V9H16ZM22 1H25V9H22Z"/></svg></button><button type="button" class="y-rnd big" id="yStop" aria-label="Stop"><svg width="12" height="10" viewBox="0 0 12 10"><path d="M1 1H11V9H1Z"/></svg></button></div></div></div><div class="y-remote"><button type="button" class="y-rk" id="yTime"><span>TEXT/TIME</span><b></b></button><button type="button" class="y-rk" id="yMode"><span>MODE</span><b></b></button><button type="button" class="y-rk" id="yRep"><span>REPEAT</span><b></b></button><button type="button" class="y-rk" id="yRnd"><span>RANDOM</span><b></b></button><button type="button" class="y-rk" id="yDim"><span>DIMMER</span><b></b></button></div>'; $("plArt").after(yam);
+  const on = () => store.get("cdlog-yamaha") === "1", glass = $("yGlass"), NS = "http://www.w3.org/2000/svg", W = 428, H = 112;
+  const load = (k, d) => { const v = parseInt(store.get("cdlog-yam-" + k), 10); return v >= 0 ? v : d; }, keep = (k, v) => { st[k] = v; store.set("cdlog-yam-" + k, String(v)); draw(); };
+  const st = { lit: true, show: load("show", 0) % 7, dim: load("dim", 0) % 3, rep: load("rep", 0) % 3, one: load("one", 0) % 2, msg: null };   // rep and one are only lights: the page can't hear or steer the real player
+  let pend = null, find = null, drag = null, mood = null, disc = null, timer = null;   // pend: a track chosen but not sent yet; find: a skip key held down; drag: a finger on the display; disc: a disc key waiting for its second press
+  const F = (() => { const o = {}; ("0:14,17,19,21,25,17,14 1:4,12,4,4,4,4,14 2:14,17,1,2,4,8,31 3:31,2,4,2,1,17,14 4:2,6,10,18,31,2,2 5:31,16,30,1,1,17,14 6:6,8,16,30,17,17,14 7:31,1,2,4,8,8,8 8:14,17,17,14,17,17,14 9:14,17,17,15,1,2,12 A:14,17,17,31,17,17,17 B:30,17,17,30,17,17,30 C:14,17,16,16,16,17,14 D:30,17,17,17,17,17,30 E:31,16,16,30,16,16,31 F:31,16,16,30,16,16,16 G:14,17,16,23,17,17,15 H:17,17,17,31,17,17,17 I:14,4,4,4,4,4,14 J:7,2,2,2,2,18,12 K:17,18,20,24,20,18,17 L:16,16,16,16,16,16,31 M:17,27,21,21,17,17,17 N:17,17,25,21,19,17,17 O:14,17,17,17,17,17,14 P:30,17,17,30,16,16,16 Q:14,17,17,17,21,18,13 R:30,17,17,30,20,18,17 S:15,16,16,14,1,1,30 T:31,4,4,4,4,4,4 U:17,17,17,17,17,17,14 V:17,17,17,17,17,10,4 W:17,17,17,21,21,27,17 X:17,17,10,4,10,17,17 Y:17,17,10,4,4,4,4 Z:31,1,2,4,8,16,31 -:0,0,0,31,0,0,0 .:0,0,0,0,0,12,12 ':12,4,8,0,0,0,0 /:0,1,2,4,8,16,0 (:2,4,8,8,8,4,2 ):8,4,2,2,2,4,8 !:4,4,4,4,4,0,4 ?:14,17,1,2,4,0,4 &:12,18,20,8,21,18,13").split(" ").forEach((e) => { o[e[0]] = e.slice(2).split(",").map(Number); }); o[","] = [0, 0, 0, 0, 12, 4, 8]; o[":"] = [0, 4, 4, 0, 4, 4, 0]; return o; })();
+  const S = { "0": "M1 0H5Q6 0 6 1V7Q6 8 5 8H1Q0 8 0 7V1Q0 0 1 0Z", "1": "M1.6 1.6L3.6 0V8", "2": "M0 0H5Q6 0 6 1V3Q6 4 5 4H1Q0 4 0 5V8H6", "3": "M0 0H5Q6 0 6 1V7Q6 8 5 8H0M1.4 4H6", "4": "M4.6 8V0L0 5.6H6.2", "5": "M6 0H0V3.6H5Q6 3.6 6 4.6V7Q6 8 5 8H0", "6": "M5.6 0H1Q0 0 0 1V7Q0 8 1 8H5Q6 8 6 7V4.6Q6 3.6 5 3.6H0", "7": "M0 0H6L2.6 8", "8": "M1 0H5Q6 0 6 1V7Q6 8 5 8H1Q0 8 0 7V1Q0 0 1 0ZM0 4H6", "9": "M.4 8H5Q6 8 6 7V1Q6 0 5 0H1Q0 0 0 1V3.4Q0 4.4 1 4.4H6",
+    D: "M0 0H4.4Q6 0 6 1.6V6.4Q6 8 4.4 8H0Z", I: "M3 0V8", S: "M6 0H1Q0 0 0 1V3Q0 4 1 4H5Q6 4 6 5V7Q6 8 5 8H0", C: "M6 0H1Q0 0 0 1V7Q0 8 1 8H6", R: "M0 8V0H5Q6 0 6 1V3.4Q6 4.4 5 4.4H0M3.4 4.4L6 8", N: "M0 8V0L6 8V0", M: "M0 8V0L3 4.4L6 0V8", E: "M6 0H0V8H6M0 4H5", P: "M0 8V0H5Q6 0 6 1V3.4Q6 4.400 5 4.4H0", F: "M6 0H0V8M0 4H5" };
+  const word = (t, x, y, k, gap) => { let d = ""; for (const ch of t) { if (ch === " ") { x += 5 * k; continue; } const w = ch === "I" ? 0 : 6, o = ch === "I" ? 3 : 0; d += S[ch].replace(/([MLHVQZ])([^MLHVQZ]*)/g, (m, c, a) => { const n = (a.match(/\d*\.?\d+/g) || []).map(Number); return c + n.map((v, i) => ((c === "V" || (c !== "H" && i % 2) ? y + v * k : x + (v - o) * k)).toFixed(2)).join(" "); }); x += (w + gap) * k; } return d; };
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const G = (cls, sw, to) => { const g = document.createElementNS(NS, "g"); if (cls) g.setAttribute("class", cls); if (sw) g.setAttribute("stroke-width", sw); (to || svg).appendChild(g); return g; }, P = (g, d) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); g.appendChild(p); return p; };
+  const dark = G(), lit = G("lit");
+  const sign = (cls, sw, d) => { P(G("off " + cls, sw, dark), d); const on = [P(G("halo " + cls, sw * 3, lit), d), P(G(cls, sw, lit), d)]; let was = null; return (v) => { v = !!v; if (v !== was) { was = v; on.forEach((e) => { e.style.display = v ? "" : "none"; }); } }; };
+  const X0 = 20, trays = [0, 1, 2, 3, 4].map((i) => { const x = X0 + 8 + i * 27, y = 26; return { n: sign("red", 2, word(String(i + 1), x - 3.9, y - 5.2, 1.3, 0)), o: sign("red", 2.2, "M" + (x - 11.6) + " " + (y - 5.4) + "A12.8 12.8 0 1 1 " + (x - 11.6) + " " + (y + 5.4)) }; });
+  const tri = sign("fil amb", 1, "M166 19.5L181 26L166 32.5Z"), bars = sign("amb", 3, "M188 21V31M194.5 21V31"), five = sign("amb", 1.2, word("5DISCS", 212, 15, 1, 2.1)), one = sign("amb", 1.2, word("1DISC", 268, 15, 1, 2.1)), rnd = sign("amb", 1.2, word("RNDM", 212, 31, 1, 2.1)), repS = sign("amb", 1.2, word("REP S", 256, 31, 1, 2.1)), repF = sign("amb", 1.2, word("F", 298, 31, 1, 2.1));
+  const GX = 330, GW = 20, GY = 14, GH = 23, cal = Array.from({ length: 20 }, (_, i) => { const t = String(i + 1), k = 1.1, w = [...t].length * 6 * k + (t.length - 1) * 1.9 * k; return sign("amb", 1.35, word(t, GX + (i % 5) * GW - w / 2, GY + Math.floor(i / 5) * GH, k, 1.9)); });
+  const N = 12, dot = (c, r, q) => "M" + (X0 + c * 24.2 + q * 3.7).toFixed(2) + " " + (64 + r * 4.7).toFixed(2) + "h0"; let all = ""; for (let c = 0; c < N; c++) for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) all += dot(c, r, q);
+  P(G("off amb", 3.1, dark), all); const row = G("bl", 0, lit), rows = [P(G("halo amb", 6, row), ""), P(G("amb", 3.2, row), "")]; let text = null;
+  const write = (t) => { if (t === text) return; text = t; let d = ""; [...t].slice(0, N).forEach((ch, c) => { const f = F[ch]; if (f) f.forEach((b, r) => { for (let q = 0; q < 5; q++) if (b >> (4 - q) & 1) d += dot(c, r, q); }); }); rows.forEach((p) => p.setAttribute("d", d)); };
+  glass.appendChild(svg);
+  const clock = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const plain = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019]/g, "'").toUpperCase();
+  let runT = "", runAt = 0;
+  function roll(t) { t = plain(t); if (t !== runT) { runT = t; runAt = Date.now(); } if (t.length <= N) return t; const w = t + "    ", k = Math.max(0, Math.floor((Date.now() - runAt - 1100) / 260)) % w.length; return (w + w).slice(k, k + N); }   // a name longer than twelve places moves through
+
+  function now() {   // what is on, and where: v.a to v.z are the tracks he can reach, v.lo to v.hi the ones on the disc that is in now
+    const n = nowPlaying(); if (!n) return null; const p = n.p, c = byId[p.cd] || CDS.find((x) => x.a === p.artist && x.t === p.title) || {}, tr = c.tr || [], song = p.kind === "song", el = sv != null ? sv : n.el, t = trackAt(c, p, el);
+    const a = song ? 0 : dFrom(c, p.disc), z = song ? tr.length : dTo(c, p.disc), i = tr[t.i] ? t.i : -1, two = isSet(c) && i >= 0;
+    return { n, p, c, tr, song, el, i, a, z, into: Math.floor(t.into || 0), len: t.len || n.len, lo: two && i >= c.d1 ? c.d1 : 0, hi: two && i < c.d1 ? c.d1 : tr.length };
+  }
+  let sv = null;   // the time shown while a finger or a held key moves it
+  const say = (t, ms) => { st.msg = { t, until: Date.now() + ms }; draw(); };
+  const no = (v, i) => String(dNo(v.c, i)).padStart(2);
+  function ended() { const q = plCur, c = q && byId[q.p.cd]; return c && c.tr && q.p.kind !== "song" ? String(dTo(c, q.p.disc) - dFrom(c, q.p.disc)).padStart(2) + clock(dSecs(c, q.p.disc)).padStart(10) : ""; }
+  function line(v) {
+    if ($("plStop").disabled) return "SAVING"; if (stopArmed) return "STOP?"; if (st.msg && Date.now() < st.msg.until) return st.msg.roll ? roll(st.msg.t) : st.msg.t; st.msg = null;
+    if (!v) return ended(); if (pend) return no(v, pend.i) + " " + plain(v.tr[pend.i][0]).slice(0, 9);
+    const num = v.i >= 0 ? no(v, v.i) : "  ", whole = v.n.len;
+    if (st.show === 0) return num + clock(v.into).padStart(10); if (st.show === 1) return num + ("-" + clock(v.len - v.into)).padStart(10);
+    if (st.show === 2) return "TOTAL" + clock(v.el).padStart(7); if (st.show === 3) return "TOTAL " + ("-" + clock(whole - v.el)).padStart(6);
+    return roll([v.p.title, v.p.artist, v.i >= 0 ? v.tr[v.i][0] : v.p.song || v.p.title][st.show - 4]);
+  }
+  const text2 = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  function draw() {
+    if (!on()) return; const v = now(), li = st.lit; if (pend && (!v || v.p.id !== pend.id)) { clearTimeout(pend.t); pend = null; }
+    const items = Q.items || [], k = v && qRunning() ? items.findIndex((it) => it.pid === v.p.id) : -1, sh = !!(v && (v.p.shuffle || (k >= 0 && Q.shuffle)));
+    yam.style.setProperty("--lv", [1, .58, .28][st.dim]); glass.classList.toggle("wait", li && !pend && sv == null && !!(stopArmed || (v && v.n.paused)));
+    trays.forEach((x, i) => { x.n(li && k >= 0 && i < items.length); x.o(li && i === k); });
+    tri(li && v && !v.n.paused); bars(li && v && v.n.paused); five(li && !st.one); one(li && st.one); rnd(li && sh); repS(li && st.rep === 1); repF(li && st.rep === 2);
+    cal.forEach((x, i) => { const at = v ? v.lo + i : 0; x(li && v && at < v.hi && at < v.tr.length && (pend ? at === pend.i : v.song ? at === v.i : v.i >= 0 && at >= Math.max(v.a, v.i))); });
+    write(li ? line(v) : ""); text2($("yTrk"), v ? (pend ? v.tr[pend.i][0] : v.i >= 0 ? v.tr[v.i][0] : v.p.song || "") : ""); keys(v);
+  }
+  function keys(v) { const r = $("plRate"); text2($("yRateK"), r.hidden || r.textContent === "Rate" ? "" : r.textContent); text2($("yMoodK"), v ? (mood && mood.id === v.p.id ? mood.m : ((plays.find((x) => x.id === v.p.id) || v.p).mood || "")) : ""); }
+  yamSync = () => keys(now());
+
+  // ---- a track: chosen with the skip keys or on the numbers, sent once when he stops, so five presses are one change in the log
+  function choose(v, i, wait) { if (pend) clearTimeout(pend.t); pend = { id: v.p.id, i }; if (wait) pend.t = setTimeout(send, 900); st.msg = null; draw(); }
+  function send() {
+    const q = pend; if (!q) return; clearTimeout(q.t); pend = null; const v = now(); if (!v || v.p.id !== q.id || !v.tr[q.i]) return draw();
+    if (v.song) logTrack(v.c, q.i); else if (q.i !== v.i || v.into > 2) jumpTo(v.p, v.c, q.i); draw();
+  }
+  function skip(d) {
+    const v = now(); if (!v || v.i < 0) return; const from = pend ? pend.i : v.i, i = d < 0 && !pend && !v.song && v.into > 2 ? from : from + d; choose(v, Math.max(v.a, Math.min(v.z - 1, i)), true);
+  }
+  // ---- the time: moved on the display first, sent once at the end
+  const move = (v, s) => { seekDrag = true; sv = Math.round(Math.max(0, Math.min(v.n.len - 1, s))); seekShow(sv); draw(); };
+  function drop(id, go) { const s = sv; sv = null; seekDrag = false; const n = nowPlaying(); if (go && s != null && n && n.p.id === id) seekTo(n.p, s); else drawPlayer(); draw(); }
+  [["yPrev", -1], ["yNext", 1]].forEach(([id, s]) => { const b = $(id); let t = 0, held = false;
+    const stop = (go) => { clearTimeout(t); if (find) { clearInterval(find.tm); const f = find; find = null; drop(f.id, go); } };
+    b.addEventListener("pointerdown", (e) => { if (e.button) return; held = false; clearTimeout(t); t = setTimeout(() => { const v = now(); if (!v || pend || find || drag) return; held = true; let x = v.el, last = performance.now();
+      find = { id: v.p.id, tm: setInterval(() => { const w = now(), k = performance.now(); if (!w || w.p.id !== v.p.id) return stop(false); x += s * (k - last) / 1000 * 14; last = k; x = Math.max(0, Math.min(w.n.len - 1, x)); move(w, x); }, 100) }; }, 380); });
+    b.addEventListener("pointerup", () => stop(true)); b.addEventListener("pointercancel", () => stop(false)); b.addEventListener("pointerleave", () => stop(true)); b.addEventListener("contextmenu", (e) => e.preventDefault());
+    b.addEventListener("click", () => { if (held) { held = false; return; } skip(s); }); });
+  const at = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }, off = (p) => p.y < -45 || p.y > H + 45;
+  const cell = (v, p) => { const c = Math.min(4, Math.max(0, Math.round((p.x - GX) / GW))), r = Math.min(3, Math.max(0, Math.round((p.y - GY - 4.4) / GH))); return Math.max(v.a, Math.min(v.hi - 1, v.z - 1, v.lo + r * 5 + c)); };
+  glass.addEventListener("pointerdown", (e) => { const v = now(); if (!v || e.button || drag || find) return; const p = at(e); try { glass.setPointerCapture(e.pointerId); } catch (x) {}
+    if (p.x > GX - 14 && v.i >= 0) { drag = { grid: true, id: v.p.id }; return choose(v, cell(v, p)); } if (pend) send(); const whole = v.song || st.show === 2 || st.show === 3 || v.i < 0; drag = { id: v.p.id, x: p.x, from: v.el, span: whole ? v.n.len : v.len, lo: whole ? 0 : v.el - v.into, hi: whole ? v.n.len - 1 : v.el - v.into + v.len - 1 }; });
+  glass.addEventListener("pointermove", (e) => { if (!drag) return; const v = now(), p = at(e); if (!v || v.p.id !== drag.id) return end(false); if (drag.grid) { const i = cell(v, p); if (!pend || pend.i !== i) choose(v, i); return; }
+    if (!drag.moved && Math.abs(p.x - drag.x) < 7) return; drag.moved = true; move(v, Math.max(drag.lo, Math.min(drag.hi, drag.from + (p.x - drag.x) / 300 * drag.span))); });
+  function end(go) { const d = drag; if (!d) return; drag = null; if (d.grid) { if (go) return send(); pend = null; return draw(); } if (d.moved) drop(d.id, go); }
+  glass.addEventListener("pointerup", (e) => end(!off(at(e)))); glass.addEventListener("pointercancel", () => end(false));   // lifted well outside the display: nothing changes
+
+  // ---- the other keys
+  const press = (id) => { if (pend) send(); st.msg = null; const b = $(id); if (!b.hidden && !b.disabled) b.click(); draw(); };
+  $("yPlay").addEventListener("click", () => press("plPause")); $("yStop").addEventListener("click", () => press("plStop")); $("yRate").addEventListener("click", () => press("plRate"));
+  const tray = () => { if (yam.classList.contains("open")) return; if (pend) send(); yam.classList.add("open"); say("OPEN", 600); setTimeout(() => { yam.classList.remove("open"); if (openSheet === sheet) $("qbtn").click(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320); };   // what is on goes on
+  $("yEject").addEventListener("click", tray); $("yXch").addEventListener("click", tray);
+  yam.querySelectorAll("[data-d]").forEach((b) => { const d = +b.dataset.d; b.setAttribute("aria-label", "Disc " + (d + 1)); b.addEventListener("click", () => {   // the queue is the five discs: a press shows what is in there, and a second one on the next disc starts it
+    qReload(); const it = qRunning() ? Q.items[d] : null, was = disc; disc = null; if (!it) return say("NO DISC", 1500); const c = byId[it.cd], next = Q.items.findIndex((x) => !x.pid) === d;
+    if (next && was && was.item === it.id && was.d === d && Date.now() - was.at < 4000) { if (pend) { clearTimeout(pend.t); pend = null; } st.msg = null; $("qSkip").click(); return draw(); }
+    if (next) disc = { d, item: it.id, at: Date.now() }; say((d + 1) + " " + ((c && c.t) || "") + (it.d ? " CD" + it.d : ""), 4000); st.msg.roll = true; draw(); }); });
+  $("yPower").addEventListener("click", () => { st.lit = !st.lit; draw(); });
+  $("yTime").addEventListener("click", () => { st.msg = null; runT = ""; keep("show", (st.show + 1) % 7); }); $("yDim").addEventListener("click", () => keep("dim", (st.dim + 1) % 3)); $("yRep").addEventListener("click", () => keep("rep", (st.rep + 1) % 3)); $("yMode").addEventListener("click", () => keep("one", st.one ? 0 : 1));
+  $("yRnd").addEventListener("click", () => { const q = $("qShuf"); if (qRunning()) return say(Q.shuffle ? "RANDOM ON" : "RANDOM OFF", 1500); q.checked = !q.checked; q.dispatchEvent(new Event("change")); say(q.checked ? "RANDOM ON" : "RANDOM OFF", 1500); });   // the queue's own shuffle choice, for the next queue
+  $("yMood").addEventListener("click", () => { const v = now(); if (!v) return; const all = [""].concat(MOODS), cur = (plays.find((x) => x.id === v.p.id) || v.p).mood || "", m = all[(Math.max(0, all.indexOf(mood && mood.id === v.p.id ? mood.m : cur)) + 1) % all.length]; if (mood) clearTimeout(mood.t);
+    mood = { id: v.p.id, m, t: setTimeout(() => { const q = mood; mood = null; const w = now(); if (!w || w.p.id !== q.id) return draw(); const old = (plays.find((x) => x.id === q.id) || w.p).mood || ""; if (q.m !== old) { drawMood(); const b = $("plMood").children[MOODS.indexOf(q.m || old)]; if (b) b.click(); } draw(); }, 1300) }; draw(); });
+
+  // ---- drawn only while the player is open
+  function watch() { const up = on() && sheet.classList.contains("show") && !document.hidden; if (up && !timer) { draw(); timer = setInterval(draw, 130); } else if (!up && timer) { clearInterval(timer); timer = null; if (find) { clearInterval(find.tm); const f = find; find = null; drop(f.id, false); } end(false); if (pend) send(); } }
+  new MutationObserver(watch).observe(sheet, { attributes: true, attributeFilter: ["class"] }); document.addEventListener("visibilitychange", watch);
+  const sw = document.createElement("button"); sw.type = "button"; sw.className = "mi"; sw.id = "mYam"; sw.innerHTML = "<div><b>Yamaha player</b><span></span></div>"; $("mNight").after(sw);
+  const set = () => { sheet.classList.toggle("yam", on()); sw.querySelector("span").textContent = on() ? "on \u00b7 tap to turn off" : "off \u00b7 tap to turn on"; sw.setAttribute("aria-pressed", on()); plSongSig = ""; if (openSheet === sheet) drawPlayer(); watch(); };
+  sw.addEventListener("click", (e) => { e.stopPropagation(); store.set("cdlog-yamaha", on() ? "0" : "1"); set(); }); set();
+} catch (e) { console.error("yamaha", e); } })();
+</script>
 <style id="endfxcss">
   .ecase { position: absolute; inset: 0; pointer-events: none; }
   .ecase .etray, .ecase .elid, .ecase .elid > i { position: absolute; inset: 0; border-radius: 6px; }
@@ -6192,6 +6337,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) lySen
     const end = () => bx.remove(); done(fly).then(() => { end(); if (vis) glow(c.id, ac); }); setTimeout(end, ms + 1500); document.addEventListener("visibilitychange", end, { once: true });
   }
 } catch (e) { console.error("end", e); } })();
+</script>
 <!-- ===== wishlist, release anniversaries, on this day ===== -->
 <style id="shelfmorecss">
   .wgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 10px 10px; } .wcd { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: 0; background: none; color: #fff; font: inherit; perspective: 700px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
