@@ -1,3 +1,4 @@
 [
- { "message_id": "1587471998689476720", "action": "set_field", "field": "Stopped", "value": "⏹ 5:17 PM · after track 5, Another Brick in the Wall (Part II)" }
+ { "message_id": "1587818569708601435", "action": "set_field", "field": "Paused", "value": "⏸ 1:58:47 paused" },
+ { "message_id": "1587850450500063418", "action": "delete" }
 ]
