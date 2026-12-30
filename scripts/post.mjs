@@ -1,6 +1,7 @@
 // Scheduled recap posts. They go to the channel of the RECAP_WEBHOOK secret when it is set, otherwise into #music-log-27 through its webhook.
 // Usage: node scripts/post.mjs <weekly|monthly|onthisday|stats|milestones|teaser> <plays.json> <arrivals.json> <index.html>   (DRY=1 prints instead of posting)
 import fs from "node:fs";
+import { heardSongs } from "./cards.mjs";
 // Shared helpers for the sync + recap scripts. Times are Damascus (UTC+3, fixed).
 const TZ = 3 * 3600e3, DAY = 864e5, CHAN = "1578012957701312533";
 const dayKey = (t) => Math.floor((t + TZ) / DAY);
@@ -19,7 +20,7 @@ function toPlays(messages) {
     (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     let artist = desc, album = title, song = null;
     if (isSong) { const i = desc.indexOf(" · from "); artist = i < 0 ? desc : desc.slice(0, i); album = i < 0 ? "" : desc.slice(i + 8); song = title; }
-    out.push({ id: (e.footer && e.footer.text) || m.id, t: Date.parse(e.timestamp || m.timestamp), song, artist, album, secs: secs(f.Length), track: parseInt(f.Track, 10) || 0, thumb: (e.thumbnail && e.thumbnail.url) || "" });
+    out.push({ id: (e.footer && e.footer.text) || m.id, t: Date.parse(e.timestamp || m.timestamp), song, artist, album, secs: secs(f.Length), track: parseInt(f.Track, 10) || 0, disc: song ? 0 : +(/[12]/.exec(f.Disc || "") || [0])[0], thumb: (e.thumbnail && e.thumbnail.url) || "" });
   }
   const seen = new Set();   // the same tap delivered twice carries the same id: count it once
   return out.filter((p) => !seen.has(p.id) && seen.add(p.id)).sort((a, b) => a.t - b.t);
@@ -167,7 +168,7 @@ async function artistFact(artist) {   // one line about the artist, only from th
   }
   return null;
 }
-function weekTop(dnEnd) { const ps = inRange(plays, at(dnEnd - 7), at(dnEnd)); return { alb: topBy(ps, albumKey)[0] || null, song: topBy(ps, songKey, "n")[0] || null }; }
+function weekTop(dnEnd) { const ps = inRange(plays, at(dnEnd - 7), at(dnEnd)); return { alb: topBy(ps, albumKey)[0] || null, song: heardSongs(ps, CDS)[0] || null }; }
 function runOf(dnEnd, keyOf) {   // how many weeks in a row (ending with this one) had the same winner
   const k = keyOf(weekTop(dnEnd)); if (!k) return 0; let n = 1;
   while (n < 52 && keyOf(weekTop(dnEnd - 7 * n)) === k) n++;
@@ -183,10 +184,11 @@ function shelfPick(dnNow) {   // a CD on the shelf you haven't touched in 30+ da
   const x = from[Math.floor(dnNow / 7) % from.length];   // a different pick each week, but the same one if the recap is re-run
   return { cd: x.c, days: x.last ? dnNow - dayKey(x.last) : null, sinceStart: dnNow - first };
 }
+const splitOf = (o) => "\n-# " + (o.solo === o.n ? (o.n > 1 ? "all " : "") + "on its own" : !o.solo ? (o.n > 1 ? "all " : "") + "as part of the full CD" : o.solo + " on its own, " + (o.n - o.solo) + " as part of the full CD");   // J asked: how many of the plays were the song alone
 async function weekly() {
   const a = today - 7, ps = inRange(plays, at(a), at(today));
   if (!ps.length) return null;
-  const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], nc = arrivalsIn(arr, a, today);
+  const alb = topBy(ps, albumKey)[0], song = heardSongs(ps, CDS)[0], nc = arrivalsIn(arr, a, today);
   const none = { facts: [], src: [] };
   const [af, sf, aa, sa, gl, art] = await Promise.all([alb ? albumFacts(alb) : none, song ? songFacts(song) : none, alb ? apple(alb.album, alb.artist) : {}, song ? apple(song.album, song.artist, song.song) : {}, song ? genius(song.song, song.artist) : "", alb ? artistFact(alb.artist) : null]);
   const albRun = runOf(today, (w) => w.alb && w.alb.key), songRun = runOf(today, (w) => w.song && w.song.key);
@@ -212,7 +214,7 @@ async function weekly() {
   if (song) {
     const cover = sa.art || coverFor(song.artist, song.album, ps);
     const e = { author: { name: "🎶  SONG OF THE WEEK" }, title: song.song, url: gl, color: 0xffd34d,
-      description: clip("by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n" + (song.n > 1 ? "🔁 played **" + song.n + "×**" : "played once") + "  ·  " + fmtDur(song.s) + (songRun > 1 ? "\n🔥 **Song of the week " + songRun + " weeks in a row**" : "") + "\n" + quote(sf.facts), 1500), fields: [] };
+      description: clip("by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n" + (song.n > 1 ? "🔁 played **" + song.n + "×**" : "played once") + "  ·  " + fmtDur(song.s) + splitOf(song) + (songRun > 1 ? "\n🔥 **Song of the week " + songRun + " weeks in a row**" : "") + "\n" + quote(sf.facts), 1500), fields: [] };
     if (sf.meaning && sf.meaning.length) e.fields.push({ name: "📝 Lyric breakdown", value: clip(sf.meaning.map((x) => "• " + clip(x, 260)).join("\n"), 1020) });
     else e.fields.push({ name: "📝 Lyric breakdown", value: "Wikipedia doesn't explain this one, so read what the lines mean on Genius ↓" });
     e.fields.push({ name: "🔗 Lyrics & more", value: links([["📖 Lyrics & annotations on Genius", gl], ["Apple Music", sa.url], ["Wikipedia", sf.page && wikiUrl(sf.page)]]) });
@@ -238,14 +240,15 @@ async function monthly() {
   const d = new Date(now + TZ), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() ? d.getUTCMonth() - 1 : 11;
   const a = Date.UTC(y, m, 1) / DAY, b = Date.UTC(y, m + 1, 1) / DAY, ps = inRange(plays, at(a), at(b)); if (!ps.length) return null;
   const nc = arrivalsIn(arr, a, b), name = new Date(Date.UTC(y, m, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const alb = topBy(ps, albumKey)[0], song = topBy(ps, songKey, "n")[0], artists = topBy(ps, (p) => ({ key: p.artist, artist: p.artist }))[0];
+  const alb = topBy(ps, albumKey)[0], song = heardSongs(ps, CDS)[0], artists = topBy(ps, (p) => ({ key: p.artist, artist: p.artist }))[0];
   const days = new Set(ps.map((p) => dayKey(p.t))).size, total = sumSecs(ps), nAlb = ps.filter((p) => !p.song).length, nSong = ps.filter((p) => p.song).length;
   const [aa, gl] = await Promise.all([alb ? apple(alb.album, alb.artist) : {}, song ? genius(song.song, song.artist) : ""]);
   const fav = artists ? topBy(ps.filter((p) => p.artist === artists.artist), albumKey)[0] : null;
+  const wholeYear = m === 11 && dayKey(plays[0].t) >= a ? "\n📀 This is also your whole **" + y + "** on CD: the log began on " + fmtDay(dayKey(plays[0].t)) : "";   // 2026 only: the log started in December, so the year has the same numbers (J chose one line over a second post)
   const embeds = [{ title: "🗓️ " + name + " in music", color: BLUE,
-    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🔮 Poll answer: **" + (alb ? alb.album : "?") + "** topped the month\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + (fav ? ", mostly *" + fav.album + "*" : "") + ")" : "") + rotationLine(ps) }];
+    description: "## ⏱️ " + fmtDur(total) + "\n-# " + fmtDay(a) + " – " + fmtDay(b - 1) + "\n\n💿 **" + nAlb + "** albums  ·  🎶 **" + nSong + "** songs  ·  📅 **" + days + "** days listened" + (nc.length ? "  ·  🆕 **" + nc.length + "** new CDs" : "") + (artists ? "\n🔮 Poll answer: **" + (alb ? alb.album : "?") + "** topped the month\n🎤 Artist of the month: **" + artists.artist + "** (" + fmtDur(artists.s) + (fav ? ", mostly *" + fav.album + "*" : "") + ")" : "") + rotationLine(ps) + wholeYear }];
   if (alb) { const e = { author: { name: "💿  ALBUM OF THE MONTH" }, title: alb.album, url: aa.url, color: 0x2e8bff, description: "by **" + alb.artist + "**  ·  " + fmtDur(alb.s) + "  ·  " + plural(alb.n, "play") }; const cv = aa.art || coverFor(alb.artist, alb.album, ps); if (cv) e.image = { url: cv }; embeds.push(e); }
-  if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
+  if (song) { const e = { author: { name: "🎶  SONG OF THE MONTH" }, title: song.song, url: gl, color: 0xffd34d, description: "by **" + song.artist + "**" + (song.album ? "  ·  from *" + song.album + "*" : "") + "\n🔁 played **" + song.n + "×**" + splitOf(song) + "\n[📖 Lyrics & annotations on Genius](" + gl + ")" }; const cv = coverFor(song.artist, song.album, ps); if (cv) e.thumbnail = { url: cv }; embeds.push(e); }
   const w = wrappedOpens(now), left = w.dn - dayKey(now);
   if (left > 0) embeds.push({ title: "🎁 Your " + w.year + " Wrapped unlocks in " + plural(left, "day"), color: 0x2ee66b, description: "_" + TEASE[(m + y) % TEASE.length] + "_\n-# opens 1 Nov " + w.year + " · no peeking" });
   embeds.recapSources = aa.url ? ["Apple Music"] : [];
@@ -344,7 +347,7 @@ function monthHighlights(ps, a, b, name) {   // 15 rivalry, 12 honeymoon, D10 al
   return out;
 }
 // 13: original release dates (Wikipedia; Hotel California and Come On Over re-checked Dec 2026); a post goes up when one turns 10, 20, 30…
-const RELEASED = { "Eagles|Hotel California": "1976-12-08", "Shania Twain|Come On Over": "1997-11-04", "Radiohead|In Rainbows": "2007-10-10", "Black Sabbath|Paranoid": "1970-09-18", "Pink Floyd|Atom Heart Mother": "1970-10-02", "Pink Floyd|The Wall": "1979-11-30", "Dire Straits|Brothers In Arms": "1985-05-13", "Pink Floyd|Delicate Sound Of Thunder": "1988-11-22", "Nirvana|Nevermind": "1991-09-24", "Nirvana|In Utero": "1993-09-21", "Nirvana|MTV Unplugged In New York": "1994-11-01", "Creed|Human Clay": "1999-09-28", "Britney Spears|Oops!... I Did It Again": "2000-05-16", "Coldplay|Parachutes": "2000-07-10", "Radiohead|Kid A": "2000-10-02", "Michael Jackson|Invincible": "2001-10-30", "Red Hot Chili Peppers|By The Way": "2002-07-09", "Evanescence|Fallen": "2003-03-04", "Green Day|American Idiot": "2004-09-21", "Bruno Mars|Doo-Wops & Hooligans": "2010-10-04", "Black Sabbath|13": "2013-06-10", "Daft Punk|Random Access Memories": "2013-05-17", "Red Hot Chili Peppers|Unlimited Love": "2022-04-01" };
+let RELEASED = {}; try { const R = JSON.parse(fs.readFileSync("released.json", "utf8")); for (const c of CDS) if (R[c.id]) RELEASED[c.a + "|" + c.t] = R[c.id]; } catch (e) {}   // original release dates, by CD id; the main page uses the same file
 function anniversaries(force) {
   const d = new Date(now + TZ), md = force || (String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0")), out = [];
   for (const [k, iso] of Object.entries(RELEASED)) {
@@ -415,7 +418,7 @@ function queueSummary() {   // D3: one message when a queue starts, really chang
   const q1 = curData && curData.queue, endOf = (x) => x[2] + x[3] * 1000;
   if (q1 && q1.paused) return null;                                   // paused: say nothing until it resumes or stops
   const live = (q) => (q && q.items ? q.items.filter((x) => endOf(x) > now) : []);
-  const sig = (items) => (items.length ? JSON.stringify(items.map((x) => [x[0], x[1]])) : "");
+  const sig = (items) => (items.length ? JSON.stringify(items.map((x) => (x[4] ? [x[0], x[1], x[4]] : [x[0], x[1]]))) : "");
   const cur = live(q1), curSig = sig(cur), was = state.q || null, wasSig = was ? sig(was.items) : "";
   if (state.q === undefined) { state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null; return null; }   // first run with this version: just remember
   if (curSig === wasSig) { if (was) state.q = { items: cur, shuffle: was.shuffle }; return null; }
@@ -423,7 +426,7 @@ function queueSummary() {   // D3: one message when a queue starts, really chang
   state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null;
   if (curSig) {
     const end = endOf(cur[cur.length - 1]), total = cur.reduce((a, x) => a + x[3], 0), sh = !!q1.shuffle;
-    return { title: wasSig ? "🔁 Queue changed" : sh ? "🔀 Tonight's shuffle" : "🗒️ Tonight's queue", color: 0x7d8a93, description: cur.map((x) => "**" + x[1] + "**").join(sh ? " · " : " → ") + "\n-# " + plural(cur.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
+    return { title: wasSig ? "🔁 Queue changed" : sh ? "🔀 Tonight's shuffle" : "🗒️ Tonight's queue", color: 0x7d8a93, description: cur.map((x) => "**" + x[1] + (x[4] ? " · CD " + x[4] : "") + "**").join(sh ? " · " : " → ") + "\n-# " + plural(cur.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
   }
   const items = was.items, done = items.filter((x) => x[2] <= now), ended = endOf(items[items.length - 1]) <= now + 60e3;
   if (now - endOf(items[items.length - 1]) > 3 * 3600e3) return null;   // noticed very late (sync was down): stay quiet
@@ -440,7 +443,7 @@ function nowSpinning() {   // 7: one message in #music that edits itself
   if (!playing) return { key: "idle:" + last.id, e: { author: { name: "🎧  NOW SPINNING" }, title: "Nothing on right now", color: 0x3a3f44, description: "Last: **" + (last.song || last.album) + "** · " + last.artist + " · ended <t:" + Math.floor((last.t + last.secs * 1000) / 1000) + ":R>", thumbnail: thumb } };
   let trackTxt = "", key = "play:" + last.id + (since ? ":p" : "");
   const cd = cdFor(last.artist, last.album);
-  if (!last.song && cd && cd.tr && cd.tr.length) { let acc = 0, i = 0; for (; i < cd.tr.length; i++) { if (gone < acc + cd.tr[i][1]) break; acc += cd.tr[i][1]; } i = Math.min(i, cd.tr.length - 1); trackTxt = "\n♪ " + cd.tr[i][0] + " · track " + (i + 1) + "/" + cd.tr.length; key += ":" + i; }
+  if (!last.song && cd && cd.tr && cd.tr.length) { const a = last.disc === 2 && cd.d1 || 0, z = last.disc === 1 && cd.d1 || cd.tr.length; let acc = 0, i = a; for (; i < z; i++) { if (gone < acc + cd.tr[i][1]) break; acc += cd.tr[i][1]; } i = Math.min(i, z - 1); trackTxt = "\n♪ " + cd.tr[i][0] + " · " + (last.disc ? "CD " + last.disc + " · " : "") + "track " + (i + 1 - a) + "/" + (z - a); key += ":" + i; }
   const ends = since ? "paused" : "ends <t:" + Math.floor((now + (last.secs - gone) * 1000) / 1000) + ":R>";
   return { key, e: { author: { name: since ? "⏸  PAUSED" : "🎧  NOW SPINNING" }, title: last.song || last.album, color: 0x2ee66b, description: "by **" + last.artist + "**" + (last.song && last.album ? " · from *" + last.album + "*" : "") + trackTxt + "\n-# " + ends, thumbnail: thumb } };
 }

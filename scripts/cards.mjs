@@ -20,17 +20,24 @@ function windowFor(kind, now) {   // week: the Sunday–Saturday that just ended
   const dow = (today + 4) % 7, end = today - dow - 1, fd = (dn) => new Date(dn * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   return { from: (end - 6) * DAY - TZ, to: (end + 1) * DAY - TZ, label: fd(end - 6) + " – " + fd(end) };
 }
+export function heardSongs(ps, CDS) {   // most heard first: a song logged on its own and every track a CD play got through each count once. The recap text uses this too, so both say the same number
+  const sng = new Map();
+  for (const p of ps) {
+    const add = (song, secs, track) => { const key = norm(song) + "\u0001" + p.artist, o = sng.get(key) || { key, song, artist: p.artist, album: p.album, track, n: 0, s: 0, solo: 0 }; o.n++; o.s += secs; if (p.song) o.solo++; sng.set(key, o); };
+    if (p.song) add(p.song, p.secs, p.track);
+    else { const c = CDS.find((x) => x.a === p.artist && x.t === p.album) || CDS.find((x) => x.a === p.artist && norm(x.t) === norm(p.album));
+      if (c && c.tr) { let at = 0; const heard = p.secs || c.sec, from = p.disc === 2 && c.d1 || 0, to = p.disc === 1 && c.d1 || c.tr.length;   // CD 1 or CD 2 of a set: only its own tracks
+        for (let i = from; i < to; i++) { const [nm, len] = c.tr[i]; if (at + len * 0.5 > heard) break; add(nm, len, i + 1); at += len; } } }
+  }
+  return [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s);
+}
 export function cardData(plays, CDS, kind, now) {   // plays: [{t, song, artist, album, secs}]
   const win = windowFor(kind, now), ps = plays.filter((p) => p.t >= win.from && p.t < win.to);
-  const alb = new Map(), sng = new Map();
+  const alb = new Map();
   for (const p of ps) {
     { const k = p.artist + "\u0001" + p.album, o = alb.get(k) || { artist: p.artist, album: p.album, s: 0 }; o.s += p.secs; alb.set(k, o); }   // as on the page: a single song counts toward its album too
-    const addS = (title, secs) => { const k2 = norm(title) + "\u0001" + p.artist, o2 = sng.get(k2) || { song: title, artist: p.artist, album: p.album, n: 0, s: 0 }; o2.n++; o2.s += secs; sng.set(k2, o2); };
-    if (p.song) addS(p.song, p.secs);
-    else { const c = CDS.find((x) => x.a === p.artist && x.t === p.album) || CDS.find((x) => x.a === p.artist && norm(x.t) === norm(p.album));
-      if (c && c.tr) { let at = 0; const heard = p.secs || c.sec; for (const [nm, len] of c.tr) { if (at + len * 0.5 > heard) break; addS(nm, len); at += len; } } }
   }
-  const songs = [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s);
+  const songs = heardSongs(ps, CDS);
   return { ps, secs: ps.reduce((a, p) => a + p.secs, 0), albums: ps.filter((p) => !p.song).length, songs: ps.filter((p) => p.song).length,
     days: new Set(ps.map((p) => dk(p.t))).size, span: win.label, month: kind === "month",
     topAlb: [...alb.values()].sort((a, b) => b.s - a.s)[0] || null, topSongs: songs.slice(0, 5) };
