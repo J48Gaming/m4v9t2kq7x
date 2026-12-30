@@ -41,13 +41,14 @@ export async function find(code, net) {   // the different CDs printed with this
 }
 
 async function apple(code, net) {
-  for (const f of [code.padStart(12, "0"), code.padStart(13, "0")]) {
-    const rs = ((await net.apple(APPLE + f)) || {}).results || [], al = rs.find((x) => x.wrapperType === "collection"); if (!al) continue;
-    const songs = rs.filter((x) => x.wrapperType === "track" && x.kind === "song").sort((a, b) => a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
-    return { id: al.collectionId, a: clean(al.artistName), t: clean(al.collectionName), y: +String(al.releaseDate || "").slice(0, 4) || 0, genre: String(al.primaryGenreName || "").toLowerCase(), art: /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(al.artworkUrl100 || "") ? al.artworkUrl100 : "",
-      tr: songs.map((x) => [clean(x.trackName), Math.round((x.trackTimeMillis || 0) / 1000)]), all: songs.length === al.trackCount, d1: new Set(songs.map((x) => x.discNumber)).size === 2 ? songs.filter((x) => x.discNumber === 1).length : 0 };
-  }
+  for (const f of [code.padStart(12, "0"), code.padStart(13, "0")]) { const al = parse(((await net.apple(APPLE + f)) || {}).results || []); if (al) return al; }
   return null;
+}
+function parse(rs) {
+  const al = rs.find((x) => x.wrapperType === "collection"); if (!al) return null;
+  const songs = rs.filter((x) => x.wrapperType === "track" && x.kind === "song").sort((a, b) => a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
+  return { id: al.collectionId, a: clean(al.artistName), t: clean(al.collectionName), y: +String(al.releaseDate || "").slice(0, 4) || 0, genre: String(al.primaryGenreName || "").toLowerCase(), art: /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(al.artworkUrl100 || "") ? al.artworkUrl100 : "",
+    tr: songs.map((x) => [clean(x.trackName), Math.round((x.trackTimeMillis || 0) / 1000)]), all: songs.length === al.trackCount, d1: new Set(songs.map((x) => x.discNumber)).size === 2 ? songs.filter((x) => x.discNumber === 1).length : 0 };
 }
 
 export async function load(code, src, id, net, more = []) {   // the whole CD as a CDS entry; null when it isn't this barcode or a track has no length
@@ -64,6 +65,28 @@ export async function load(code, src, id, net, more = []) {   // the whole CD as
   }
   return null;
 }
+// ---------- a Discogs link: only the album counts, not the pressing (J). Discogs itself refuses lookups, so the album is found by the name in the link ----------
+export function discogs(s) { const m = String(s || "").match(/discogs\.com\/(?:[a-z]{2}\/)?(?:[^\s?#]*\/)?(release|master)\/(\d{1,12})(?:-([^\s?#/]+))?/i); if (!m) return null; let n = m[3] || ""; try { n = decodeURIComponent(n); } catch (e) {} return { kind: m[1].toLowerCase(), id: m[2], name: n.replace(/[-_+]+/g, " ").trim() }; }
+const words = (s) => clean(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/'/g, "").split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(the|a|and)$/.test(w)), base = (t) => clean(String(t || "").replace(/\s*[([](?:[^)\]]*\b(?:deluxe|remaster\w*|edition|version|expanded|anniversary|bonus|explicit)\b[^)\]]*)[)\]]/gi, "").replace(/\s+-\s+(single|ep)$/i, ""));
+export async function album(link, net) {
+  const d = discogs(link); if (!d) return null; let name = d.name;
+  if (!name) { const u = await net.mb(MB + "url?fmt=json&inc=" + (d.kind === "master" ? "release-group-rels" : "release-rels") + "&resource=" + encodeURIComponent("https://www.discogs.com/" + d.kind + "/" + d.id)).catch((e) => { if (/404/.test(e && e.message)) return null; throw e; });
+    const r = ((u || {}).relations || [])[0], g = r && (r.release || r["release_group"] || r["release-group"]); if (!g) return null; const x = await net.mb(MB + (d.kind === "master" ? "release-group/" : "release/") + g.id + "?fmt=json&inc=artist-credits"); name = who(x) + " " + x.title; }
+  const W = new Set(words(name)), r = await net.mb(MB + "release-group?fmt=json&limit=50&dismax=true&query=" + encodeURIComponent(name.replace(/[^\p{L}\p{N}]+/gu, " ").trim()));
+  let best = null, top = 0;
+  for (const x of r["release-groups"] || []) { const sc = score(W, who(x), x.title) - (x["primary-type"] === "Album" ? 0 : x["primary-type"] === "EP" ? 0.05 : 0.08) - ((x["secondary-types"] || []).some((k) => !/soundtrack|compilation/i.test(k)) ? 0.05 : 0); if (sc > top) { top = sc; best = x; } }
+  return best ? loadAlbum(best.id, net) : null;
+}
+function score(W, artist, title) {   // how well an album fits the words of the link; 0 when it doesn't
+  const a = words(artist), t = words(base(title)), all = new Set([...a, ...t]), hit = [...W].filter((w) => all.has(w)).length / W.size; return hit >= 0.75 && a.some((w) => W.has(w)) && t.some((w) => W.has(w)) ? hit - [...all].filter((w) => !W.has(w)).length / 10 : 0;
+}
+export async function loadAlbum(id, net) {   // an album by its MusicBrainz number (a release group): names, year and cover, no track list
+  const x = await net.mb(MB + "release-group/" + id + "?fmt=json&inc=artist-credits+genres"), a = who(x), t = clean(x.title), W = new Set(words(a + " " + t)); let art = "", top = 0;
+  try { for (const k of ((await net.apple("https://itunes.apple.com/search?country=US&entity=album&limit=25&term=" + encodeURIComponent(a + " " + t))) || {}).results || []) { const sc = score(W, k.artistName, k.collectionName) - (/\b(single|ep)$/i.test(k.collectionName) ? 0.2 : 0); if (sc > Math.max(top, 0.85) && /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(k.artworkUrl100 || "")) { top = sc; art = k.artworkUrl100; } } } catch (e) {}
+  return Object.defineProperty(finish({ code: id, a, t, y: +String(x["first-release-date"] || "").slice(0, 4) || 0, g: "", s: [], c: art || "https://coverartarchive.org/release-group/" + id + "/front-500", tr: [] }), "rid", { value: String(id) });
+}
+export const bare = (x, code) => finish({ code, a: x.a, t: x.t, y: x.y, g: "", s: [], tr: [] });   // names only, when a track has no length
+
 // the same CD can carry another title or artist name in the database, so the track names count too
 const alike = (c, e) => { const A = new Set((c.tr || []).map((t) => plain(t[0]))), n = e.tr.filter((t) => A.has(plain(t[0]))).length; return e.tr.length > 2 && Math.abs(c.tr.length - e.tr.length) < 2 && n >= e.tr.length * 0.7; };
 export const onShelf = (cds, e) => cds.find((c) => c.id === e.id || plain(c.a) === plain(e.a) && plain(c.t) === plain(e.t) || alike(c, e)) || null;

@@ -2,10 +2,10 @@ name: add CD
 on:
   workflow_dispatch:
     inputs:
-      code: { description: "Barcode", required: true }
-      src: { description: "mb (MusicBrainz) or it (Apple)", default: "mb" }
+      code: { description: "Barcode; empty for a Discogs link", default: "" }
+      src: { description: "mb (MusicBrainz), it (Apple) or al (a MusicBrainz album, from a Discogs link)", default: "mb" }
       release: { description: "Release id there", required: true }
-      to: { description: "shelf, or a wishlist section: Eido, discbuyer, Wantlist", default: "shelf" }
+      to: { description: "shelf, away (owned, not in Syria), or a wishlist section: Eido, discbuyer, Wantlist", default: "shelf" }
 permissions:
   contents: write
 jobs:
@@ -24,7 +24,7 @@ jobs:
           for i in 1 2 3 4; do
             git fetch -q origin main && git reset -q --hard origin/main
             node scripts/addcd.mjs
-            git add index.html arrivals.json released.json wishlist.json; git diff --cached --quiet && exit 0
+            git add index.html arrivals.json released.json wishlist.json away.json; git diff --cached --quiet && exit 0
             git commit -q -m "Add a scanned CD"
             git push -q origin HEAD:main && exit 0; sleep 5
           done
