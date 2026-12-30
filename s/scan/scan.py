@@ -7,18 +7,22 @@ def check(n,c,i=""):
     ok+=bool(c); bad+=not c; print("PASS" if c else "FAIL",n,"" if c else str(i)[:300])
 rid="aaaaaaaa-0000-4000-8000-000000000001"; TR=[("One More Time",320),("Aerodynamic",212),("Digital Love",301),("Harder, Better, Faster, Stronger",224)]
 def rel(i,title,tr,bc="724384960650",rg="g1"): return {"id":i,"title":title,"barcode":bc,"date":"2001-03-12","country":"XE","status":"Official","artist-credit":[{"name":"Daft Punk","joinphrase":"","artist":{"genres":[]}}],"release-group":{"id":rg,"first-release-date":"2001-03-12","genres":[{"name":"french house","count":9},{"name":"electronic","count":5}],"secondary-types":[]},"cover-art-archive":{"front":True},"media":[{"format":"CD","track-count":len(tr),"tracks":[{"title":t,"length":s*1000,"recording":{}} for t,s in tr]}]}
-extra=[]; mode={"mb":"ok","post":200}; posts=[]; disc=[]; ext=[]
+extra=[]; away=[]; mode={"mb":"ok","post":200}; posts=[]; disc=[]; ext=[]
 def route(r):
     u=r.request.url; m=r.request.method
     if u.startswith("http://localhost/"):
         p=u[17:].split("?")[0] or "index.html"; f=os.path.join(R,p)
         if p=="plays.json": return r.fulfill(status=200,content_type="application/json",body='{"messages":[]}')
         if p=="wishlist.json": return r.fulfill(status=200,content_type="application/json",body=json.dumps(json.load(open(f))+extra))
+        if p=="away.json": return r.fulfill(status=200,content_type="application/json",body=json.dumps(away))
         if os.path.isfile(f): return r.fulfill(status=200,content_type={"mjs":"text/javascript","js":"text/javascript","wasm":"application/wasm","html":"text/html"}.get(p.split(".")[-1],mimetypes.guess_type(p)[0] or "application/json"),body=open(f,"rb").read())
         return r.fulfill(status=404,body="")
     ext.append(u)
     if "musicbrainz.org" in u:
         H={"access-control-allow-origin":"*"}
+        if "/ws/2/release-group" in u:
+            G=lambda i,a,ti,ty:{"id":i,"title":ti,"primary-type":ty,"secondary-types":[],"first-release-date":"2001-04-02","artist-credit":[{"name":a}]}; X=G(rid[:-1]+"7","Rammstein","Mutter","Album")
+            return r.fulfill(status=200,headers=H,content_type="application/json",body=json.dumps(X if "query=" not in u else {"release-groups":[] if "Nobody" in u else [G("x","Tribute Band","Songs of Rammstein","Album"),G("y","Rammstein","Mutter","Single"),X]}))
         if mode["mb"]=="down": return r.abort()
         if mode["mb"]=="busy": mode["mb"]="ok"; return r.fulfill(status=503,headers=H,body="{}")
         C=json.loads(open(R+"/index.html").read().split("const CDS = ")[1].split("];\n")[0]+"]"); wall=next(c for c in C if c["id"]=="tame-impala-currents")
@@ -73,9 +77,17 @@ with sync_playwright() as p:
     extra.append({"a":"Daft Punk","t":"Discovery","c":"","s":"Eido"}); g.evaluate(AGE); posts.clear(); g.reload(); g.wait_for_timeout(7500); check("one that is on the wishlist is forgotten",not posts and g.evaluate("localStorage.getItem('cdlog-scans')")=="[]",posts)
     num("724384960650","Already on your wishlist"); check("already on the wishlist: shelf only",g.is_visible("#scAdd") and not g.is_visible("#scWish")); extra.clear()
     num("724384960650","4 tracks"); g.click("#scWish"); g.fill("#scNo","") if g.is_visible("#scNo") else None; g.evaluate("hideSheet()"); g.wait_for_timeout(400); g.evaluate("$('scBtn').click()"); g.wait_for_timeout(700); check("reopening starts clean",not g.is_visible("#scTo") and not g.is_visible("#scBar")); mode["mb"]="none"; num("724384960650","Not found"); check("not found offers neither",not g.is_visible("#scWish") and not g.is_visible("#scAdd")); mode["mb"]="ok"
+    num("724384960650","4 tracks"); check("typed barcode: owned, not the shelf",g.inner_text("#scAdd")=="Not in Syria" and g.is_visible("#scWish"),g.inner_text("#scBar")); g.wait_for_timeout(300); check("buttons fit the phone",g.evaluate("[...document.querySelectorAll('#scBar button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=4&&r.right<=innerWidth-4})")); g.screenshot(path="/tmp/scantest/a1typed.png"); posts.clear(); g.click("#scAdd"); g.wait_for_timeout(500)
+    check("one post, away",len(posts)==1 and posts[0][0]["inputs"]=={"code":"724384960650","src":"mb","release":rid,"to":"away"},posts); check("says off the shelf",g.inner_text("#scMsg")=="Sent. Saved as owned, not in Syria",g.inner_text("#scMsg")); g.evaluate("localStorage.removeItem('cdlog-scans')"); posts.clear()
+    num("https://www.discogs.com/release/249504-Rammstein-Mutter","Mutter"); check("Discogs link: names cleaned, off the shelf",g.inner_text("#scA")=="Rammstein · 2001" and g.inner_text("#scAdd")=="Not in Syria" and "Disc\n" not in g.inner_text("#scTr"),g.inner_text("#scSheet")); g.wait_for_timeout(300); g.screenshot(path="/tmp/scantest/a2discogs.png"); g.click("#scAdd"); g.wait_for_timeout(500)
+    check("one post, Discogs release",len(posts)==1 and posts[0][0]["inputs"]=={"code":"","src":"al","release":rid[:-1]+"7","to":"away"},posts); posts.clear(); g.evaluate(AGE); g.reload(); g.wait_for_timeout(7500); check("a lost one is sent again, still away",len(posts)==1 and posts[0][0]["inputs"].get("to")=="away",posts)
+    away.append({"a":"Rammstein","t":"Mutter","y":2001,"c":"","n":11}); g.evaluate(AGE); posts.clear(); g.reload(); g.wait_for_timeout(7500); check("one that is recorded is forgotten",not posts and g.evaluate("localStorage.getItem('cdlog-scans')")=="[]",posts)
+    num("discogs.com/de/master/5555-Rammstein-Mutter","You own it, not in Syria"); check("master link; already owned offers nothing",not g.is_visible("#scAdd") and not g.is_visible("#scWish")); away.clear()
+    check("album not found",num("https://www.discogs.com/release/404-Nobody-Nothing","Album not found")); check("other link",num("https://example.com/release","isn't a Discogs link"))
     check("nothing went to Discord",not disc,disc)
     h=page(cam=False,tok=False); g0=g; g=h; num("724384960650","4 tracks"); g.click("#scAdd"); check("a device without J's key can't add",g.inner_text("#scMsg")=="Auto-sync isn't on here",g.inner_text("#scMsg")); g.close(); g=g0
     check("no post from any of that",not posts,posts); check("no page errors",not g.errs,g.errs); g.close()
+    away.append({"a":"Daft Punk","t":"Discovery","y":2001,"c":"","n":14}); g=page(); g.evaluate("$('scBtn').click()"); g.wait_for_selector("#scOne:not([hidden])",timeout=30000); check("camera on one owned elsewhere: shelf, it is in Syria now",g.inner_text("#scAdd")=="Add to shelf" and g.is_visible("#scAdd"),g.inner_text("#scSheet")); g.close(); away.clear()
     g=page(1240,860,False,True); g.click("#scBtn"); g.wait_for_selector("#scOne:not([hidden])",timeout=30000); g.wait_for_timeout(600); g.screenshot(path="/tmp/scantest/6wide.png"); check("no page errors, wide and light",not g.errs,g.errs)
     b.close()
 print(ok,"ok",bad,"failed")
