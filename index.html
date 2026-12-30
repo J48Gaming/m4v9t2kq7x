@@ -6167,7 +6167,7 @@ let yamSync = null;
   yamSync = () => keys(now());
 
   // ---- a track: chosen with the skip keys or on the numbers, sent once when he stops, so five presses are one change in the log
-  function choose(v, i, wait) { if (pend) clearTimeout(pend.t); pend = { id: v.p.id, i }; if (wait) pend.t = setTimeout(send, 900); st.msg = null; draw(); }
+  function choose(v, i, wait) { if (pend) clearTimeout(pend.t); pend = { id: v.p.id, i }; if (wait) pend.t = setTimeout(send, v.song ? 1800 : 900); st.msg = null; draw(); }
   function send() {
     const q = pend; if (!q) return; clearTimeout(q.t); pend = null; const v = now(); if (!v || v.p.id !== q.id || !v.tr[q.i]) return draw();
     if (v.song) logTrack(v.c, q.i); else if (q.i !== v.i || v.into > 2) jumpTo(v.p, v.c, q.i); draw();
