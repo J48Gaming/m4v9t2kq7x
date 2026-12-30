@@ -1,6 +1,3 @@
 [
- { "message_id": "1587471998689476720", "action": "set_field", "field": "Length", "value": "14:42" },
- { "message_id": "1587471998689476720", "action": "set_field", "field": "Full length", "value": "38:58" },
- { "message_id": "1587471998689476720", "action": "set_field", "field": "Stopped", "value": "⏹ 5:17 PM · during track 5, Another Brick in the Wall (Part II)" },
- { "message_id": "1587471998689476720", "action": "set_field", "field": "Disc", "value": "CD 1" }
+ { "message_id": "1587471998689476720", "action": "set_field", "field": "Stopped", "value": "⏹ 5:17 PM · after track 5, Another Brick in the Wall (Part II)" }
 ]

@@ -571,6 +571,7 @@
   #plDisc { grid-column: 2; grid-row: 1; position: relative; width: 100%; aspect-ratio: 1 / 1; cursor: pointer; border-radius: 14px; outline: none; }
   #plImg:focus-visible, #plDisc:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 3px; }
   #plDisc .pdf { position: absolute; inset: 0; } #plDisc .pdf > * { position: absolute; inset: 0; }
+  #ver { margin-top: 10px; text-align: center; font-size: 8px; line-height: 1; color: var(--muted); opacity: .4; }
   /* which CD of a 2-CD set */
   #cdPick { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.5); animation: cpIn .18s ease-out both; } @keyframes cpIn { from { opacity: 0; } }
   #cdPick > div { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 18px 16px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.45); animation: cpUp .3s cubic-bezier(.22,1,.36,1) both; } @keyframes cpUp { from { transform: translateY(14px) scale(.97); } }
@@ -687,7 +688,7 @@
 <div id="top"><div class="bar"><button type="button" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button></div><div id="np" hidden><img alt=""><div class="npt"><b></b><span></span><div class="npbar"><i></i></div><div class="nptr"><em></em><u></u></div><div class="npbar nps"><i></i></div></div><small></small></div><div id="endFact" hidden><button type="button" class="efb"><b></b><span></span></button><button type="button" class="efx" aria-label="Close">✕</button></div></div>
 <div id="reqs" hidden><div class="rqh">Requests</div><div class="rqrow"></div></div>
 <div id="grid" class="grid"></div>
-<div id="foot"><div id="pend" hidden></div></div>
+<div id="foot"><div id="pend" hidden></div><div id="ver" aria-hidden="true"></div></div>
 </main>
 <div id="scrim"></div>
 <div id="iscrim"></div>
@@ -1063,8 +1064,9 @@ function carryFrom(c, skip, d) {   // the track (from 1) the last play of this C
   let last = null; const at = (r) => Math.max(r.t, Math.min(now, tapTime(r.id)));
   for (const r of rows.values()) if (r.t <= now && !(d && r.disc && r.disc !== d) && (!last || at(r) > at(last))) last = r;
   if (!last || last.song || last.shuffle || !last.stop || now - (last.t + last.secs * 1000) > 14 * 864e5) return 0;
-  const tr = c.tr || [], m = /during track (\d+), (.*)$/.exec(last.stop); let n = m ? +m[1] : last.secs ? trackAt(c, { kind: "album", disc: last.disc }, last.secs).i + 1 : 0;
-  if (m && (!tr[n - 1] || tr[n - 1][0] !== m[2])) { const k = tr.findIndex((x) => x[0] === m[2]); if (k >= 0) n = k + 1; }
+  const tr = c.tr || [], m = /(during|after) track (\d+), (.*)$/.exec(last.stop); let n = m ? +m[2] : last.secs ? trackAt(c, { kind: "album", disc: last.disc }, last.secs).i + 1 : 0;
+  if (m && (!tr[n - 1] || tr[n - 1][0] !== m[3])) { const k = tr.findIndex((x) => x[0] === m[3]); if (k >= 0) n = k + 1; }
+  if (m && m[1] === "after") n++;   // that song was heard: the next one is where it goes on
   return n - 1 > dFrom(c, d) && n <= dTo(c, d) && tr[n - 1] ? n : 0;
 }
 function carryOffer(c, d) {
@@ -1281,7 +1283,8 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v101";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v102";   // bumped on every update; open copies of the page notice and reload themselves
+$("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD && !openSheet && !dPick && !(document.getElementById("toast") || {}).classList?.contains("show")) { const k = "cdlog-reloaded-" + m[1]; if (Date.now() - (+store.get(k) || 0) > 180000) { store.set(k, String(Date.now())); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + "-" + Date.now().toString(36) + location.hash); }   /* a reload that came back old (bad connection) is tried again */  } } catch (e) {}
@@ -2638,10 +2641,14 @@ async function findMid(pid) {   // the Discord message of a play: known on this 
   if (sent[pid]) return sent[pid];
   try { const j = await fetchSynced(SYNC); const m = (j.messages || []).find((x) => { const e = (x.embeds || [])[0]; return e && e.footer && e.footer.text === pid; }); return m ? m.id : null; } catch (e) { return null; }
 }
+function stopAt(c, p, t) {   // "during track 5, …", or "after track 5, …" when it was stopped as a song ended (up to 5 s into the next one, or 3 s before the end)
+  if (!t.list[t.i]) return ""; const gap = p.kind !== "song" && t.len && t.into <= 5 && t.i > dFrom(c, p.disc), i = gap ? t.i - 1 : t.i;
+  return (gap || (p.kind !== "song" && t.len - t.into <= 3) ? "after" : "during") + " track " + (i + 1) + ", " + t.list[i][0];
+}
 async function stopPlay(given) {   // given: a play to stop quietly (a new album was put on without pressing Stop)
   const n = given || plCur, quiet = !!given; if (!n) return;
   const p = n.p, c = byId[p.cd] || {}, listened = Math.max(1, n.el), t = trackAt(c, p, n.el), when = n.when || new Date();
-  const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = t.list[t.i] ? "during track " + (t.i + 1) + ", " + t.list[t.i][0] : "";
+  const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = stopAt(c, p, t);
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
   try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0) { Q.items[k].end = when.getTime(); qSave(); } if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
