@@ -19,7 +19,7 @@ function toPlays(messages) {
     (e.fields || []).forEach((x) => { f[x.name] = x.value; });
     let artist = desc, album = title, song = null;
     if (isSong) { const i = desc.indexOf(" · from "); artist = i < 0 ? desc : desc.slice(0, i); album = i < 0 ? "" : desc.slice(i + 8); song = title; }
-    out.push({ id: (e.footer && e.footer.text) || m.id, t: Date.parse(e.timestamp || m.timestamp), song, artist, album, secs: secs(f.Length), track: parseInt(f.Track, 10) || 0, thumb: (e.thumbnail && e.thumbnail.url) || "" });
+    out.push({ id: (e.footer && e.footer.text) || m.id, t: Date.parse(e.timestamp || m.timestamp), song, artist, album, secs: secs(f.Length), track: parseInt(f.Track, 10) || 0, disc: song ? 0 : +(/[12]/.exec(f.Disc || "") || [0])[0], thumb: (e.thumbnail && e.thumbnail.url) || "" });
   }
   const seen = new Set();   // the same tap delivered twice carries the same id: count it once
   return out.filter((p) => !seen.has(p.id) && seen.add(p.id)).sort((a, b) => a.t - b.t);
@@ -416,7 +416,7 @@ function queueSummary() {   // D3: one message when a queue starts, really chang
   const q1 = curData && curData.queue, endOf = (x) => x[2] + x[3] * 1000;
   if (q1 && q1.paused) return null;                                   // paused: say nothing until it resumes or stops
   const live = (q) => (q && q.items ? q.items.filter((x) => endOf(x) > now) : []);
-  const sig = (items) => (items.length ? JSON.stringify(items.map((x) => [x[0], x[1]])) : "");
+  const sig = (items) => (items.length ? JSON.stringify(items.map((x) => (x[4] ? [x[0], x[1], x[4]] : [x[0], x[1]]))) : "");
   const cur = live(q1), curSig = sig(cur), was = state.q || null, wasSig = was ? sig(was.items) : "";
   if (state.q === undefined) { state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null; return null; }   // first run with this version: just remember
   if (curSig === wasSig) { if (was) state.q = { items: cur, shuffle: was.shuffle }; return null; }
@@ -424,7 +424,7 @@ function queueSummary() {   // D3: one message when a queue starts, really chang
   state.q = curSig ? { items: cur, shuffle: !!(q1 && q1.shuffle) } : null;
   if (curSig) {
     const end = endOf(cur[cur.length - 1]), total = cur.reduce((a, x) => a + x[3], 0), sh = !!q1.shuffle;
-    return { title: wasSig ? "🔁 Queue changed" : sh ? "🔀 Tonight's shuffle" : "🗒️ Tonight's queue", color: 0x7d8a93, description: cur.map((x) => "**" + x[1] + "**").join(sh ? " · " : " → ") + "\n-# " + plural(cur.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
+    return { title: wasSig ? "🔁 Queue changed" : sh ? "🔀 Tonight's shuffle" : "🗒️ Tonight's queue", color: 0x7d8a93, description: cur.map((x) => "**" + x[1] + (x[4] ? " · CD " + x[4] : "") + "**").join(sh ? " · " : " → ") + "\n-# " + plural(cur.length, "CD") + " · " + fmtDur(total) + " · ends about " + ts(end) };
   }
   const items = was.items, done = items.filter((x) => x[2] <= now), ended = endOf(items[items.length - 1]) <= now + 60e3;
   if (now - endOf(items[items.length - 1]) > 3 * 3600e3) return null;   // noticed very late (sync was down): stay quiet
@@ -441,7 +441,7 @@ function nowSpinning() {   // 7: one message in #music that edits itself
   if (!playing) return { key: "idle:" + last.id, e: { author: { name: "🎧  NOW SPINNING" }, title: "Nothing on right now", color: 0x3a3f44, description: "Last: **" + (last.song || last.album) + "** · " + last.artist + " · ended <t:" + Math.floor((last.t + last.secs * 1000) / 1000) + ":R>", thumbnail: thumb } };
   let trackTxt = "", key = "play:" + last.id + (since ? ":p" : "");
   const cd = cdFor(last.artist, last.album);
-  if (!last.song && cd && cd.tr && cd.tr.length) { let acc = 0, i = 0; for (; i < cd.tr.length; i++) { if (gone < acc + cd.tr[i][1]) break; acc += cd.tr[i][1]; } i = Math.min(i, cd.tr.length - 1); trackTxt = "\n♪ " + cd.tr[i][0] + " · track " + (i + 1) + "/" + cd.tr.length; key += ":" + i; }
+  if (!last.song && cd && cd.tr && cd.tr.length) { const a = last.disc === 2 && cd.d1 || 0, z = last.disc === 1 && cd.d1 || cd.tr.length; let acc = 0, i = a; for (; i < z; i++) { if (gone < acc + cd.tr[i][1]) break; acc += cd.tr[i][1]; } i = Math.min(i, z - 1); trackTxt = "\n♪ " + cd.tr[i][0] + " · " + (last.disc ? "CD " + last.disc + " · " : "") + "track " + (i + 1 - a) + "/" + (z - a); key += ":" + i; }
   const ends = since ? "paused" : "ends <t:" + Math.floor((now + (last.secs - gone) * 1000) / 1000) + ":R>";
   return { key, e: { author: { name: since ? "⏸  PAUSED" : "🎧  NOW SPINNING" }, title: last.song || last.album, color: 0x2ee66b, description: "by **" + last.artist + "**" + (last.song && last.album ? " · from *" + last.album + "*" : "") + trackTxt + "\n-# " + ends, thumbnail: thumb } };
 }

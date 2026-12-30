@@ -28,7 +28,7 @@ export function cardData(plays, CDS, kind, now) {   // plays: [{t, song, artist,
     const addS = (title, secs) => { const k2 = norm(title) + "\u0001" + p.artist, o2 = sng.get(k2) || { song: title, artist: p.artist, album: p.album, n: 0, s: 0 }; o2.n++; o2.s += secs; sng.set(k2, o2); };
     if (p.song) addS(p.song, p.secs);
     else { const c = CDS.find((x) => x.a === p.artist && x.t === p.album) || CDS.find((x) => x.a === p.artist && norm(x.t) === norm(p.album));
-      if (c && c.tr) { let at = 0; const heard = p.secs || c.sec; for (const [nm, len] of c.tr) { if (at + len * 0.5 > heard) break; addS(nm, len); at += len; } } }
+      if (c && c.tr) { let at = 0; const heard = p.secs || c.sec; for (const [nm, len] of c.tr.slice(p.disc === 2 && c.d1 || 0, p.disc === 1 && c.d1 || c.tr.length)) { if (at + len * 0.5 > heard) break; addS(nm, len); at += len; } } }
   }
   const songs = [...sng.values()].sort((a, b) => b.n - a.n || b.s - a.s);
   return { ps, secs: ps.reduce((a, p) => a + p.secs, 0), albums: ps.filter((p) => !p.song).length, songs: ps.filter((p) => p.song).length,

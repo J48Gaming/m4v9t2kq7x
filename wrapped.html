@@ -288,8 +288,8 @@ function wbHeard(plays) {   // how often each track was heard: "cd|index" -> tim
   const m = new Map(), by = {}; CDSL.forEach((c) => (by[c.id] = c));
   plays.forEach((p) => { const c = by[p.cd]; if (!c) return; const add = (i) => m.set(p.cd + "|" + i, (m.get(p.cd + "|" + i) || 0) + 1);
     if (p.track >= 0) return add(p.track);
-    const run = (Date.now() - p.t) / 1000, cut = p.stop && !(p.stop.tr >= 0) ? p.secs : Infinity, last = p.stop && p.stop.tr >= 0 ? p.stop.tr : c.tr.length - 1; let at = 0;
-    for (let i = 0; i <= last && i < c.tr.length && at < Math.min(cut, run); i++) { add(i); at += c.tr[i][1] || 0; } });
+    const run = (Date.now() - p.t) / 1000, cut = p.stop && !(p.stop.tr >= 0) ? p.secs : Infinity, last = p.stop && p.stop.tr >= 0 ? p.stop.tr : (p.disc === 1 && c.d1 || c.tr.length) - 1; let at = 0;
+    for (let i = p.disc === 2 && c.d1 || 0; i <= last && i < c.tr.length && at < Math.min(cut, run); i++) { add(i); at += c.tr[i][1] || 0; } });
   return m;
 }
 function wbWord(plays, counts) {
@@ -673,7 +673,7 @@ function computeS(plays, CDS, win) {
   S.stops = null;
   { const SP = P.filter((p) => p.stop && !p.song && p.stop.full > 0);
     if (SP.length >= 3) {
-      const heard = (p) => (p.stop && p.stop.full > 0 ? Math.min(p.secs, p.stop.full) : p.secs), fullOf = (p) => (p.stop && p.stop.full > 0 ? p.stop.full : Math.max(p.secs, cds[p.cd].sec || 0));
+      const heard = (p) => (p.stop && p.stop.full > 0 ? Math.min(p.secs, p.stop.full) : p.secs), fullOf = (p) => (p.stop && p.stop.full > 0 ? p.stop.full : p.disc ? p.secs : Math.max(p.secs, cds[p.cd].sec || 0));
       const ns = new Map(); SP.forEach((p) => inc(ns, p.cd, 1));
       let early = null, most = null;
       for (const [cd, n] of ns) {   // an unstopped full play of the same CD counts as hearing all of it
@@ -1321,7 +1321,7 @@ function parseMsg(m, byAT) {   // one #music-log-27 post -> a play (or null)
   const title = e.title.replace(/^[^\p{L}\p{N}]+/u, "").trim(), desc = (e.description || "").replace(/\*/g, "");
   const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
   const t = Date.parse(e.timestamp || m.timestamp), id = (e.footer && e.footer.text) || m.id;
-  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; return { id, cd: c.id, track: -1, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "", rates: parseRates(f.Ratings), stop: f.Stopped ? stopInfo(f.Stopped, f["Full length"], c) : null }; }
+  if (isAlb) { const c = byAT[nrm(desc) + "|" + nrm(title)]; if (!c) return { miss: desc + " – " + title }; const disc = +(/[12]/.exec(f.Disc || "") || [0])[0]; return { id, cd: c.id, track: -1, disc, t, secs: lenSecs(f.Length) || c.sec, mood: f.Mood || "", rates: parseRates(f.Ratings), stop: f.Stopped ? stopInfo(f.Stopped, f["Full length"], c) : null }; }
   const i = desc.indexOf(" · from "), art = i < 0 ? desc : desc.slice(0, i), cdt = i < 0 ? "" : desc.slice(i + 8), c = byAT[nrm(art) + "|" + nrm(cdt)];
   if (!c) return { miss: desc + " – " + title };
   let tr = parseInt(f.Track, 10) - 1; if (!(tr >= 0 && tr < c.tr.length)) tr = c.tr.findIndex((x) => nrm(x[0]) === nrm(title)); if (tr < 0) return { miss: desc + " – " + title };
