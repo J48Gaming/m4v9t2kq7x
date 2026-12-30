@@ -7,12 +7,13 @@ def check(n,c,i=""):
     ok+=bool(c); bad+=not c; print("PASS" if c else "FAIL",n,"" if c else str(i)[:300])
 rid="aaaaaaaa-0000-4000-8000-000000000001"; TR=[("One More Time",320),("Aerodynamic",212),("Digital Love",301),("Harder, Better, Faster, Stronger",224)]
 def rel(i,title,tr,bc="724384960650",rg="g1"): return {"id":i,"title":title,"barcode":bc,"date":"2001-03-12","country":"XE","status":"Official","artist-credit":[{"name":"Daft Punk","joinphrase":"","artist":{"genres":[]}}],"release-group":{"id":rg,"first-release-date":"2001-03-12","genres":[{"name":"french house","count":9},{"name":"electronic","count":5}],"secondary-types":[]},"cover-art-archive":{"front":True},"media":[{"format":"CD","track-count":len(tr),"tracks":[{"title":t,"length":s*1000,"recording":{}} for t,s in tr]}]}
-mode={"mb":"ok","post":200}; posts=[]; disc=[]; ext=[]
+extra=[]; mode={"mb":"ok","post":200}; posts=[]; disc=[]; ext=[]
 def route(r):
     u=r.request.url; m=r.request.method
     if u.startswith("http://localhost/"):
         p=u[17:].split("?")[0] or "index.html"; f=os.path.join(R,p)
         if p=="plays.json": return r.fulfill(status=200,content_type="application/json",body='{"messages":[]}')
+        if p=="wishlist.json": return r.fulfill(status=200,content_type="application/json",body=json.dumps(json.load(open(f))+extra))
         if os.path.isfile(f): return r.fulfill(status=200,content_type={"mjs":"text/javascript","js":"text/javascript","wasm":"application/wasm","html":"text/html"}.get(p.split(".")[-1],mimetypes.guess_type(p)[0] or "application/json"),body=open(f,"rb").read())
         return r.fulfill(status=404,body="")
     ext.append(u)
@@ -65,6 +66,13 @@ with sync_playwright() as p:
     check("no camera: number box",num("724384960650","Discovery")); mode["mb"]="busy"; check("busy database is asked again",num("724384960650","4 tracks"))
     check("bad number",num("12345","isn't a CD barcode")); mode["mb"]="none"; check("not found",num("724384960650","Not found")); mode["mb"]="own"; check("already on the shelf",num("724384960650","Already on your shelf") and not g.is_visible("#scAdd")); g.screenshot(path="/tmp/scantest/5own.png")
     mode["mb"]="two"; check("two CDs, one barcode: choose",num("724384960650","Tour Edition")); g.click("#scMany button"); g.wait_for_selector("#scOne:not([hidden])"); check("chosen one opens",True); mode["mb"]="down"; check("offline says so",num("724384960650","Couldn't reach",60000)); mode["mb"]="ok"; g.click("#scAgain"); g.wait_for_selector("#scOne:not([hidden])",timeout=9000); check("Try again finds it",g.inner_text("#scAgain")=="Scan again")
+    mode["mb"]="ok"; n1=g.evaluate("plays.length"); num("724384960650","4 tracks"); g.wait_for_timeout(300); g.screenshot(path="/tmp/scantest/7wish.png"); g.click("#scWish"); g.wait_for_timeout(200); check("wishlist asks for the section, nothing sent",g.is_visible("#scTo") and not g.is_visible("#scBar") and not posts); g.screenshot(path="/tmp/scantest/8where.png")
+    g.click("#scTo button:first-child"); g.wait_for_timeout(500); check("one post, to Eido",len(posts)==1 and posts[0][0]["inputs"]=={"code":"724384960650","src":"mb","release":rid,"to":"Eido"},posts); check("says wishlist, no play",g.inner_text("#scMsg")=="Sent. On the wishlist in a few minutes" and g.evaluate("plays.length")==n1,g.inner_text("#scMsg")); g.screenshot(path="/tmp/scantest/9sent.png")
+    AGE="(()=>{const a=JSON.parse(localStorage.getItem('cdlog-scans'));a[0].at-=1e6;localStorage.setItem('cdlog-scans',JSON.stringify(a))})()"
+    g.evaluate(AGE); posts.clear(); g.reload(); g.wait_for_timeout(7500); check("a lost wishlist scan is sent again, still to Eido",len(posts)==1 and posts[0][0]["inputs"].get("to")=="Eido",posts)
+    extra.append({"a":"Daft Punk","t":"Discovery","c":"","s":"Eido"}); g.evaluate(AGE); posts.clear(); g.reload(); g.wait_for_timeout(7500); check("one that is on the wishlist is forgotten",not posts and g.evaluate("localStorage.getItem('cdlog-scans')")=="[]",posts)
+    num("724384960650","Already on your wishlist"); check("already on the wishlist: shelf only",g.is_visible("#scAdd") and not g.is_visible("#scWish")); extra.clear()
+    num("724384960650","4 tracks"); g.click("#scWish"); g.fill("#scNo","") if g.is_visible("#scNo") else None; g.evaluate("hideSheet()"); g.wait_for_timeout(400); g.evaluate("$('scBtn').click()"); g.wait_for_timeout(700); check("reopening starts clean",not g.is_visible("#scTo") and not g.is_visible("#scBar")); mode["mb"]="none"; num("724384960650","Not found"); check("not found offers neither",not g.is_visible("#scWish") and not g.is_visible("#scAdd")); mode["mb"]="ok"
     check("nothing went to Discord",not disc,disc)
     h=page(cam=False,tok=False); g0=g; g=h; num("724384960650","4 tracks"); g.click("#scAdd"); check("a device without J's key can't add",g.inner_text("#scMsg")=="Auto-sync isn't on here",g.inner_text("#scMsg")); g.close(); g=g0
     check("no post from any of that",not posts,posts); check("no page errors",not g.errs,g.errs); g.close()
