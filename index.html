@@ -1283,7 +1283,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v108";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v109";   // bumped on every update; open copies of the page notice and reload themselves
 $("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
@@ -3880,6 +3880,7 @@ async function qPull0() {
     }
     if (remote.q.now && (!Q.now || (remote.q.now.at || 0) > (Q.now.at || 0))) { Q.now = remote.q.now; store.set(QKEY, JSON.stringify(Q)); try { drawNP(); } catch (e) {} }
     if ((remote.q.votes || []).length) { const mv = mergeVotes(Q.votes, remote.q.votes); if (mv.length > (Q.votes || []).length) { Q.votes = mv; store.set(QKEY, JSON.stringify(Q)); } }
+    if ((Q.votes || []).length > (remote.q.votes || []).length) { qDirty = true; store.set("cdlog-qdirty", "1"); }   // two devices answered at the same instant and the shared copy misses one: share ours again
   } catch (e) { qShared = "can't reach QStash"; }
   finally { qPulling = false; qPulledOnce = true; qPullEnd = Date.now(); }
   return false;
@@ -4334,13 +4335,37 @@ function addVote(kind, win, others) { qReload(); Q.votes = mergeVotes(Q.votes, [
 const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function playedWeight() { const w = {}; for (const p of plays) w[p.cd] = (w[p.cd] || 0) + 1; return w; }
-function pickAlbums(n) { const out = [], arts = new Set(); for (const c of shuffle(CDS)) { if (arts.has(c.a)) continue; out.push(c); arts.add(c.a); if (out.length === n) break; } return out; }
+// ---- quiz-rank core: the same code is in index.html and wrapped.html, keep both identical ----
+function quizRank(votes) {   // votes = [[kind, winner, [others], time]]. Strength from who beat whom (Bradley-Terry, order doesn't matter); one pretend win and loss each, so a single lucky pick can't top the list
+  const it = {}, met = {}, g = (k) => it[k] || (it[k] = { k, p: 1, seen: 0, won: 0, w: 0, opp: {} }), pk = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+  for (const v of votes) { const L = v[2].filter((x) => x !== v[1]); if (!L.length) continue; const a = g(v[1]); a.seen++; a.won++;
+    for (const l of L) { const b = g(l); b.seen++; a.w++; a.opp[l] = (a.opp[l] || 0) + 1; b.opp[v[1]] = (b.opp[v[1]] || 0) + 1; const m = met[pk(v[1], l)] || (met[pk(v[1], l)] = {}); m[v[1]] = (m[v[1]] || 0) + 1; } }
+  const all = Object.values(it);
+  for (let n = 0; n < 60; n++) { const nx = all.map((a) => { let d = 2 / (a.p + 1); for (const o in a.opp) d += a.opp[o] / (a.p + it[o].p); return (a.w + 1) / d; }); all.forEach((a, i) => { a.p = nx[i]; }); }
+  all.sort((a, b) => b.p - a.p || b.won - a.won || (a.k < b.k ? -1 : 1));
+  return { all, it, met: (a, b) => met[pk(a, b)] || null };
+}
+// ---- end quiz-rank core ----
+function quizStand(kinds) {   // this Wrapped year's answers so far; only used to choose fair match-ups, never shown
+  const d = new Date(Date.now() + 3 * 3600e3), y = d.getUTCFullYear() + (d.getUTCMonth() >= 10 ? 1 : 0), from = y <= 2027 ? Date.UTC(2026, 11, 1) - 3 * 3600e3 : Date.UTC(y - 1, 10, 1) - 3 * 3600e3;
+  const v = (Q.votes || []).filter((x) => Array.isArray(x) && kinds.includes(x[0]) && Array.isArray(x[2]) && x[3] >= from), r = quizRank(v); r.recent = new Set(v.slice(-8).flatMap((x) => [x[1], ...x[2]])); return r;
+}
+function rematch(st, n, low, ok, group) {   // n earlier winners (or, with low, earlier losers) of about the same strength that haven't met yet
+  const all = st.all.filter((x) => ok(x.k)), pool = (low ? all.filter((x) => !x.won).reverse() : all.filter((x) => x.won)).filter((x) => !st.recent.has(x.k)).slice(0, 30); if (pool.length < n + 3) return null;
+  let r = Math.random() * pool.reduce((s, x) => s + 1 / x.seen, 0), a = pool[0]; for (const x of pool) { r -= 1 / x.seen; if (r <= 0) { a = x; break; } }
+  const out = [a], at = pool.indexOf(a), near = pool.map((x, i) => ({ x, d: Math.abs(i - at) + Math.random() * 3 })).sort((p, q) => p.d - q.d);
+  for (const { x } of near) { if (out.length === n) break; if (out.some((o) => o === x || group(o.k) === group(x.k) || st.met(o.k, x.k))) continue; out.push(x); }
+  return out.length === n ? shuffle(out.map((x) => x.k)) : null;
+}
+function pickAlbums(n) { const st = quizStand(["a"]), k = Math.random(), re = k < 0.5 ? rematch(st, n, k > 0.33, (id) => byId[id], (id) => byId[id].a) : null; if (re) return re.map((id) => byId[id]);
+  const out = [], arts = new Set(), seen = (c) => (st.it[c.id] ? st.it[c.id].seen : 0); for (const c of shuffle(CDS).sort((a, b) => seen(a) - seen(b))) { if (arts.has(c.a)) continue; out.push(c); arts.add(c.a); if (out.length === n) break; } return out; }
 function pickSongs(n) {   // songs from different CDs, leaning towards CDs you actually play
+  const st = quizStand(["s", "t"]), k = Math.random(), sp = (x) => { const [id, i] = x.split("#"); return { c: byId[id], i: +i }; }, re = k < 0.55 ? rematch(st, n, k > 0.37, (x) => { const o = sp(x); return !!(o.c && o.c.tr && o.c.tr[o.i]); }, (x) => x.split("#")[0]) : null; if (re) return re.map(sp);
   const w = playedWeight(), pool = CDS.filter((c) => c.tr && c.tr.length), out = [], used = new Set();
   while (out.length < n && used.size < pool.length) {
     let r = Math.random() * pool.reduce((s, c) => s + (used.has(c.id) ? 0 : 1 + (w[c.id] || 0) * 2), 0), c = pool[0];
     for (const x of pool) { if (used.has(x.id)) continue; r -= 1 + (w[x.id] || 0) * 2; if (r <= 0) { c = x; break; } }
-    used.add(c.id); const i = Math.floor(Math.random() * c.tr.length); out.push({ c, i });
+    used.add(c.id); const un = c.tr.map((x, i) => i).filter((i) => !st.it[c.id + "#" + i]), i = un.length ? rnd(un) : Math.floor(Math.random() * c.tr.length); out.push({ c, i });   // a song not asked about yet, if there is one
   }
   return out;
 }
@@ -4390,7 +4415,9 @@ setInterval(() => { if (pvBtn && openSheet !== $("tourSheet")) pvStop(); }, 500)
 function qSongs() { songButtons(pickSongs(Math.random() < 0.5 ? 2 : 3), "s", [rnd(["Which song is better?", "Best song of these?", "One song on repeat. Which?"]), "tap one"]); }
 function qTrack() {
   const w = playedWeight(), pool = CDS.filter((c) => c.tr && c.tr.length >= 4), played = pool.filter((c) => w[c.id]), c = rnd(played.length && Math.random() < 0.7 ? played : pool);
-  const idx = shuffle(c.tr.map((x, i) => i)).slice(0, 3).sort((x, y) => x - y);
+  const st = quizStand(["s", "t"]), seen = (i) => { const x = st.it[c.id + "#" + i]; return x ? x.seen : 0; }, best = st.all.find((x) => x.won && x.k.split("#")[0] === c.id && c.tr[+x.k.split("#")[1]]);
+  let idx = shuffle(c.tr.map((x, i) => i)).sort((x, y) => seen(x) - seen(y)); if (best && Math.random() < 0.6) { const b = +best.k.split("#")[1]; idx = [b].concat(idx.filter((i) => i !== b)); }   // the best one so far often has to win again
+  idx = idx.slice(0, 3).sort((x, y) => x - y);
   songButtons(idx.map((i) => ({ c, i })), "t", ["Best song on " + c.t + "?", c.a + " · tap one"]);
 }
 function rateTarget() {

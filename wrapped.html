@@ -61,6 +61,17 @@
   .tile { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 12px; display: flex; gap: 10px; align-items: center; }
   .tile b { display: block; font-size: 15px; line-height: 1.2; } .tile span { color: var(--muted); font-size: 12.5px; display: block; }
   .tile .big { font-size: 26px; font-weight: 900; color: var(--green); line-height: 1; }
+  .qb { width: 100%; max-width: 440px; margin: 0 auto; }
+  .qbR { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .qbR.two { grid-template-columns: 1fr 1fr; }
+  .qbC { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 0 4px; } .qbC .cov { width: min(52px, 7.4vh); height: min(52px, 7.4vh); }
+  .qbC b { font-size: 11px; line-height: 13px; height: 26px; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; }
+  .qbC.out .cov { opacity: .38; } .qbC.out b { color: var(--muted); }
+  .qbH.up .qbC { flex-direction: column-reverse; } .qbH.up .qbC b { height: auto; max-height: 26px; } .qbH.up .qbR { align-items: end; }
+  .qbL { display: flex; } .qbL svg { flex: 1; min-width: 0; height: 18px; display: block; overflow: visible; } .qbH:not(.up) .qbL svg { transform: scaleY(-1); }
+  .qbL path { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 2; vector-effect: non-scaling-stroke; } .qbL path.on { stroke: var(--green); }
+  .qbW { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 0; text-align: left; } .qbW .cov { width: min(96px, 13vh); height: min(96px, 13vh); box-shadow: 0 0 0 2px var(--green), 0 14px 40px rgba(50,235,35,.22); }
+  .qbW > div:last-child { min-width: 0; max-width: 220px; } .qbW b { display: block; font-size: 21px; font-weight: 900; line-height: 1.12; overflow-wrap: anywhere; } .qbW span { color: var(--muted); font-size: 13.5px; }
+  .rank.qlow .n, .rank.qlow li.first .n { color: #8b95ff; font-size: 22px; } .rank.qlow li.first .cov { width: 46px; height: 46px; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; margin-top: 12px; text-align: left; }
   .fact { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; min-height: 78px; }
   .fact b { display: block; font-size: 20px; font-weight: 900; line-height: 1.1; } .fact .w { font-size: 15px; } .fact span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
@@ -894,10 +905,18 @@ function build() {
   }
   // 25. album tournament: the ranking you built by picking favourites, next to what you actually played most
   try {
-    const V = S.votes, votes = V.pairs, el = {};
-    votes.forEach(([w, l]) => { const ra = el[w] || 1000, rb = el[l] || 1000, ea = 1 / (1 + Math.pow(10, (rb - ra) / 400)); el[w] = ra + 32 * (1 - ea); el[l] = rb - 32 * (1 - ea); });
-    const rank = Object.entries(el).filter(([id]) => S.cd[id]).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    const V = S.votes, AR = V.albums.all.filter((x) => S.cd[x.k]), rank = AR.slice(0, 5).map((x) => [x.k]);
     if (V.n >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + V.n + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
+    const SR = V.songs.all.filter((x) => { const [c, i] = x.k.split("#"); return song(c, +i); }), nm = (k) => { const [c, i] = k.split("#"); return i === undefined ? [c, al(c)[1], al(c)[0]] : [c, song(c, +i), al(c)[0]]; };
+    if (V.n >= 12 && AR.length >= 8) H.push(qbScene("Your album bracket", AR, V.albums, nm));
+    if (V.sn >= 20 && SR.length >= 16) {
+      H.push(qbScene("Your song bracket", SR, V.songs, nm));
+      const li = (x, i) => { const [c, t, u] = nm(x.k); return R(.16 + i * .08, '<li class="' + (i ? "" : "first") + '"><div class="n">' + (i + 1) + "</div>" + cv(c, "sm") + '<div class="m"><b>' + esc(t) + "</b><span>" + esc(u) + '</span></div><div class="v">' + x.won + " of " + x.seen + "<span>picked</span></div></li>"); };
+      H.push(scene(230, R(.03, '<div class="kicker">Your favourite songs</div>') + '<ol class="rank">' + SR.slice(0, 5).map(li).join("") + "</ol>"));
+      const low = (A, n, keep) => A.slice(keep).filter((x) => x.seen >= 3 && x.won * 2 < x.seen).reverse().slice(0, n), ls = low(SR, 5, 8), la = low(AR, 3, 8);
+      if (ls.length >= 3) H.push(scene(230, R(.03, '<div class="kicker">Your least favourite songs</div>') + '<ol class="rank qlow">' + ls.map(li).join("") + "</ol>"));
+      if (la.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">The CDs you passed over</div>') + '<ol class="rank qlow">' + la.map(li).join("") + "</ol>"));
+    }
   } catch (e) {}
   // 27. moods you tagged in the player
   if (S.moods && S.moods.reduce((a, m) => a + m[1].n, 0) >= 5) {
@@ -1380,11 +1399,36 @@ function calledStats(all, win) {   // how often the page knew his next CD, and w
   r.list.forEach((id) => { const c = cd.get(id); if (c) by[c] = (by[c] || 0) + 1; });
   return { hits: r.hits, total: r.total, top: Object.entries(by).sort((a, b) => b[1] - a[1])[0] || null };
 }
-function albumVotes(win) {   // album quiz answers: [winner, loser] pairs. New ones are in the shared queue state; the old key counts only if it was never moved there
+function qbScene(title, A, st, nm) {   // the 8 strongest, 1 v 8 and so on; a match goes to whoever won when the two really met, otherwise to the stronger one
+  const T = A.slice(0, 8), win = (a, b) => { const m = st.met(a.k, b.k), x = m ? (m[a.k] || 0) - (m[b.k] || 0) : 0; return x ? (x > 0 ? a : b) : A.indexOf(a) < A.indexOf(b) ? a : b; };
+  const q = [[T[0], T[7]], [T[3], T[4]], [T[1], T[6]], [T[2], T[5]]], s = q.map((m) => win(m[0], m[1])), f = [win(s[0], s[1]), win(s[2], s[3])], ch = win(f[0], f[1]);
+  const one = (x, on, name) => { const [c, t] = nm(x.k); return '<div class="qbC' + (on ? "" : " out") + '">' + cv(c, "sm") + (name ? "<b>" + esc(t) + "</b>" : "") + "</div>"; };
+  const ln = (l) => { const p = ["M25 0V10H50V20", "M75 0V10H50V20"]; return '<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="' + p[l ? 0 : 1] + '"/><path class="on" d="' + p[l ? 1 : 0] + '"/></svg>'; };
+  const half = (i, up) => { const Q8 = q.slice(i, i + 2), S4 = s.slice(i, i + 2), F = f[i / 2], rows = [
+    R(.08, '<div class="qbR">' + Q8.map((m, j) => m.map((x) => one(x, x === S4[j], true)).join("")).join("") + "</div>"),
+    R(.2, '<div class="qbL">' + Q8.map((m, j) => ln(m[1] === S4[j])).join("") + "</div>"),
+    R(.26, '<div class="qbR two">' + S4.map((x) => one(x, x === F, false)).join("") + "</div>"),
+    R(.38, '<div class="qbL">' + ln(S4[1] === F) + "</div>")];
+    return '<div class="qbH' + (up ? " up" : "") + '">' + (up ? rows : rows.reverse()).join("") + "</div>"; };
+  const [c, t, u] = nm(ch.k), mid = R(.5, '<div class="qbW">' + cv(c, "lg") + "<div><b>" + esc(t) + "</b><span>" + esc(u) + "</span></div></div>", "pop");
+  return scene(250, R(.03, '<div class="kicker">' + title + "</div>") + '<div class="qb">' + half(0, true) + mid + half(2, false) + "</div>");
+}
+// ---- quiz-rank core: the same code is in index.html and wrapped.html, keep both identical ----
+function quizRank(votes) {   // votes = [[kind, winner, [others], time]]. Strength from who beat whom (Bradley-Terry, order doesn't matter); one pretend win and loss each, so a single lucky pick can't top the list
+  const it = {}, met = {}, g = (k) => it[k] || (it[k] = { k, p: 1, seen: 0, won: 0, w: 0, opp: {} }), pk = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+  for (const v of votes) { const L = v[2].filter((x) => x !== v[1]); if (!L.length) continue; const a = g(v[1]); a.seen++; a.won++;
+    for (const l of L) { const b = g(l); b.seen++; a.w++; a.opp[l] = (a.opp[l] || 0) + 1; b.opp[v[1]] = (b.opp[v[1]] || 0) + 1; const m = met[pk(v[1], l)] || (met[pk(v[1], l)] = {}); m[v[1]] = (m[v[1]] || 0) + 1; } }
+  const all = Object.values(it);
+  for (let n = 0; n < 60; n++) { const nx = all.map((a) => { let d = 2 / (a.p + 1); for (const o in a.opp) d += a.opp[o] / (a.p + it[o].p); return (a.w + 1) / d; }); all.forEach((a, i) => { a.p = nx[i]; }); }
+  all.sort((a, b) => b.p - a.p || b.won - a.won || (a.k < b.k ? -1 : 1));
+  return { all, it, met: (a, b) => met[pk(a, b)] || null };
+}
+// ---- end quiz-rank core ----
+function albumVotes(win) {   // quiz answers: albums on their own, songs and best tracks together. New ones are in the shared queue state; the old key counts only if it was never moved there
   const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ, read = (k) => { try { return JSON.parse(lsGet(k) || "null"); } catch (e) { return null; } };
   const q = read("cdlog-queue-v1"), old = lsGet("cdlog-tour-moved") ? [] : read("cdlog-tour") || [];
-  const v = ((q && q.votes) || []).filter((x) => Array.isArray(x) && x[0] === "a" && Array.isArray(x[2])).concat(old.map((x) => ["a", x[0], [x[1]], x[2]])).filter((x) => !x[3] || (x[3] >= sMs && x[3] < eMs)).sort((a, b) => (a[3] || 0) - (b[3] || 0));
-  return { n: v.length, pairs: v.flatMap((x) => x[2].map((l) => [x[1], l])) };
+  const v = ((q && q.votes) || []).concat(old.map((x) => ["a", x[0], [x[1]], x[2]])).filter((x) => Array.isArray(x) && Array.isArray(x[2]) && x[3] >= sMs && x[3] < eMs), A = v.filter((x) => x[0] === "a"), M = v.filter((x) => x[0] === "s" || x[0] === "t");
+  return { n: A.length, sn: M.length, albums: quizRank(A), songs: quizRank(M) };
 }
 function fromLocal(win) {   // this device's own copy of the log (used only if Discord can't be read)
   let a = []; try { a = JSON.parse(lsGet("cdlog-plays-v1") || "[]"); } catch (e) {} const sMs = win.startDn * DAYMS - TZ, eMs = (win.endDn + 1) * DAYMS - TZ;
