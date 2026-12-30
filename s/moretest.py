@@ -8,7 +8,9 @@ N="JSON.parse(localStorage.getItem('cdlog-plays-v1')||'[]').length"
 async def one(b,when,w,sch,name):
     pg=await page(b,when+'+03:00',w,844 if w<700 else 900,sch,scale=2 if w<700 else 1,ls={'cdlog-night':'0'}); await ready(pg); return pg
 async def wish(b,w,sch):
-    pg=await one(b,'2026-12-28T15:00:00',w,sch,'w'); n=await pg.evaluate("document.querySelectorAll('.wcd').length"); ok('wishlist shown %d %s'%(w,sch),n==66,n)
+    pg=await one(b,'2026-12-28T15:00:00',w,sch,'w'); ok('not on the main page',await pg.evaluate("!$('wish') && !document.querySelector('.wcd')"))
+    if w<900: await pg.click('#mbtn'); await pg.clock.run_for(600)
+    await pg.locator('#mWish').scroll_into_view_if_needed(); await pg.screenshot(path='/tmp/moreshots/wishmenu-%d-%s.png'%(w,sch)); await pg.click('#mWish'); await pg.clock.run_for(900); await pg.wait_for_timeout(500); ok(' opens from the menu',await pg.evaluate("openSheet===$('wishSheet')")); n=await pg.evaluate("document.querySelectorAll('.wcd').length"); ok('wishlist shown %d %s'%(w,sch),n==66,n)
     c=pg.locator('.wcd').nth(2); await c.scroll_into_view_if_needed(); await pg.clock.run_for(800); before=await pg.evaluate(N); sent=len(pg.sent)
     await c.click(); await pg.clock.run_for(900); ok(' tap turns it',await pg.evaluate("document.querySelectorAll('.wcd.turned').length")==1); await pg.wait_for_timeout(700)
     await pg.screenshot(path='/tmp/moreshots/wish-%d-%s.png'%(w,sch))
@@ -16,8 +18,8 @@ async def wish(b,w,sch):
     await pg.clock.run_for(5600); ok(' turns back',await pg.evaluate("document.querySelectorAll('.wcd.turned').length")==0)
     for i in range(0,66,9):
         k=pg.locator('.wcd').nth(i); await k.scroll_into_view_if_needed(); bx=await k.bounding_box(); await pg.mouse.move(bx['x']+9,bx['y']+9); await pg.mouse.down(); await pg.clock.run_for(600); await pg.mouse.up()
-    ok(' tap or hold never logs',await pg.evaluate(N)==before and len(pg.sent)==sent and not await pg.evaluate("!!openSheet")); ok(' nothing today: no menu line, no glow',await pg.evaluate("$('mOtd').hidden && !document.querySelector('.anniv')"))
-    if w>900: await pg.fill('#find','muse'); ok(' search hides it',await pg.evaluate("getComputedStyle($('wish')).display")=='none'); await pg.fill('#find',''); ok(' and back',await pg.evaluate("getComputedStyle($('wish')).display")!='none')
+    ok(' tap or hold never logs',await pg.evaluate(N)==before and len(pg.sent)==sent and await pg.evaluate("openSheet===$('wishSheet')")); ok(' nothing today: no menu line, no glow',await pg.evaluate("$('mOtd').hidden && !document.querySelector('.anniv')"))
+    await pg.evaluate("hideSheet()"); await pg.clock.run_for(600); await pg.evaluate("$('mWish').click()"); await pg.clock.run_for(900); ok(' reopens, no doubles',await pg.evaluate("openSheet===$('wishSheet') && document.querySelectorAll('.wcd').length")==66)
     ok(' no page errors',not pg.er,pg.er[:2]); await pg.context.close()
 async def ann(b,when,w,sch,want):
     pg=await one(b,when,w,sch,'a'); g=await pg.evaluate("[...document.querySelectorAll('.anniv')].map(t=>t.dataset.id)"); ok('glow '+when[:10]+' %d %s'%(w,sch),g==want,g); ok(' menu line shows',await pg.evaluate("!$('mOtd').hidden"))
