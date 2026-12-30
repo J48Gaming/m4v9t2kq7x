@@ -1283,7 +1283,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v102";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v103";   // bumped on every update; open copies of the page notice and reload themselves
 $("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
@@ -1602,7 +1602,7 @@ const Shelf = (() => {
 
   // ----- worn-in covers: the more a CD is played, the more its cover shows it -----
   const wearOn = () => store.get("cdlog-wear") !== "0";
-  const wearLevel = (n) => n <= 1.05 ? 0 : Math.min(1, Math.log(n) / Math.log(100));   // 1 play nothing, 5 plays 0.35, 40 plays 0.8, 100 plays full
+  const wearLevel = (n) => n <= 10 ? 0 : Math.min(1, Math.log(n / 10) / Math.log(30));   // up to 10 plays nothing, 20 plays 0.2, 50 plays 0.47, 100 plays 0.68, 300 plays full
   function countPlays(rows, keyed) {   // whole plays per CD: a stopped play or a single song counts by the share of the CD you heard. Synced plays plus the ones only this device has so far
     const n = {}, had = new Set(), mine = new Set(plays.map((p) => p.cd + "|" + p.t)), now = Date.now(); let newest = 0;
     const add = (c, secs) => { if (c && c.sec) n[c.id] = (n[c.id] || 0) + Math.min(1, (secs || 0) / c.sec); };
