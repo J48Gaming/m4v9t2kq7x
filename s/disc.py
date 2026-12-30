@@ -56,7 +56,7 @@ async def main():
         check("scene and ratings use the CD's own track", await p.evaluate("ratePid(byId['%s'],18)===plays[0].id && ratePid(byId['%s'],4)===null" % (W, W)))
         await p.wait_for_timeout(2200); check("live status carries the disc", '"disc":2' in (live["t"] or ""), live["t"])
         await p.evaluate("stopPlay()"); await p.wait_for_timeout(900); e = [m for m in msgs.values() if "The Wall" in m["embeds"][0]["title"]][0]["embeds"][0]
-        check("stop keeps the disc and its length", fld(e)["Disc"] == "CD 2" and fld(e)["Full length"] == "41:43" and "Comfortably Numb" in fld(e)["Stopped"], e)
+        check("stop keeps the disc and its length", fld(e)["Disc"] == "CD 2" and fld(e)["Full length"] == "41:43" and "after track 18, Bring the Boys" in fld(e)["Stopped"], e)
         await p.evaluate("hideSheet()"); await p.wait_for_timeout(1300)
         await tile(W).click(); await pick(0); await p.wait_for_timeout(500); check("CD 1 after CD 2 isn't a double, no carry-on from CD 2", len(posts()) == 3 and await p.evaluate("$('coBtn').hidden"))
         await p.wait_for_timeout(1300); await tile(W).click(); await pick(0); await p.wait_for_timeout(300); check("CD 1 twice asks first", len(posts()) == 3 and "Already logged" in await p.inner_text("#toastMsg"))
@@ -70,6 +70,9 @@ async def main():
         await p.evaluate("openToday()"); await p.wait_for_timeout(900); t = await p.inner_text("#tRows"); check("history names the CD", "CD 1 · Pink Floyd" in t and "CD 2 · Pink Floyd" in t, t); await p.screenshot(path=OUT + "/history.png")
         await p.evaluate("openSongs(byId['%s'])" % W); await p.wait_for_timeout(600); check("song list split in two", await p.evaluate("[...document.querySelectorAll('#ssList .sth')].map(x=>x.textContent).join()+document.querySelectorAll('#ssList .trk').length+document.querySelectorAll('#ssList .trk .n')[13].textContent") == "CD 1,CD 2261"); await p.screenshot(path=OUT + "/songs.png")
         n = len(posts()); await p.evaluate("()=>{$('ssEarly').click();$('ssWhen').value=localInput(Date.now()-26*3600e3);$('ssEarlyGo').click()}"); await pick(0); await p.wait_for_timeout(500); check("played earlier asks too", len(posts()) == n + 1 and fld(posts()[-1])["Disc"] == "CD 1")
+        st = await p.evaluate("()=>{const c=byId['%s'],f=(s,d)=>stopAt(c,{kind:'album',disc:d},trackAt(c,{kind:'album',disc:d},s));return [f(882,1),f(880,1),f(886,1),f(888,1),f(700,1),f(2,2)]}" % W)
+        check("a stop between songs says after", [x.split(",")[0] for x in st] == ["after track 5"] * 3 + ["during track 6", "during track 5", "during track 14"], st)
+        st = await p.evaluate("()=>{coMsgs=[];plays=[{id:'pzz',cd:'%s',t:Date.now()-36e5,secs:882,disc:1,stopped:'5:17 PM · after track 5, Another Brick in the Wall (Part II)'}];coMsgs=null;return [carryFrom(byId['%s'],'',1),carryFrom(byId['%s'],'',2)]}" % (W, W, W)); check("carry on goes to the next song", st == [6, 0], st)
         # queue, with background posting
         log.clear(); q = await page(tok=True); await q.evaluate("$('qbtn').click()"); await q.wait_for_timeout(500)
         for k in (0, 1): await q.evaluate("document.querySelector('#qGrid button[data-id=\"%s\"]').click()" % D); await q.locator("#cdPick button").nth(k).click()
