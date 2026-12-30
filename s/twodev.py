@@ -113,6 +113,34 @@ async def main():
             await B.evaluate("()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});Object.defineProperty(document,'visibilityState',{value:'visible',configurable:true});window.dispatchEvent(new Event('focus'))}"); await w(3)
             check("waking up posts nothing early",names()==["MTV Unplugged In New York"],names()); s=await st(B); left=[i[2] for i in s["items"] if not i[1]]; await w(max(0,left[0] if left else 0)+6)
             check("next CD posts once at its new time",names()==["MTV Unplugged In New York","Human Clay"],(names(),s))
+        U="MTV Unplugged In New York"; other="()=>CDS.find(c=>c.t==='Parachutes').id"
+        if sc=="inter":   # 30 Dec: queue CD paused, another CD and a song logged by hand, then the first CD put back on
+            await w(6); await tog(A,True); o=await A.evaluate(other)
+            await A.evaluate("(o)=>{addPlay(byId[o],Date.now()-8000);drawNP()}",o); await w(9)
+            s=await st(A); check("the other CD shows",s["np"]=="Parachutes",s); await A.evaluate("()=>stopPlay(nowPlaying())"); await A.evaluate("(o)=>addSong(byId[o],0)",o); await w(3); await A.evaluate("()=>stopPlay(nowPlaying())")
+            await w(28); h=await A.evaluate("()=>[Q.hold&&Q.hold.pid,$('qbtn').textContent]"); check("queue held, nothing posted",len(pend)==0 and "Human Clay" not in names() and h[0] and h[1]=="Queue · paused",(names(),len(pend),h))
+            await A.evaluate("(i)=>{logAlbum.force=true;logAlbum(i);logAlbum.force=false}",ids[0]); await w(9); s=await st(A); left=3236
+            B0=await A.evaluate("()=>Q.items[1].at-Date.now()"); check("queue goes on from the CD put back on",s["np"]==U and not s["paused"] and s["items"][0][1] and abs(s["items"][1][2]-3227)<8 and len(pend)==2,(s,len(pend)))
+            await seek(A,12); await w(17); check("next CD posts once",names().count("Human Clay")==1,names())
+        if sc=="cross":   # the same, but every step on the other device: paused on the phone, other CD logged on the laptop, first CD put back on from the phone
+            await w(4); await tog(A,True); o=await A.evaluate(other); await B.evaluate("()=>qShare()"); await w(1)
+            await B.evaluate("(o)=>{addPlay(byId[o],Date.now()-6000);drawNP()}",o); await w(24)
+            sa,sb=await st(A),await st(B); check("both show the other CD, nothing posted",sa["np"]==sb["np"]=="Parachutes" and len(pend)==0 and "Human Clay" not in names(),(sa,sb,names(),len(pend)))
+            await A.evaluate("(i)=>{logAlbum.force=true;logAlbum(i);logAlbum.force=false}",ids[0]); await w(12); await B.evaluate("()=>qShare().then(refreshSyncedLast)"); await w(5); sa,sb=await st(A),await st(B)
+            check("both go on from the CD put back on",all(x["np"]==U and not x["paused"] and abs(x["items"][1][2]-3219)<9 for x in (sa,sb)) and len(pend)==2,(sa,sb,len(pend)))
+            await seek(B,14); await w(22); check("next CD posts once",names().count("Human Clay")==1,names())
+        if sc=="hand":   # another CD by hand while the queue plays: the next queued CD waits for its end; undo puts it back
+            o=await A.evaluate(other); b0=(await st(A))["items"][1][2]
+            await A.evaluate("(o)=>logAlbum(o)",o); await seek(A,3600 if False else 2400); await w(9); s=await st(A)
+            await A.evaluate("()=>{const n=nowPlaying();seekTo(n.p,n.len-22)}"); await w(10); s=await st(A); check("queue follows the hand-played CD",s["np"]=="Parachutes" and abs(s["items"][1][2]-12)<5,s)
+            await w(17); check("next CD posts once, after it",names().count("Human Clay")==1 and names()[-1]=="Human Clay",names())
+            await A.evaluate("(i)=>logAlbum(i)",ids[2]); await w(33); s=await st(A); check("next queue CD put on early becomes the queue's own",s["items"][2][1] and len(pend)==0,(s,[(k,v[0]-time.time(),v[1][:300]) for k,v in pend.items()],await A.evaluate("()=>[Q.cancel,Q.sweep,qsBusy,qsNote]")))
+        if sc=="undo":
+            a=(await st(A))["items"]; await tog(A,True); await A.evaluate("(i)=>{logAlbum.force=true;logAlbum(i);logAlbum.force=false}",ids[0]); await w(5); await A.evaluate("()=>removePlay(lastPlayId)"); await w(9)
+            s=await st(A); sb=await st(B); check("undo: paused as before on both",s["np"]==U and s["paused"] and len(pend)==0 and len(plays())==1,(s,names(),len(pend)))
+            await tog(A,False); await w(6); s=await st(A); check("resume works after undo",not s["paused"] and len(pend)==2,(s,len(pend),await A.evaluate("()=>[Q.hold,Q.held,Q.sweep,qsNote,qsBusy,discordHeld(),Q.cancel,Q.items.map(i=>i.qs),syncedLast&&[syncedLast.id,syncedLast.pause]]")))
+            await tog(A,True); await A.evaluate("(o)=>logAlbum(o)",await A.evaluate(other)); await w(8); check("held",len(pend)==0 and await A.evaluate("()=>!!Q.hold"))
+            await A.evaluate("()=>$('qSkip').click()"); await w(8); check("Next now goes on",names()[-1]=="Human Clay" and len(pend)==1 and not await A.evaluate("()=>!!Q.hold"),(names(),len(pend)))
         if sc=="race":   # quick taps on alternate devices, no waiting for the other one to settle
             await seek(A,600); await w(4)
             for k in range(8):
