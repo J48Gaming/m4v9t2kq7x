@@ -64,5 +64,12 @@
 {"a": "Foo Fighters", "t": "Greatest Hits", "c": "https://upload.wikimedia.org/wikipedia/en/3/35/FooFightersGreatestHits.jpg", "s": "Wantlist"},
 {"a": "Silk Sonic", "t": "An Evening With Silk Sonic", "c": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/c5/33/dc/c533dc8e-2baa-94f9-22be-e6e28945f932/075679754134.jpg/100x100bb.jpg", "s": "Wantlist"},
 {"a": "Pink Floyd", "t": "The Division Bell", "c": "https://upload.wikimedia.org/wikipedia/en/6/6e/Pink_Floyd_-_Division_Bell.jpg", "s": "Wantlist"},
-{"a": "Gorillaz", "t": "The Mountain", "c": "https://upload.wikimedia.org/wikipedia/en/d/de/Gorillaz_-_The_Mountain.png", "s": "Wantlist"}
+{"a": "Gorillaz", "t": "The Mountain", "c": "https://upload.wikimedia.org/wikipedia/en/d/de/Gorillaz_-_The_Mountain.png", "s": "Wantlist"},
+{"a": "Red Hot Chili Peppers", "t": "Californication", "c": "https://upload.wikimedia.org/wikipedia/en/d/df/RedHotChiliPeppersCalifornication.jpg", "s": "Wantlist"},
+{"a": "Guns N' Roses", "t": "Appetite For Destruction", "c": "https://upload.wikimedia.org/wikipedia/en/6/60/GunsnRosesAppetiteforDestructionalbumcover.jpg", "s": "Wantlist"},
+{"a": "Elton John", "t": "Diamonds", "c": "https://upload.wikimedia.org/wikipedia/en/1/1c/Elton_John_-_Diamonds.jpg", "s": "Wantlist"},
+{"a": "Michael Jackson", "t": "Dangerous", "c": "https://upload.wikimedia.org/wikipedia/en/1/11/Michaeljacksondangerous.jpg", "s": "Wantlist"},
+{"a": "Toto", "t": "Past To Present 1977-1990", "c": "https://upload.wikimedia.org/wikipedia/en/6/6d/Toto_-_Past_To_Present_1977-1990.jpg", "s": "Wantlist"},
+{"a": "Sting", "t": "Ten Summoner's Tales", "c": "https://upload.wikimedia.org/wikipedia/en/c/c1/Sting_-_Ten_Summoner%27s_Tales.png", "s": "Wantlist"},
+{"a": "Michael Bublé", "t": "Come Fly With Me", "c": "https://upload.wikimedia.org/wikipedia/en/0/0b/MB-ComeFlyWithMe.jpg", "s": "Wantlist"}
 ]
