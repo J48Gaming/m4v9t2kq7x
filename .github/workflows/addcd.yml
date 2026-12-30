@@ -5,6 +5,7 @@ on:
       code: { description: "Barcode", required: true }
       src: { description: "mb (MusicBrainz) or it (Apple)", default: "mb" }
       release: { description: "Release id there", required: true }
+      to: { description: "shelf, or a wishlist section: Eido, discbuyer, Wantlist", default: "shelf" }
 permissions:
   contents: write
 jobs:
@@ -15,6 +16,7 @@ jobs:
       CODE: ${{ inputs.code }}
       SRC: ${{ inputs.src }}
       RELEASE: ${{ inputs.release }}
+      TO: ${{ inputs.to }}
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -23,7 +25,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             node scripts/addcd.mjs
             git add index.html arrivals.json released.json wishlist.json; git diff --cached --quiet && exit 0
-            git commit -q -m "Add a scanned CD to the shelf"
+            git commit -q -m "Add a scanned CD"
             git push -q origin HEAD:main && exit 0; sleep 5
           done
           exit 1

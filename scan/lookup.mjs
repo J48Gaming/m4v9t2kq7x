@@ -67,3 +67,6 @@ export async function load(code, src, id, net, more = []) {   // the whole CD as
 // the same CD can carry another title or artist name in the database, so the track names count too
 const alike = (c, e) => { const A = new Set((c.tr || []).map((t) => plain(t[0]))), n = e.tr.filter((t) => A.has(plain(t[0]))).length; return e.tr.length > 2 && Math.abs(c.tr.length - e.tr.length) < 2 && n >= e.tr.length * 0.7; };
 export const onShelf = (cds, e) => cds.find((c) => c.id === e.id || plain(c.a) === plain(e.a) && plain(c.t) === plain(e.t) || alike(c, e)) || null;
+// the CD's line in wishlist.json; "(Remastered)" and the like in a title don't count
+const short = (t) => plain(String(t).replace(/\s*[([].*$/, "")) || plain(t);
+export const onList = (list, e) => list.find((w) => w && w.a && w.t && plain(w.a) === plain(e.a) && short(w.t) === short(e.t)) || null;
