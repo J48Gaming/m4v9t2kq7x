@@ -52,22 +52,29 @@ with sync_playwright() as pw:
     clock['t']=OPEN+500;p2=ctx(b,dev=OPEN-99999);p2.goto(U);p2.wait_for_timeout(2500);T('device clock behind: opens',p2.query_selector('.go'))
     clock.update(t=OPEN-60,age=30);p2=ctx(b,dev=OPEN+9999);p2.goto(U);p2.wait_for_timeout(2500);T('stored answer: stays locked',not p2.query_selector('.go'));clock.update(t=OPEN+500,age=None)
     p.screenshot(path='/tmp/q/start.png');p.click('.go');n=0;right=0
-    p.wait_for_selector('.o');tot=len(p.query_selector_all('.pg i'));T('ten questions',tot==10)
+    p.wait_for_selector('.o');tot=len(p.query_selector_all('.pg i'));T('35 to do',tot==35)
     pick=random.Random(2)
-    while p.query_selector('.o'):
+    while True:
+        p.wait_for_selector('.o button:not(:disabled), .score',timeout=60000)
+        if p.query_selector('.score'):break
         n+=1;p.wait_for_timeout(700)
-        T(f'q{n} one right of four, no overflow',p.evaluate("[document.querySelectorAll('.o button').length,st.qs[st.a.length].o.filter(o=>o.y).length,new Set(st.qs[st.a.length].o.map(o=>o.b+o.s)).size,document.documentElement.scrollWidth<=innerWidth].join()")=='4,1,4,true')
+        gr=p.evaluate("!!st.qs[st.a.length].g");gr or T(f'q{n} one right of four, no overflow',p.evaluate("[document.querySelectorAll('.o button').length,st.qs[st.a.length].o.filter(o=>o.y).length,new Set(st.qs[st.a.length].o.map(o=>o.b+o.s)).size,document.documentElement.scrollWidth<=innerWidth].join()")=='4,1,4,true')
         print('   ',p.inner_text('h2'));p.screenshot(path=f'/tmp/q/q{n}.png')
-        i=pick.randrange(4);good=p.evaluate("i=>!!st.qs[st.a.length].o[i].y",i);right+=good;p.query_selector_all('.o button')[i].click();p.wait_for_timeout(500)
+        i=pick.randrange(4);p.query_selector_all('.o button')[i].click();right+=p.query_selector('.o .n') is None;p.wait_for_timeout(500)
         if n in(1,4):p.screenshot(path=f'/tmp/q/a{n}.png')
         if n==4:p.reload();p.wait_for_selector('.o');T('reload keeps the place',len(p.query_selector_all('.pg .y,.pg .n'))==4)
         else:p.click('.bot .go')
-    T('score adds up',p.inner_text('.score').replace(' ','').replace('\n','')==f'{right}/10');p.screenshot(path='/tmp/q/end.png')
-    p.fill('.who input','Test');p.click('.who .go');p.wait_for_timeout(1200);T('score sent once',len(sent)==1 and f'got {right} of 10' in sent[0]);T('button locked after sending',p.is_disabled('.who .go'))
+    T('score adds up',p.inner_text('.score').replace(' ','').replace('\n','')==f'{right}/35');p.screenshot(path='/tmp/q/end.png')
+    p.fill('.who input','Test');p.click('.who .go');p.wait_for_timeout(1200);T('score sent once',len(sent)==1 and f'got {right} of 35' in sent[0]);T('button locked after sending',p.is_disabled('.who .go'))
     p.reload();p.wait_for_selector('.score');T('result kept, no second go',p.is_disabled('.who .go'));T('no errors',not p.errs);print(p.errs)
     for mv,want in((-7200,1),(7200,0)):
         op['t']=OPEN+mv;clock['t']=OPEN+(-3600 if want else 60);p=ctx(b,dev=clock['t']);p.goto(U);p.wait_for_timeout(2500);T('moved '+('earlier: open' if want else 'later: still locked'),bool(p.query_selector('.go'))==bool(want))
     print(p.inner_text('.sub'));op['t']=OPEN;clock['t']=OPEN+500
+    # someone who did, or was in the middle of, the first ten before the new ones came
+    for done in(10,4):
+        p=ctx(b,dev=OPEN+500);p.goto(U);p.click('.go');p.wait_for_selector('.o');p.evaluate("n=>{const s={qs:st.qs.slice(0,10),a:Array(n).fill(0),sent:n>9?1:undefined};localStorage['cdf-quiz-2027']=JSON.stringify(s)}",done);p.reload()
+        while done<10:p.wait_for_selector('.o button:not(:disabled)');p.click('.o button');p.click('.bot .go');done+=1
+        p.wait_for_selector('#more');T('old ten finished: score of 10 and More questions','/10' in p.inner_text('.score').replace(' ','').replace('\n',''));p.click('#more');p.wait_for_selector('.o button:not(:disabled)');T('goes on at 11 of 35',p.evaluate("st.a.length+'/'+st.qs.length")=='10/35' and p.query_selector_all('.pg i').__len__()==35);T('no errors',not p.errs)
     # correctness, checked apart from the page; real log: only pass/fail is printed
     for nm,data in(('made-up',fake),('real',real)):
         p=ctx(b,data=data,dev=OPEN+500,w=1240);p.goto(U);p.click('.go');p.wait_for_selector('.o');qs=p.evaluate('st.qs')
@@ -89,7 +96,7 @@ with sync_playwright() as pw:
             for z in f.get('Ratings','').split('·'):
                 if ':' in z:i,v=z.split(':');k=(c['tr'][int(i)-1][0],a);rt.setdefault(k,[]).append(float(v))
         rt={k:sum(v)/len(v) for k,v in rt.items()}
-        for q in qs:
+        for q in qs[:10]:
             Q=q['q'];y=next(o for o in q['o'] if o.get('y'));no=[o for o in q['o'] if not o.get('y')];K=lambda o:(o['b'],o.get('s'))
             tb,key,sign=(ar,lambda o:o['b'],1) if 'artists' in Q else (sg,K,1) if 'songs has J heard the most' in Q else (sg,K,-1) if 'heard the least' in Q else (al,K,-1) if 'CDs has J played the least' in Q else (rt,K,1) if 'rate' in Q else (ge,lambda o:o['b'],1) if 'genres' in Q else (al,K,1) if 'time with' in Q else (pt,lambda o:o['b'],1) if 'When' in Q else (None,0,0)
             if tb:r=all(sign*tb.get(key(y),0)>sign*tb.get(key(o),0) for o in no)
@@ -97,7 +104,7 @@ with sync_playwright() as pw:
             elif 'not play' in Q:r=K(y) not in al and all(K(o) in al for o in no)
             else:r=None
             T(f'{nm}: answer right: {Q if nm!="real" else "question %d"%(qs.index(q)+1)}',r)
-        T(f'{nm}: {len(qs)} questions',len(qs)==10)
+        T(f'{nm}: {len(qs)} questions',len(qs)==35)
         if nm=='made-up':p.wait_for_timeout(600);p.screenshot(path='/tmp/q/wide.png')
     # friends page
     for d,want in((OPEN-3600,0),(OPEN+3600,1)):

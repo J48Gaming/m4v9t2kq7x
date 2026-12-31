@@ -1,9 +1,15 @@
     clock['t']=ME-60;p=ctx(b,dev=ME-60);p.goto(U);p.wait_for_timeout(1500);T('locked at 12:04',not p.query_selector('.go'));print(p.inner_text('main'));T('log not fetched',not any('plays.json' in u for u in p.reqs))
     clock['t']=ME+60
+    FR=len(sys.argv)>1;GO='.go' if FR else '.go.alt'
+    if FR:U=U.replace('?me','');ME=OPEN;CUT=min(CUT,OPEN);clock['t']=CUT+90000
     from collections import defaultdict as dd
     byT={(c['a'],c['t']):c for c in C}
     for nm,data in(('made-up',fake),('real',real)):
-        p=ctx(b,data=data,dev=ME+60);p.goto(U);p.click('.go.alt');p.wait_for_selector('.o');qs=p.evaluate('st.qs');T(nm+' no errors',not p.errs);print(nm,len(qs),'questions');T(nm+' no repeats',len({q['q'] for q in qs})==len(qs))
+        p=ctx(b,data=data,dev=ME+60);p.goto(U);p.click(GO);p.wait_for_selector('.o');qs=p.evaluate('st.qs')
+        if FR:G=[q for q in qs if q.get('g')];qs=[q for q in qs if not q.get('g')];T(nm+' 25 questions, 10 rounds',len(qs)==25 and len(G)==10)
+        for q in qs if FR else []:
+            for x,y in [('J\'s day ','your day '),('J\'s log','your log'),('J\'s listening','your listening'),('his days','your days'),('his busiest','your busiest'),('does J','do you'),('did J','did you'),('has J','have you'),('J plays','you play'),('J went','you went')]:q['q']=q['q'].replace(x,y)
+        T(nm+' no errors',not p.errs);print(nm,len(qs),'questions');T(nm+' no repeats',len({q['q'] for q in qs})==len(qs))
         T(nm+' four different choices',all(len({(o['b'],o.get('s')) for o in q['o']})==4 and sum(bool(o.get('y')) for o in q['o'])==1 for q in qs))
         P=[]
         for m in json.loads(data)['messages']:
@@ -68,6 +74,7 @@
             if r is not True:print('   ->',nm,Q,r, '' if nm=='real' else (q['o']))
             T(f'{nm} {i+1} '+(Q if nm=='made-up' else ''),r)
     # through all of it, made-up data
+    if FR:print(ok,'ok',bad,'failed');os._exit(bad>0)
     p=ctx(b,dev=ME+60);p.goto(U);p.click('.go.alt');n=0;wide=[]
     while True:
         p.wait_for_selector('.o');n+=1
