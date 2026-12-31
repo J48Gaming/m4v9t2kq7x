@@ -24,7 +24,7 @@
   .cd { font-size: 58px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: 34px 0 10px; font-variant-numeric: tabular-nums; }
   .go { font: inherit; font-size: 17px; font-weight: 800; color: #032011; background: var(--ac); border: 0; border-radius: 999px; padding: 14px 34px; cursor: pointer; transition: transform .15s, opacity .2s; } .go:active { transform: scale(.96); } .go:disabled { opacity: .5; }
   .mid .go { align-self: center; margin-top: 30px; }
-  .pg { display: flex; gap: 5px; margin-bottom: 26px; } .pg i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); transition: background .4s; } .pg .y { background: var(--ac); } .pg .n { background: #d9705f; } .pg .c { background: rgba(255,255,255,.45); }
+  .pg { display: flex; gap: 5px; margin-bottom: 26px; } .pg i { flex: 1; min-width: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); transition: background .4s; } .pg .y { background: var(--ac); } .pg .n { background: #d9705f; } .pg .c { background: rgba(255,255,255,.45); }
   h2 { font-size: 25px; line-height: 1.18; letter-spacing: -.02em; margin: 0 0 20px; min-height: 2.36em; }
   .q { animation: in .45s cubic-bezier(.2,.8,.2,1) both; } @keyframes in { from { opacity: 0; transform: translateY(16px); } }
   .o { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -48,7 +48,8 @@
 <script>
 // A quiz for J's friends. No question or answer is stored here: both are worked out from the log when the quiz opens, from every play up to that moment.
 let OPEN = 0;   // when it opens, from quiz.json: change it there and open pages follow within a minute
-const app = document.getElementById("app"), KEY = "cdf-quiz-2027";
+const ME = new URLSearchParams(location.search).has("me"), END = Date.UTC(2026, 11, 31, 21);   // ?me is J's own quiz: longer, about himself. END: the log counts up to midnight
+const app = document.getElementById("app"), KEY = ME ? "cdf-quiz-me" : "cdf-quiz-2027", HEAD = "<h1>How well do you <i>know " + (ME ? "yourself" : "J") + "?</i></h1>"; if (ME) document.title = "How well do you know yourself?";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
 const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
@@ -60,7 +61,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 
 let off = null;   // the site's clock against this device's: a wrong or changed clock doesn't open the quiz
 async function sync() {
-  const a = Date.now(); let r, o; try { r = await fetch("./quiz.json?t=" + a, { cache: "no-store" }); o = Date.parse((await r.json()).open); } catch (e) { return; } if (!o) return; OPEN = o;
+  const a = Date.now(); let r, o; try { r = await fetch("./quiz.json?t=" + a, { cache: "no-store" }); o = Date.parse((await r.json())[ME ? "me" : "open"]); } catch (e) { return; } if (!o) return; OPEN = o;
   const d = Date.parse(r.headers.get("date") || ""); if (!d) return;
   const mid = (a + Date.now()) / 2, age = (+r.headers.get("age") || 0) * 1000;   // a stored answer can carry an old time: then this device's clock decides, within that age
   off = age ? Math.min(Math.max(0, d - mid), d + age - mid) || 0 : d + 500 - mid;
@@ -68,24 +69,25 @@ async function sync() {
 const now = () => Date.now() + off;
 
 function parse(data, CDS) {
-  const out = [], seen = new Set(), find = (a, t) => CDS.find((x) => x.a === a && x.t === t) || CDS.find((x) => norm(x.a) === norm(a) && norm(x.t) === norm(t));
+  const out = [], cut = Math.min(OPEN, END), seen = new Set(), find = (a, t) => CDS.find((x) => x.a === a && x.t === t) || CDS.find((x) => norm(x.a) === norm(a) && norm(x.t) === norm(t));
   for (const m of data.messages || []) {
     const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "")) continue;
     const id = (e.footer && e.footer.text) || m.id; if (seen.has(id)) continue; seen.add(id);
     const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
-    const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), t = Date.parse(e.timestamp || m.timestamp); if (!(t < OPEN)) continue;
+    const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), t = Date.parse(e.timestamp || m.timestamp); if (!(t < cut)) continue;
     const artist = song && k >= 0 ? desc.slice(0, k) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : clean(e.title);
-    out.push({ t, secs: Math.min(secs(f.Length), (OPEN - t) / 1000), song: song ? clean(e.title) : "", artist, c: find(artist, album), track: +(String(f.Track || "").replace(/\D/g, "")) || 0, disc: song ? 0 : +(/[12]/.exec(f.Disc || "") || [0])[0], shuffle: !!f.Shuffle,
+    out.push({ t, secs: Math.min(secs(f.Length), (cut - t) / 1000), song: song ? clean(e.title) : "", artist, c: find(artist, album), track: +(String(f.Track || "").replace(/\D/g, "")) || 0, disc: song ? 0 : +(/[12]/.exec(f.Disc || "") || [0])[0], shuffle: !!f.Shuffle, id, stopped: !!f.Stopped, wait: secs((/(\d+(?::\d{2}){1,2}) paused/.exec(f.Paused || "") || [])[1]),
       rate: String(f.Ratings || "").split("·").map((x) => x.trim().split(":").map(Number)).filter((x) => x[0] > 0 && x[1] > 0) });
   }
   return out;
 }
 function songsOf(plays) {   // a song played alone, and every track a CD play got through, each count once
-  const m = new Map(), add = (c, i) => { const k = c.id + "|" + i, o = m.get(k) || { k, c, i, n: 0, r: [] }; o.n++; m.set(k, o); return o; };
+  const same = (c, i) => c.a + "|" + c.tr[i][0].toLowerCase().replace(/[\u2018\u2019]/g, "'");   // the same song on two of his CDs is one song
+  const m = new Map(), add = (c, i, alone) => { const k = same(c, i), o = m.get(k) || { k, c, i, n: 0, solo: 0, r: [] }; o.n++; if (alone) o.solo++; m.set(k, o); };
   for (const p of plays) { const c = p.c; if (!c || !c.tr) continue;
-    if (p.song) { const i = c.tr[p.track - 1] && norm(c.tr[p.track - 1][0]) === norm(p.song) ? p.track - 1 : c.tr.findIndex((x) => norm(x[0]) === norm(p.song)); if (i >= 0) add(c, i); }
+    if (p.song) { const i = c.tr[p.track - 1] && norm(c.tr[p.track - 1][0]) === norm(p.song) ? p.track - 1 : c.tr.findIndex((x) => norm(x[0]) === norm(p.song)); if (i >= 0) add(c, i, 1); }
     else if (!p.shuffle || p.secs >= .98 * c.sec) { let at = 0; for (let i = p.disc === 2 && c.d1 || 0, z = p.disc === 1 && c.d1 || c.tr.length; i < z; i++) { if (at + c.tr[i][1] * .5 > p.secs) break; add(c, i); at += c.tr[i][1]; } } }
-  for (const p of plays) if (p.c && p.c.tr) for (const [n, s] of p.rate) { const k = p.c.id + "|" + (n - 1); if (!p.c.tr[n - 1]) continue; const o = m.get(k) || { k, c: p.c, i: n - 1, n: 0, r: [] }; o.r.push(s); m.set(k, o); }
+  for (const p of plays) if (p.c && p.c.tr) for (const [n, s] of p.rate) { if (!p.c.tr[n - 1]) continue; const k = same(p.c, n - 1); const o = m.get(k) || { k, c: p.c, i: n - 1, n: 0, solo: 0, r: [] }; o.r.push(s); m.set(k, o); }
   return [...m.values()];
 }
 function build(plays, CDS) {   // ten questions, each with one clear answer: anything too close to call is left out, so a late change in the log can't turn it round
@@ -119,6 +121,64 @@ function build(plays, CDS) {   // ten questions, each with one clear answer: any
     num("How many different CDs did J play in December?", played.size, ""),
     top("Which of these albums has J spent the most time with?", albums, (x) => cd(byId(x.k)), .07),
   ].filter(Boolean);
+  if (ME) {
+    const full = own.filter((p) => !p.song).sort((a, b) => a.t - b.t), ord = own.slice().sort((a, b) => a.t - b.t), H = 36e5, date = (p) => Math.floor((p.t + 3 * H) / 864e5), wake = (p) => Math.floor((p.t - 2 * H) / 864e5), dm = (d) => new Date(d * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const tab = (l, key, val) => { const m = new Map(); l.forEach((p) => { const k = key(p); m.set(k, (m.get(k) || 0) + val(p)); }); return m; }, rank = (m) => [...m].map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1)), one = () => 1, id = (p) => p.c.id;
+    const cds = (m) => rank(new Map([...played].map((k) => [k, m.get(k) || 0])));   // CDs that never did it can still be a wrong answer
+    const mostCd = (q, m, gap) => { const l = cds(m); return l[0] && l[0].v >= 2 ? top(q, l, (x) => cd(byId(x.k)), gap || .01, 9) : null; };
+    const near = (q, v, unit, step) => { v = Math.round(v); const l = mix([-3, -2, -1, 1, 2, 3].map((d) => v + d * step).filter((x) => x > 0 && (unit !== "%" || x < 100)), r).slice(0, 3); return v > 0 ? ask(q, txt(v + unit), l.map((x) => txt(x + unit))) : null; };
+    const firstOf = (l) => { const m = new Map(); l.forEach((p) => { if (!m.has(wake(p))) m.set(wake(p), p); }); return [...m.values()]; }, lastOf = (l) => firstOf(l.slice().reverse());
+    const single = (q, p, not) => (p ? ask(q, cd(p.c), mix(albums.filter((x) => x.k !== p.c.id && !not.has(x.k)), r).slice(0, 3).map((x) => cd(byId(x.k)))) : null);
+    const perDay = tab(own, date, time), dayCd = new Map(), gapCd = new Map(), lastAt = new Map(), nextTo = new Map(), often = cds(tab(full, id, one))[0], total = own.reduce((a, p) => a + p.secs, 0);
+    let still = 0, run = 0, longest = 0, from = 0, till = 0;
+    full.forEach((p, i) => { const k = id(p) + "|" + date(p); dayCd.set(k, (dayCd.get(k) || 0) + 1); if (lastAt.has(id(p))) gapCd.set(id(p), Math.max(gapCd.get(id(p)) || 0, (p.t - lastAt.get(id(p))) / 864e5)); lastAt.set(id(p), p.t);
+      const n = full[i + 1]; if (often && id(p) === often.k && n && id(n) !== often.k && n.t - p.t < 4 * H) nextTo.set(id(n), (nextTo.get(id(n)) || 0) + 1); });
+    ord.forEach((p) => { const e = p.t + (p.secs + p.wait) * 1000; if (till) still = Math.max(still, p.t - till); if (!till || p.t - till > 20 * 6e4) from = p.t; till = Math.max(till, e); longest = Math.max(longest, till - from); });
+    const oneDay = new Map(); dayCd.forEach((v, k) => { const c = k.split("|")[0]; oneDay.set(c, Math.max(oneDay.get(c) || 0, v)); });
+    const solo = songs.filter((o) => o.solo).map((o) => ({ o, k: o.k, v: o.solo })).sort((a, b) => b.v - a.v), inside = songs.filter((o) => o.n && !o.solo).map((o) => ({ o, k: o.k, v: o.n })).sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1));
+    const scores = new Map(); own.forEach((p) => p.rate.forEach((x) => { const l = scores.get(id(p)) || []; l.push(x[1]); scores.set(id(p), l); })); const avg = [...scores].filter(([, l]) => l.length > 1).map(([k, l]) => ({ k, v: l.reduce((a, x) => a + x, 0) / l.length })).sort((a, b) => b.v - a.v);
+    const nScores = own.reduce((a, p) => a + p.rate.length, 0), tens = own.reduce((a, p) => a + p.rate.filter((x) => x[1] === 10).length, 0), night = own.filter((p) => hour(p) < 6), fulls = new Set(full.map(id)), onlySongs = [...played].filter((k) => !fulls.has(k)), low = rated.slice().reverse(), d1 = tab(full, date, one), byDate = rank(perDay), xmas = ord.filter((p) => date(p) === Date.UTC(2026, 11, 25) / 864e5);
+    const topSong = heard[0], week = (a, z) => own.filter((p) => { const d = new Date(p.t + 3 * H).getUTCDate(); return d >= a && d <= z; }), wk = (a, z) => tab(week(a, z), id, time);
+    const deep = [
+      mostCd("Which CD do you play the most between midnight and 6 AM?", tab(night, id, time), .07),
+      top("At what time do you put music on the most?", rank(tab(own, hour, one)), (x) => txt((x.k % 12 || 12) + (x.k < 12 ? " AM" : " PM")), .05, 9),
+      often && mostCd("What do you usually put on after " + byId(often.k).t + "?", nextTo),
+      mostCd("Which CD do you start your days with the most?", tab(firstOf(full), id, one)),
+      near("How many CDs did you play on your busiest day?", Math.max(0, ...d1.values()), "", 1),
+      inside[0] && top("Which song have you heard the most without ever picking it by itself?", inside, (x) => sg(x.o), .01, 14),
+      mostCd("Which CD do you stop before the end the most?", tab(full.filter((p) => p.stopped), id, one)),
+      top("On which day did you listen the longest?", byDate, (x) => txt(dm(x.k)), .07, 9),
+      avg.length > 3 && ask("Which CD has your best average rating?", cd(byId(avg[0].k)), mix(avg.slice(1).filter((x) => x.v <= avg[0].v - .25), r).slice(0, 3).map((x) => cd(byId(x.k)))),
+      near("How much of your listening was " + (artists[0] || {}).k + "?", 100 * (artists[0] || { v: 0 }).v / total, "%", 6),
+      mostCd("Which CD is the last one of your day the most?", tab(lastOf(full), id, one)),
+      still && num("What is the longest you went without music?", still / H, " hours"),
+      solo[0] && solo[0].v > 1 && top("Which song do you pick by itself the most?", solo, (x) => sg(x.o), .01, 12),
+      mostCd("Which CD did you play on the most different days?", (() => { const m = new Map(); new Set(own.map((p) => id(p) + "|" + date(p))).forEach((k) => { const c = k.split("|")[0]; m.set(c, (m.get(c) || 0) + 1); }); return m; })()),
+      low[0] && ask("Which of these songs do you rate the lowest?", sg(low[0].o), mix(low.slice(1).filter((x) => x.v >= low[0].v + 1), r).slice(0, 3).map((x) => sg(x.o))),
+      near("What year is the music you play from, on average?", own.reduce((a, p) => a + p.c.y * p.secs, 0) / total, "", 5),
+      mostCd("Which CD waited the longest before you played it again?", gapCd, .07),
+      num("How many CDs did you stop before the end?", full.filter((p) => p.stopped).length, ""),
+      top("Which genre do you play the most between midnight and 6 AM?", rank(tab(night, (p) => p.c.g, time)), (x) => txt(x.k), .07, 7),
+      mostCd("Which CD did you play the most from 3 to 9 December?", wk(3, 9), .07),
+      mostCd("And which one from 25 to 31 December?", wk(25, 31), .07),
+      mostCd("Which CD did you play the most times in a single day?", oneDay),
+      num("How long was your longest stretch of music without a break?", longest / 6e4, " minutes"),
+      onlySongs.length && ask("From which of these CDs have you only played single songs, never the CD?", cd(byId(mix(onlySongs, r)[0])), mix([...fulls], r).slice(0, 3).map((k) => cd(byId(k)))),
+      mostCd("Which CD have you played to the end the most?", tab(full.filter((p) => !p.stopped), id, one)),
+      topSong && near("How many times have you heard " + topSong.o.c.tr[topSong.o.i][0] + "?", topSong.v, "", 2),
+      top("Which artist do you play the most in the morning?", rank(tab(own.filter((p) => hour(p) >= 6 && hour(p) < 12), (p) => p.c.a, time)), (x) => ({ b: x.k, i: artCover(x.k) }), .07, 9),
+      num("How many minutes of music do you play on an average day?", total / 60 / 29, " minutes"),
+      single("What was the first CD in your log?", full[0], new Set()),
+      single("What did you play first on 25 December?", xmas[0], new Set()),
+      num("How many songs did you rate?", nScores, ""), near("How many of your ratings are a 10?", tens, "", 2),
+      near("How many of your plays came from the queue?", 100 * own.filter((p) => /^q/.test(p.id)).length / own.length, "%", 8),
+      num("How many different songs did you hear?", songs.filter((o) => o.n).length, ""),
+      mostCd("Which CD do you play the most on Fridays?", tab(own.filter((p) => day(p) === 5), id, time), .07),
+      num("How long were your CDs on pause, all together?", own.reduce((a, p) => a + p.wait, 0) / 60, " minutes"),
+    ].filter(Boolean), easy = all.map((x) => ({ ...x, q: x.q.replace("does J", "do you").replace("has J", "have you").replace("did J", "did you").replace("CDs J plays", "CDs you play") }));
+    const out = [], used = new Map(); while (easy.length || deep.length) for (const l of [easy, deep, deep, deep]) { const x = l.shift(); if (!x) continue; const y = x.o.find((o) => o.y), k = y.i ? y.b : ""; if (k && (used.get(k) || 0) >= 3) continue; used.set(k, (used.get(k) || 0) + 1); out.push(x); }   // the same CD is the answer three times at most
+    return out;
+  }
   return all.length > 10 ? all.slice(0, 9).concat(all[all.length - 1]) : all;   // the favourite album always comes last
 }
 
@@ -129,10 +189,10 @@ async function ready() {
   CDS = JSON.parse(h.match(/const CDS = (\[.*\]);\n/)[1]); const qs = build(parse(d, CDS), CDS); if (qs.length < 5) throw new Error("few"); st = { qs, a: [] };
 }
 function start() {
-  app.className = "mid"; app.innerHTML = '<h1>How well do you <i>know J?</i></h1><p class="sub">From his CD log, 3 to 31 December 2026</p><button class="go" type="button">Start</button>';
+  app.className = "mid"; app.innerHTML = HEAD + '<p class="sub">From ' + (ME ? "your" : "his") + ' CD log, 3 to 31 December 2026</p><button class="go" type="button">Start</button>';
   const b = app.querySelector(".go"); b.onclick = async () => { b.disabled = true; try { await ready(); keep(KEY, st); question(); } catch (e) { st = null; b.disabled = false; b.textContent = "Try again"; } };
 }
-const bars = (cur) => '<div class="pg">' + st.qs.map((q, i) => "<i" + (st.a[i] != null ? ' class="' + (q.o[st.a[i]].y ? "y" : "n") + '"' : i === cur ? ' class="c"' : "") + "></i>").join("") + "</div>";
+const bars = (cur) => '<div class="pg"' + (st.qs.length > 20 ? ' style="gap:2px"' : "") + ">" + st.qs.map((q, i) => "<i" + (st.a[i] != null ? ' class="' + (q.o[st.a[i]].y ? "y" : "n") + '"' : i === cur ? ' class="c"' : "") + "></i>").join("") + "</div>";
 function question() {
   const n = st.a.length; if (n >= st.qs.length) return end(); const q = st.qs[n], pic = q.o.every((o) => o.i);
   app.className = ""; app.innerHTML = bars(n) + '<div class="q"><h2>' + esc(q.q) + '</h2><div class="o' + (pic ? "" : " txt") + '">' + q.o.map((o) => '<button type="button">' + (pic ? '<img alt="" src="' + esc(o.i) + '" onerror="this.style.visibility=\'hidden\'">' : "") + "<b>" + esc(o.b) + "</b>" + (o.s ? "<span>" + esc(o.s) + "</span>" : "") + "</button>").join("") + '</div></div><div class="bot"></div>'; scrollTo(0, 0);
@@ -155,15 +215,15 @@ async function tell(name, n) {   // the score goes to J's friends channel, throu
 function end() {
   const n = st.qs.filter((q, i) => q.o[st.a[i]].y).length; let name = ""; try { name = localStorage.getItem("cdf-name") || ""; } catch (e) {}
   app.className = ""; app.innerHTML = bars(-1) + '<div class="score">' + n + "<small> / " + st.qs.length + "</small></div>" +
-    '<form class="who"><input maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="' + esc(name) + '"><button class="go">' + (st.sent ? "Sent" : "Send J my score") + "</button></form>" +
-    st.qs.map((q, i) => { const y = q.o.find((o) => o.y); return '<div class="r"><i class="' + (q.o[st.a[i]].y ? "y" : "") + '"></i><div><span>' + esc(q.q) + "</span><b>" + esc(y.b) + (y.s ? " · " + esc(y.s) : "") + "</b></div></div>"; }).join("") + '<a class="lnk" href="friends.html">J\'s CDs</a>'; scrollTo(0, 0);
-  const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
+    (ME ? "" : '<form class="who"><input maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="' + esc(name) + '"><button class="go">' + (st.sent ? "Sent" : "Send J my score") + "</button></form>") +
+    st.qs.map((q, i) => { const y = q.o.find((o) => o.y); return '<div class="r"><i class="' + (q.o[st.a[i]].y ? "y" : "") + '"></i><div><span>' + esc(q.q) + "</span><b>" + esc(y.b) + (y.s ? " · " + esc(y.s) : "") + "</b></div></div>"; }).join("") + '<a class="lnk" href="' + (ME ? "./" : "friends.html") + '">J\'s CDs</a>'; scrollTo(0, 0);
+  if (ME) return; const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
   f.onsubmit = async (e) => { e.preventDefault(); const v = inp.value.replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim(); if (!v) return inp.focus(); b.disabled = true; try { localStorage.setItem("cdf-name", v); } catch (x) {}
     if (await tell(v, n)) { st.sent = 1; keep(KEY, st); b.textContent = "Sent"; inp.disabled = true; } else { b.disabled = false; b.textContent = "Try again"; } };
 }
 function lock() {
   const s = off == null ? null : Math.max(0, Math.ceil((OPEN - now()) / 1000)), p = (x) => String(x).padStart(2, "0"), t = s == null ? "" : p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60);
-  if (!app.querySelector(".cd")) app.innerHTML = '<h1>How well do you <i>know J?</i></h1><div class="cd"></div><p class="sub"></p>'; app.querySelector(".cd").textContent = t;
+  if (!app.querySelector(".cd")) app.innerHTML = HEAD + '<div class="cd"></div><p class="sub"></p>'; app.querySelector(".cd").textContent = t;
   if (OPEN) { const o = { timeZone: "Asia/Damascus" }; app.querySelector(".sub").textContent = "Opens " + new Date(OPEN).toLocaleString("en-GB", { ...o, day: "numeric", month: "long" }) + ", " + new Date(OPEN).toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }) + " in Syria"; } return s;
 }
 (async () => {
