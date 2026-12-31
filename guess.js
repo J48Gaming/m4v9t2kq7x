@@ -1,7 +1,7 @@
 // J's guessing game (quiz.html?me): endless sets of 20 rounds about his CDs, loaded by quiz.html. Uses its helpers (esc, norm, cover, keep, read, app).
 // Words come live from LRCLIB and sound from Apple's previews, in this browser only. Nothing here stores lyrics: a saved answer names the song, never the words.
 const guess = (() => {
-  const SET = 20, HIST = "cdf-guess-log", OUT = "cdf-guess-out", NAMES = { cover: "Cover", zoom: "Cover up close", disc: "Disc", audio: "Audio", fast: "Sped up", slow: "Slowed down", lyrics: "Lyrics", word: "Missing word", fact: "Song fact", cdfact: "CD fact", guest: "Who is on it", words: "Most used words", scene: "Drawing", odd: "Odd one out", next: "What comes next", long: "Longest", old: "Oldest", me: "About you" };
+  const SET = 20, HIST = "cdf-guess-log", NAMES = { cover: "Cover", zoom: "Cover up close", disc: "Disc", audio: "Audio", fast: "Sped up", slow: "Slowed down", lyrics: "Lyrics", word: "Missing word", fact: "Song fact", cdfact: "CD fact", guest: "Who is on it", words: "Most used words", scene: "Drawing", odd: "Odd one out", next: "What comes next", long: "Longest", old: "Oldest", me: "About you" };
   const DECK = ["cover", "lyrics", "audio", "fact", "guest", "disc", "word", "scene", "fast", "zoom", "words", "lyrics", "audio", "cdfact", "odd", "slow", "next", "fact", "old", "long"], SAFE = ["cover", "zoom", "disc", "odd", "next", "long", "old"];
   const WITH = ["daft-punk-random-access-memories", "rihanna-good-girl-gone-bad-reloaded", "the-weeknd-the-highlights", "michael-jackson-invincible", "bruno-mars-doo-wops-hooligans", "gorillaz-demon-days", "sting-brand-new-day", "arcane-league-of-legends-season-2-soundtrack", "limp-bizkit-chocolate-starfish-and-the-hot-dog-flavored-water"];   // CDs with guests; who they are comes from Apple's catalogue
   const R = Math.random, pick = (l) => l[Math.floor(R() * l.length)], shuf = (l) => mix(l, R), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,16 +64,9 @@ const guess = (() => {
     const off = new Promise((r) => setTimeout(() => r(null), 14000)); for (const k of [kind, kind, "words", ...shuf(SAFE), ...SAFE]) { let r = null; try { r = await Promise.race([make[k](), off]); } catch (e) {} if (r && r.o && r.o.length === 4 && r.o.filter((x) => x.y).length === 1) return { ...r, kind: k }; } throw new Error("none");
   }
 
-  // ---------- his answers: kept in this browser at once, and one post per set in J's own friends channel, without a ping ----------
+  // ---------- his answers: kept in this browser only, never sent anywhere ----------
   const title = (r) => (r.i != null ? r.c.tr[r.i][0] + " \u00b7 " + r.c.a : r.c.t + " \u00b7 " + r.c.a);
-  function note(e) { const l = read(HIST) || []; l.push(e); keep(HIST, l); const o = read(OUT) || []; o.push(e); keep(OUT, o); }
-  let sending = false; async function send() {
-    if (sending) return; sending = true;
-    try { for (;;) { const o = read(OUT) || []; if (!o.length) break; const same = o.filter((e) => e.set === o[0].set), part = []; let len = 0; for (const e of same) { const s = (e.r ? "\u2713 " : "\u2717 ") + (e.k === "me" ? e.q + " **" + e.a + "**" : NAMES[e.k] + ": " + (e.about ? e.about + ", " : "") + "**" + e.a + "**") + (e.r ? "" : " (said " + e.p + ")") + " \u00b7 " + e.s + " s" + (e.m ? " \u00b7 " + e.m : ""); if (len + s.length > 3800) break; len += s.length + 1; part.push(s); }
-        const n = part.length, hook = /const FRIEND_HOOK = "([^"]+)"/.exec(await (await fetch("./friends.html")).text())[1], good = same.slice(0, n).filter((e) => e.r).length;
-        const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "J's quiz (CD Log)", flags: 4096, allowed_mentions: { parse: [] }, embeds: [{ title: (o[0].k === "me" ? "About you" : "Guess it") + ": " + good + " of " + n, description: part.join("\n"), color: 0x2ee66b, timestamp: new Date(o[0].at).toISOString(), footer: { text: "quiz " + o[0].set } }] }) });
-        if (!r.ok) break; const gone = same.slice(0, n).map((e) => e.at); keep(OUT, (read(OUT) || []).filter((e) => !gone.includes(e.at))); await new Promise((z) => setTimeout(z, 700)); } } catch (e) {} sending = false;
-  }
+  function note(e) { const l = read(HIST) || []; l.push(e); keep(HIST, l); }
 
   function play(home) {
     if (run && run.r) quit(run.r); const id = Date.now().toString(36), kinds = shuf(DECK), me = run = { a: [], id, kinds, home, r: null }; let ahead = round(kinds[0]);
@@ -91,8 +84,8 @@ const guess = (() => {
     });
   }
   function end(me) {
-    run = null; send(); const n = me.a.filter((e) => e.r).length, all = (read(HIST) || []).filter((e) => e.k !== "me"), by = Object.keys(NAMES).map((k) => { const l = all.filter((e) => e.k === k); return [k, l.filter((e) => e.r).length, l.length]; }).filter((x) => x[2]).sort((a, b) => b[1] / b[2] - a[1] / a[2] || b[2] - a[2]);
+    run = null; const n = me.a.filter((e) => e.r).length, all = (read(HIST) || []).filter((e) => e.k !== "me"), by = Object.keys(NAMES).map((k) => { const l = all.filter((e) => e.k === k); return [k, l.filter((e) => e.r).length, l.length]; }).filter((x) => x[2]).sort((a, b) => b[1] / b[2] - a[1] / a[2] || b[2] - a[2]);
     app.className = ""; app.innerHTML = bars(me.a, -1) + '<div class="score">' + n + "<small> / " + me.a.length + '</small></div><div class="two"><button class="go" type="button">Again</button><button class="go alt" type="button">Back</button></div>' + me.a.map((e) => '<div class="r"><i class="' + (e.r ? "y" : "") + '"></i><div><span>' + esc(NAMES[e.k]) + "</span><b>" + esc(e.a) + "</b></div></div>").join("") + '<h3>All your rounds</h3>' + by.map(([k, a, b]) => '<div class="r st"><b>' + esc(NAMES[k]) + "</b><u>" + a + " / " + b + "</u></div>").join(""); scrollTo(0, 0); const [x, y] = app.querySelectorAll(".two .go"); x.onclick = () => play(me.home); y.onclick = me.home;
   }
-  return { ready, play, note, send, make, round };
+  return { ready, play, note, make, round };
 })();

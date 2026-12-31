@@ -203,7 +203,7 @@ function home() {   // J's quiz: about himself, or guessing
   app.className = "mid"; app.innerHTML = HEAD + '<div class="two"><button class="go" type="button">Guess it</button><button class="go alt" type="button">' + (done ? "My score" : "About me") + "</button></div>"; const [g, m] = app.querySelectorAll(".go");
   g.onclick = async () => { g.disabled = true; try { if (!window.guessOn) { if (typeof guess === "undefined") await script(); if (!page) page = await fetch("./index.html").then((r) => r.text()); await guess.ready(page, JSON.parse(page.match(/const CDS = (\[.*\]);\n/)[1])); window.guessOn = 1; } guess.play(home); } catch (e) { g.disabled = false; g.textContent = "Try again"; } };
   m.onclick = async () => { m.disabled = true; try { if (typeof guess === "undefined") await script(); await ready(); if (!st.id) st.id = Date.now().toString(36); keep(KEY, st); question(); } catch (e) { st = null; m.disabled = false; m.textContent = "Try again"; } };
-  if (typeof guess === "undefined") script().then(() => guess.send()).catch(() => {}); else guess.send();
+  script().catch(() => {});
 }
 let loading = null; const script = () => loading || (loading = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "./guess.js?t=" + Math.floor(Date.now() / 6e5); s.onload = ok; s.onerror = () => { loading = null; s.remove(); no(new Error("guess")); }; document.head.append(s); }));
 function start() {
@@ -235,7 +235,7 @@ function end() {
   app.className = ""; app.innerHTML = bars(-1) + '<div class="score">' + n + "<small> / " + st.qs.length + "</small></div>" +
     (ME ? "" : '<form class="who"><input maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="' + esc(name) + '"><button class="go">' + (st.sent ? "Sent" : "Send J my score") + "</button></form>") +
     st.qs.map((q, i) => { const y = q.o.find((o) => o.y); return '<div class="r"><i class="' + (q.o[st.a[i]].y ? "y" : "") + '"></i><div><span>' + esc(q.q) + "</span><b>" + esc(y.b) + (y.s ? " · " + esc(y.s) : "") + "</b></div></div>"; }).join("") + '<a class="lnk" href="' + (ME ? "./" : "friends.html") + '">J\'s CDs</a>'; scrollTo(0, 0);
-  if (ME) { guess.send(); const b = app.querySelector(".lnk"); b.textContent = "Back"; b.href = "#"; b.onclick = (e) => { e.preventDefault(); home(); }; return; } const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
+  if (ME) { const b = app.querySelector(".lnk"); b.textContent = "Back"; b.href = "#"; b.onclick = (e) => { e.preventDefault(); home(); }; return; } const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
   f.onsubmit = async (e) => { e.preventDefault(); const v = inp.value.replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim(); if (!v) return inp.focus(); b.disabled = true; try { localStorage.setItem("cdf-name", v); } catch (x) {}
     if (await tell(v, n)) { st.sent = 1; keep(KEY, st); b.textContent = "Sent"; inp.disabled = true; } else { b.disabled = false; b.textContent = "Try again"; } };
 }
