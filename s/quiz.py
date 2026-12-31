@@ -32,7 +32,7 @@ def ctx(b,data=fake,dev=None,w=390,h=844):
             if r.request.method!='GET': sent.append(r.request.post_data)
             return r.fulfill(status=204 if r.request.method=='POST' else 404,body='')
         if '127.0.0.1' not in u:
-            if 'mzstatic' in u:
+            if 'mzstatic' in u or 'wikimedia' in u:
                 try:return r.continue_()
                 except Exception:return r.abort()
             return r.abort()
