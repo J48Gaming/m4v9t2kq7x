@@ -3,7 +3,7 @@
     from collections import defaultdict as dd
     byT={(c['a'],c['t']):c for c in C}
     for nm,data in(('made-up',fake),('real',real)):
-        p=ctx(b,data=data,dev=ME+60);p.goto(U);p.click('.go');p.wait_for_selector('.o');qs=p.evaluate('st.qs');T(nm+' no errors',not p.errs);print(nm,len(qs),'questions');T(nm+' no repeats',len({q['q'] for q in qs})==len(qs))
+        p=ctx(b,data=data,dev=ME+60);p.goto(U);p.click('.go.alt');p.wait_for_selector('.o');qs=p.evaluate('st.qs');T(nm+' no errors',not p.errs);print(nm,len(qs),'questions');T(nm+' no repeats',len({q['q'] for q in qs})==len(qs))
         T(nm+' four different choices',all(len({(o['b'],o.get('s')) for o in q['o']})==4 and sum(bool(o.get('y')) for o in q['o'])==1 for q in qs))
         P=[]
         for m in json.loads(data)['messages']:
@@ -68,12 +68,12 @@
             if r is not True:print('   ->',nm,Q,r, '' if nm=='real' else (q['o']))
             T(f'{nm} {i+1} '+(Q if nm=='made-up' else ''),r)
     # through all of it, made-up data
-    p=ctx(b,dev=ME+60);p.goto(U);p.click('.go');n=0;wide=[]
+    p=ctx(b,dev=ME+60);p.goto(U);p.click('.go.alt');n=0;wide=[]
     while True:
         p.wait_for_selector('.o');n+=1
         if n in(2,3):p.wait_for_load_state('networkidle');p.wait_for_timeout(600);p.screenshot(path=f'/tmp/q/m{n}.png')
         if p.evaluate("document.documentElement.scrollWidth>innerWidth"):wide.append(n)
         p.evaluate("document.querySelector('.o button').click()");last='See' in p.inner_text('.bot .go');p.evaluate("document.querySelector('.bot .go').click()")
         if last:break
-    T('all answered, nothing too wide',not wide);T('score, no name box',p.query_selector('.score') and not p.query_selector('.who'));T('nothing sent',not sent);p.screenshot(path='/tmp/q/mend.png');T('no errors',not p.errs);print(p.errs)
+    T('all answered, nothing too wide',not wide);T('score, no name box',p.query_selector('.score') and not p.query_selector('.who'));p.wait_for_timeout(2500);T('answers posted without a ping',sent and all(json.loads(z)['allowed_mentions']=={'parse':[]} and '<@' not in z for z in sent) and sum(json.loads(z)['embeds'][0]['description'].count('\n')+1 for z in sent)==n);p.screenshot(path='/tmp/q/mend.png');T('no errors',not p.errs);print(p.errs)
 print(ok,'ok',bad,'failed')
