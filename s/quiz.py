@@ -3,7 +3,7 @@ import json,re,random,datetime as D,functools,threading,http.server,sys
 from email.utils import formatdate
 from playwright.sync_api import sync_playwright
 R='/home/claude/m4v9t2kq7x/'
-OPEN=D.datetime(2026,12,31,21,tzinfo=D.timezone.utc).timestamp()
+OPEN0=OPEN=D.datetime.fromisoformat(json.load(open(R+'quiz.json'))['open']).timestamp();op={'t':OPEN}
 C=json.loads(re.search(r'const CDS = (\[.*\]);\n',open(R+'index.html').read())[1])
 random.seed(5);w=[random.random()**3 for _ in C];ms=[]
 for i in range(230):
@@ -36,10 +36,10 @@ def ctx(b,data=fake,dev=None,w=390,h=844):
                 try:return r.continue_()
                 except Exception:return r.abort()
             return r.abort()
-        if 'now.json' in u:
+        if 'quiz.json' in u or 'now.json' in u:
             hd={'date':formatdate(clock['t'],usegmt=True)}
             if clock['age'] is not None:hd['age']=str(clock['age'])
-            return r.fulfill(status=200,headers=hd,body='{}')
+            return r.fulfill(status=200,headers=hd,body=json.dumps({'open':D.datetime.fromtimestamp(op['t'],D.timezone.utc).isoformat()}))
         if 'plays.json' in u:return r.fulfill(status=200,body=data)
         r.continue_()
     x.route('**/*',rt);p=x.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.reqs=reqs;p.errs=errs;return p
@@ -47,7 +47,7 @@ U='http://127.0.0.1:8123/quiz.html'
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     p=ctx(b,dev=OPEN-6);p.goto(U);p.wait_for_timeout(1500);T('locked before midnight',p.query_selector('.cd') and not p.query_selector('.go'));print(p.inner_text('.cd'));T('log not fetched while locked',not any('plays.json' in u or 'index.html' in u for u in p.reqs))
-    p.screenshot(path='/tmp/q/lock.png');clock['t']=OPEN+1;p.wait_for_selector('.go',timeout=12000);T('opens by itself at midnight',1)
+    print(p.inner_text('.sub'));p.screenshot(path='/tmp/q/lock.png');clock['t']=OPEN+1;p.wait_for_selector('.go',timeout=12000);T('opens by itself at midnight',1)
     clock['t']=OPEN-9000;p2=ctx(b,dev=OPEN+99999);p2.goto(U);p2.wait_for_timeout(2500);T('device clock moved ahead: stays locked',not p2.query_selector('.go'))
     clock['t']=OPEN+500;p2=ctx(b,dev=OPEN-99999);p2.goto(U);p2.wait_for_timeout(2500);T('device clock behind: opens',p2.query_selector('.go'))
     clock.update(t=OPEN-60,age=30);p2=ctx(b,dev=OPEN+9999);p2.goto(U);p2.wait_for_timeout(2500);T('stored answer: stays locked',not p2.query_selector('.go'));clock.update(t=OPEN+500,age=None)
@@ -65,6 +65,9 @@ with sync_playwright() as pw:
     T('score adds up',p.inner_text('.score').replace(' ','').replace('\n','')==f'{right}/10');p.screenshot(path='/tmp/q/end.png')
     p.fill('.who input','Test');p.click('.who .go');p.wait_for_timeout(1200);T('score sent once',len(sent)==1 and f'got {right} of 10' in sent[0]);T('button locked after sending',p.is_disabled('.who .go'))
     p.reload();p.wait_for_selector('.score');T('result kept, no second go',p.is_disabled('.who .go'));T('no errors',not p.errs);print(p.errs)
+    for mv,want in((-7200,1),(7200,0)):
+        op['t']=OPEN+mv;clock['t']=OPEN+(-3600 if want else 60);p=ctx(b,dev=clock['t']);p.goto(U);p.wait_for_timeout(2500);T('moved '+('earlier: open' if want else 'later: still locked'),bool(p.query_selector('.go'))==bool(want))
+    print(p.inner_text('.sub'));op['t']=OPEN;clock['t']=OPEN+500
     # correctness, checked apart from the page; real log: only pass/fail is printed
     for nm,data in(('made-up',fake),('real',real)):
         p=ctx(b,data=data,dev=OPEN+500,w=1240);p.goto(U);p.click('.go');p.wait_for_selector('.o');qs=p.evaluate('st.qs')
