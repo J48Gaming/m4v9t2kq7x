@@ -75,5 +75,5 @@
         if p.evaluate("document.documentElement.scrollWidth>innerWidth"):wide.append(n)
         p.evaluate("document.querySelector('.o button').click()");last='See' in p.inner_text('.bot .go');p.evaluate("document.querySelector('.bot .go').click()")
         if last:break
-    T('all answered, nothing too wide',not wide);T('score, no name box',p.query_selector('.score') and not p.query_selector('.who'));p.wait_for_timeout(2500);T('answers posted without a ping',sent and all(json.loads(z)['allowed_mentions']=={'parse':[]} and '<@' not in z for z in sent) and sum(json.loads(z)['embeds'][0]['description'].count('\n')+1 for z in sent)==n);p.screenshot(path='/tmp/q/mend.png');T('no errors',not p.errs);print(p.errs)
+    T('all answered, nothing too wide',not wide);T('score, no name box',p.query_selector('.score') and not p.query_selector('.who'));T('nothing posted, all kept',not sent and p.evaluate("JSON.parse(localStorage['cdf-guess-log']).length")==n);p.screenshot(path='/tmp/q/mend.png');T('no errors',not p.errs);print(p.errs)
 print(ok,'ok',bad,'failed')

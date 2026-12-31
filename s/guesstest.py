@@ -69,14 +69,14 @@ with sync_playwright() as pw:
         if n in(0,1,2):p.wait_for_timeout(900);p.screenshot(path=f'/tmp/q/g_after{n}.png')
         p.click('.bot .go')
     p.wait_for_selector('.score');T('20 rounds, score adds up',re.sub(r'\s','',p.inner_text('.score'))==f'{right}/20');print('   ',seen);p.wait_for_timeout(1500);p.screenshot(path='/tmp/q/g_end.png')
-    H1=p.evaluate("localStorage['cdf-guess-log']");T('20 answers kept',len(json.loads(H1))==20);T('posted once, no ping',len(sent)==1 and sent[0]['flags']==4096 and sent[0]['allowed_mentions']=={'parse':[]});T('nothing left to send',p.evaluate("localStorage['cdf-guess-out']")=='[]')
-    words={w for w in re.findall(r'\w+',txt.lower()) if w in V};T('no words of a song kept or posted',len(words)>5 and not any(w in (H1+json.dumps(sent)).lower() for w in words))
+    H1=p.evaluate("localStorage['cdf-guess-log']");T('20 answers kept',len(json.loads(H1))==20);T('nothing posted',not sent)
+    words={w for w in re.findall(r'\w+',txt.lower()) if w in V};T('no words of a song kept',len(words)>5 and not any(w in (H1+json.dumps(sent)).lower() for w in words))
     # offline: a set still goes on, and answers wait
     net['on']=False;p.click('.two .go');
     for n in range(3):p.wait_for_selector('.o button:not(:disabled)',timeout=60000);p.click('.o button');p.click('.bot .go')
-    T('goes on without internet',True);net['on']=True;p.reload();p.wait_for_selector('.two');p.wait_for_timeout(1500);T('unfinished set posted next time',len(sent)==2 and ' of 3' in sent[1]['embeds'][0]['title'])
+    T('goes on without internet',True);net['on']=True;p.reload();p.wait_for_selector('.two');p.wait_for_timeout(1500);T('answers of an unfinished set kept',len(json.loads(p.evaluate("localStorage['cdf-guess-log']")))==23)
     p.click('.go.alt');p.wait_for_selector('.o')
     for n in range(4):p.click('.o button');p.click('.bot .go')
-    p.reload();p.wait_for_selector('.two');p.wait_for_timeout(1500);T('About me answers saved too',len(sent)==3 and 'About you' in sent[2]['embeds'][0]['title'] and len(json.loads(p.evaluate("localStorage['cdf-guess-log']")))==27)
+    p.reload();p.wait_for_selector('.two');p.wait_for_timeout(1500);T('About me answers saved too',not sent and len(json.loads(p.evaluate("localStorage['cdf-guess-log']")))==27)
     p.click('.go.alt');p.wait_for_selector('.o');T('About me goes on where it was',len(p.query_selector_all('.pg .y,.pg .n'))==4);T('no errors',not er);print(er[:3])
 print(ok,'ok',bad,'failed')
