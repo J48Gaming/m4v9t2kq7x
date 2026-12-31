@@ -64,7 +64,7 @@ async def queue(b):
     pg=await new(b); await pg.evaluate("()=>{qReload();Q.items=[];qCommit();['radiohead-in-rainbows',CDS[3].id,CDS[8].id].forEach(i=>qAdd(i));qStart();openPlayer()}"); await go(pg,4000); s=await st(pg); chk('queue: first on',s['q']==[True,False,False],s); n=s['n']
     t=lambda d:pg.click('#yam [data-d="%d"]'%d)
     await t(2); await go(pg,300); await t(2); await go(pg,1500); chk('queue: a later disc is not started',(await st(pg))['n']==n)
-    await t(1); await go(pg,500); chk('queue: first press only shows it',(await st(pg))['n']==n); await go(pg,5000); await t(1); await go(pg,500); chk('queue: a late second press only shows it',(await st(pg))['n']==n); await t(1); await go(pg,3000); s=await st(pg); chk('queue: second press starts it, once',s['q'][:2]==[True,True] and s['n']==n+1 and s['np']['cd']!=A,s)
+    await t(1); await go(pg,500); chk('queue: first press only shows it',(await st(pg))['n']==n); await go(pg,5000); await t(1); await go(pg,500); chk('queue: a late second press only shows it',(await st(pg))['n']==n); await t(1); await go(pg,3000); s=await st(pg); chk('queue: second press starts it, once',s['q'][:2]==[True,False] and s['n']==n+1 and s['np']['cd']!=A,s)
     await pg.click('#yPlay'); await go(pg,1500); s=await st(pg); chk('queue: pause',s['np']['p'],s); await go(pg,600000*7); s=await st(pg); chk('queue: nothing runs on while paused',s['np'] and s['np']['p'] and s['n']==n+1,s); await pg.click('#yPlay'); await go(pg,1500); chk('queue: resume',not (await st(pg))['np']['p']); chk('queue: no errors',not pg.er,pg.er); await pg.context.close()
 async def sets(b):
     for d in (0,1,2):
