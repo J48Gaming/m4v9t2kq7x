@@ -1,0 +1,21 @@
+13 wanted cover tame-impala-currents got COVER after 1.6 s  
+    Currents
+15 wanted audio gorillaz-demon-days got AUDIO after 2.6 s play on 3 s 
+    Feel Good Inc. · Gorillaz
+18 wanted zoom metallica-master-of-puppets got COVER UP CLOSE after 1.5 s  
+    Master Of Puppets
+20 wanted fast daft-punk-random-access-memories got SPED UP after 2.9 s play on 3 s 
+    Get Lucky · Daft Punk
+23 wanted disc radiohead-in-rainbows got DISC after 1.5 s  
+    In Rainbows
+25 wanted audio tame-impala-currents got MOST USED WORDS after 1.8 s  
+    The Less I Know the Better · Tame Impala
+28 wanted cover green-day-american-idiot got COVER after 1.5 s  
+    American Idiot
+30 wanted lyrics eagles-hotel-california got LYRICS after 1.8 s  
+    Hotel California · Eagles · LRCLIB
+33 wanted zoom gorillaz-demon-days got COVER UP CLOSE after 1.5 s  
+    Demon Days
+35 wanted audio nirvana-nevermind got AUDIO after 5.2 s play on 3 s 
+    Come as You Are · Nirvana
+rounds 35 errors []
