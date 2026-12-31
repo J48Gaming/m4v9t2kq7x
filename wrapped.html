@@ -43,7 +43,7 @@
   .rank li { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
   .rank .n { width: 28px; font-size: 22px; font-weight: 900; color: var(--green); text-align: center; flex: none; }
   .rank li.first .n { font-size: 30px; } .rank li.first .cov { width: 84px; height: 84px; }
-  .rank .m { flex: 1; min-width: 0; } .rank .m b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rank .m span { color: var(--muted); font-size: 13px; }
+  .rank .m { flex: 1; min-width: 0; } .rank .m b { display: block; line-height: 1.22; overflow-wrap: break-word; } .rank .m span { color: var(--muted); font-size: 13px; }
   .rank .v { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; } .rank .v span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
   .hb2 { width: 100%; text-align: left; margin: 10px 0; } .hb2 .l { display: flex; justify-content: space-between; font-size: 14.5px; margin-bottom: 5px; } .hb2 .l span { color: var(--muted); }
   .hb2 .t { height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; } .hb2 .t i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--grad); transition: width 1s cubic-bezier(.2,.8,.2,1); }
@@ -70,8 +70,12 @@
   .qbL { display: flex; } .qbL svg { flex: 1; min-width: 0; height: 18px; display: block; overflow: visible; } .qbH:not(.up) .qbL svg { transform: scaleY(-1); }
   .qbL path { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 2; vector-effect: non-scaling-stroke; } .qbL path.on { stroke: var(--green); }
   .qbW { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 0; text-align: left; } .qbW .cov { width: min(96px, 13vh); height: min(96px, 13vh); box-shadow: 0 0 0 2px var(--green), 0 14px 40px rgba(50,235,35,.22); }
+  .bad .qbL path.on { stroke: #8b95ff; } .bad .qbW .cov { box-shadow: 0 0 0 2px #8b95ff, 0 14px 40px rgba(139,149,255,.24); }
+  .q16 { width: 100%; max-width: 440px; margin: 14px auto 0; } .q16M { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: min(6px, .8vh) 0; } .q16 .r:nth-child(even):not(:last-child) { margin-bottom: min(12px, 1.4vh); }
+  .q16M::after { content: ""; position: absolute; left: 50%; top: 24%; bottom: 24%; width: 2px; margin-left: -1px; background: rgba(255,255,255,.16); }
+  .q16C { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; } .q16C:last-child { flex-direction: row-reverse; text-align: right; } .q16C .cov { width: min(44px, 6.2vh); height: min(44px, 6.2vh); flex: none; box-shadow: 0 0 0 2px var(--green); } .bad .q16C .cov { box-shadow: 0 0 0 2px #8b95ff; }
+  .q16C b { flex: 1; min-width: 0; font-size: 13px; line-height: 1.18; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .q16 .q16C.out .cov { opacity: .38; box-shadow: none; } .q16C.out b { color: var(--muted); }
   .qbW > div:last-child { min-width: 0; max-width: 220px; } .qbW b { display: block; font-size: 21px; font-weight: 900; line-height: 1.12; overflow-wrap: anywhere; } .qbW span { color: var(--muted); font-size: 13.5px; }
-  .rank.qlow .n, .rank.qlow li.first .n { color: #8b95ff; font-size: 22px; } .rank.qlow li.first .cov { width: 46px; height: 46px; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; margin-top: 12px; text-align: left; }
   .fact { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; min-height: 78px; }
   .fact b { display: block; font-size: 20px; font-weight: 900; line-height: 1.1; } .fact .w { font-size: 15px; } .fact span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
@@ -213,7 +217,6 @@
   .shbtn { background: linear-gradient(90deg,#2ee66b,#2e8bff); color:#04110b; border:0; border-radius: 999px; font: 700 16px inherit; padding: 12px 22px; margin-bottom: 14px; cursor: pointer; } .shov { position: fixed; inset: 0; z-index: 99; background: rgba(2,8,6,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; } .shov img { max-height: 76vh; max-width: 92vw; border-radius: 14px; } .shrow { display: flex; gap: 10px; } .shrow button, .shrow a { background: #fff; color: #04110b; border: 0; border-radius: 999px; padding: 11px 22px; font: 700 15px inherit; text-decoration: none; cursor: pointer; }
   .end { padding: 30px 20px 80px; text-align: center; color: var(--muted); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { .r { transition: none; filter: none; } }
-  .liner { max-width: 560px; margin: 0 auto; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #dfe8ec; text-align: left; } .liner p { margin: 0 0 14px; } .liner p:first-child::first-letter { font-size: 2.6em; float: left; line-height: .9; margin: 4px 8px 0 0; color: var(--lime, #9be15d); }
   .gform select { display: block; width: 100%; margin: 6px 0 12px; font: inherit; font-size: 16px; border-radius: 10px; padding: 10px; background: #0f1b20; color: #e8f0f2; border: 1px solid #2b3c44; }
 </style>
 </head>
@@ -472,7 +475,7 @@ function csPaint(W, H, wall) {   // the stripes as pixels: exact widths blended 
 }
 const csWall = () => CS.blob || (CS.blob = new Promise((ok, no) => csPaint(1290, 2796, true).toBlob((b) => b ? ok(b) : no(new Error("no picture")), "image/png")));
 async function stripeScene(plays, win) {
-  const before = document.querySelector("#app .liner"); if (!before) return;   // the page is showing a message, not the Wrapped
+  const before = document.querySelector("#app .card"); if (!before) return;   // the page is showing a message, not the Wrapped
   CS.days = csDays(plays, win); const n = CS.days.length, tally = new Map(); CS.days.forEach((x) => { if (x.id) { const o = tally.get(x.id) || [0, 0]; o[0]++; o[1] += x.secs; tally.set(x.id, o); } });
   const ids = CDSL.map((c) => c.id).filter((id) => tally.has(id)); if (!ids.length) return;
   const top = [...tally].sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1])[0], months = []; CS.days.forEach((x) => { const m = new Date(x.dn * DAYMS).getUTCMonth(); if (!months.length || months[months.length - 1][0] !== m) months.push([m, 0]); months[months.length - 1][1]++; });
@@ -626,7 +629,7 @@ function computeS(plays, CDS, win) {
   S.decades = [...dec].sort((a, b) => a[0] - b[0]).map(([k, v]) => [k + "s", H(v)]);
   const ys = [...yw].sort((a, b) => a[0] - b[0]), N = ys.reduce((a, x) => a + x[1], 0), at = (k) => { let c = 0; for (const [y, w] of ys) { c += w; if (k < c) return y; } };
   const med = Math.floor(N % 2 ? at(Math.floor(N / 2)) : (at(N / 2 - 1) + at(N / 2)) / 2);
-  S.listenYear = med; S.listenAge = year - med;
+  S.listenAge = year - med;
   const first = (arr, f, sel) => { let b = null, bv; arr.forEach((x) => { const v = f(x); if (b === null || sel(v, bv)) { b = x; bv = v; } }); return b; };
   S.oldest = (() => { const i = first(ids, (i) => (tsec.get(i) ? cds[i].y : 9999), (v, o) => v < o); return [i, cds[i].y]; })();
   S.newest = (() => { const i = first(ids, (i) => (tsec.get(i) ? cds[i].y : 0), (v, o) => v > o); return [i, cds[i].y]; })();
@@ -738,7 +741,7 @@ function build() {
   // 2. minutes -> hours
   H.push(scene(280, R(.04, '<div class="say">This year you listened to</div>') +
     '<div class="stack" style="min-height:250px">' + R(.12, '<div class="giant" data-count="' + tot + '">0</div><div class="say">minutes of CDs</div>', "") +
-    R(.5, '<div class="giant" data-count="' + S.hours + '">0</div><div class="say">hours</div><div class="sub">That’s ' + (Math.round(tot / 1440 * 10) / 10) + ' full days, nonstop.</div>', "") + "</div>", true));
+    R(.5, '<div class="giant" data-count="' + S.hours + '">0</div><div class="say">hours</div>', "") + "</div>", true));
   // 3. breakdown
   H.push(scene(220, R(.05, '<div class="kicker">How it added up</div>') +
     R(.15, '<div class="giant" style="font-size:72px" data-count="' + S.albumPlays + '">0</div><div class="say">full albums, front to back</div>') +
@@ -753,7 +756,7 @@ function build() {
   const doy = new Set(A.doy), jan1 = S.win.wd0, fd = A.doy[0];
   const cal = [...Array(jan1)].map(() => '<i style="visibility:hidden"></i>').join("") + [...Array(S.win.days)].map((_, i) => (doy.has(i + 1) ? '<i class="' + (i + 1 === fd ? "f" : "y") + '" data-tip="' + dstr(i + 1) + " · " + dcount[i + 1] + (dcount[i + 1] === 1 ? " play" : " plays") + (i + 1 === fd ? " · first spin" : "") + '"></i>' : "<i></i>")).join("");
   const mmx = Math.max(...A.mh), fullH = a[1], songN = a[3];
-  H.push(scene(300, R(.03, '<div class="kicker">You and ' + an + '</div><div class="say">How it went down</div>') + '<div class="bento">' +
+  H.push(scene(300, R(.03, '<div class="kicker">You and ' + an + '</div>') + '<div class="bento">' +
     R(.14, '<div class="bx w2"><div class="lb"><b>' + A.days + ' different days</b> · first spin ' + A.first + '</div><div class="cal">' + cal + '</div><div class="spl">' + calLabels() + '</div></div>', "w2") +
     R(.3, '<div class="bx c">' + disc(a[0]) + '<div class="tt">' + esc(song(a[0], A.topTrack)) + '</div><div class="lb">your go-to on it · ' + A.tc + '×</div></div>') +
     R(.42, '<div class="bx c"><div class="ring" style="--p:' + Math.max(2, A.pct) + '"><b>' + A.pct + '%</b></div><div class="lb">of your <b>whole year</b> went to this one CD</div></div>') +
@@ -761,52 +764,51 @@ function build() {
     R(.7, '<div class="bx"><div class="bn">' + fullH + '×</div><div class="lb">front to back, <b>every track</b></div></div>') +
     R(.78, '<div class="bx"><div class="bn" style="color:#8b95ff">+' + songN + '</div><div class="lb">times you <b>dropped in</b> for one song</div></div>') + "</div>"));
   // 5. top albums countdown
-  H.push(scene(320, R(.03, '<div class="kicker">Top 5 albums</div><div class="say">Your heavy rotation</div>') + '<ul class="rank">' +
-    S.topAlbums.map((x, i) => [x, i]).map(([x, i]) => R(.18 + (4 - i) * .13, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + hrs(x[2]) + "<span>" + x[1] + " full listens · " + x[3] + " songs</span></span></li>")).join("") + "</ul>"));
+  H.push(scene(320, R(.03, '<div class="kicker">Top 5 albums</div>') + '<ul class="rank">' +
+    S.topAlbums.map((x, i) => [x, i]).map(([x, i]) => R(.18 + (4 - i) * .13, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span><span style="display:block;font-size:12px">' + x[1] + " full listens · " + x[3] + ' songs</span></span><span class="v">' + hrs(x[2]) + "</span></li>")).join("") + "</ul>"));
   H.push(raceScene());   // 5b. the race (wrapA)
   // 6. top songs: spinning discs
   const t1 = S.topSongs[0];
-  H.push(scene(300, R(.03, '<div class="kicker">Top 5 songs</div><div class="say">On repeat</div>') +
+  H.push(scene(300, R(.03, '<div class="kicker">Top 5 songs</div>') +
     '<div class="songs4">' + S.topSongs.slice(1).reverse().map((x, j) => R(.14 + j * .1, '<div class="s">' + disc(x[0]) + '<div class="rk">#' + (4 - j + 1) + '</div><b>' + esc(song(x[0], x[1])) + "</b><span>" + x[2] + " plays</span></div>", "pop")).reverse().join("") + "</div>" +
     R(.6, '<div class="song1">' + disc(t1[0]) + '<div class="t">' + esc(song(t1[0], t1[1])) + '</div><div class="a">' + esc(al(t1[0])[0]) + " · " + esc(al(t1[0])[1]) + '</div><div class="badge">#1 · ' + t1[2] + " plays · " + Math.round(t1[2] * t1[3] / 60) + " min</div>" + '<div class="np"><u><i></i><i></i><i></i><i></i></u><span>playing your #1</span></div></div>', "pop")));
   // 7. artists
-  H.push(scene(220, R(.03, '<div class="kicker">Top 5 artists</div><div class="say">' + esc(S.topArtists[0][0]) + ' ran your year</div><div class="sub">' + S.artists + " artists in total</div>") + hbars(S.topArtists, .2)));
+  H.push(scene(220, R(.03, '<div class="kicker">Top 5 artists</div><div class="sub">' + S.artists + " artists</div>") + hbars(S.topArtists, .2)));
   // 8. top track per album: disc slides out of each case
-  H.push(scene(260, R(.03, '<div class="kicker">Your go-to tracks</div><div class="say">The one you pull out of each case</div>') + '<ul class="gt">' +
+  H.push(scene(260, R(.03, '<div class="kicker">Your go-to tracks</div>') + '<ul class="gt">' +
     S.topTrackPerAlbum.map((x, i) => R(.13 + i * .08, '<li><div class="case">' + cv(x[0]) + disc(x[0]) + '</div><span class="m"><b>' + esc(song(x[0], x[1])) + "</b><span>" + esc(al(x[0])[1]) + '</span></span><span class="pill">' + x[2] + "×</span></li>")).join("") + "</ul>"));
   // 9. deep cuts
-  H.push(scene(220, R(.03, '<div class="kicker">Deep cuts</div><div class="say">You don’t stop at the singles</div><div class="sub">Your most-played songs from the back half of an album</div>') + '<ul class="rank">' +
+  H.push(scene(220, R(.03, '<div class="kicker">Deep cuts</div>') + '<ul class="rank">' +
     S.deepCuts.map((x, i) => R(.2 + i * .1, '<li>' + cv(x[0], "sm") + '<span class="m"><b>' + esc(song(x[0], x[1])) + "</b><span>Track " + (x[1] + 1) + " of " + al(x[0])[4].length + " · " + esc(al(x[0])[1]) + '</span></span><span class="v">' + x[2] + "×</span></li>")).join("") + "</ul>"));
   H.push(...wbWordScene());   // 9b. your most-heard word
   // 10. genres
   const g = S.genres;
-  H.push(scene(240, R(.03, '<div class="kicker">Genres</div><div class="say">Mostly <span class="hl">' + esc(g[0][0]) + "</span></div>") + hbars(g, .15) +
-    R(.75, '<div class="sub">Least played: <b style="color:var(--text)">' + esc(g[g.length - 1][0]) + "</b> (" + hrs(g[g.length - 1][1]) + ")</div>"), true));
+  H.push(scene(240, R(.03, '<div class="kicker">Genres</div><div class="say">Mostly <span class="hl">' + esc(g[0][0]) + "</span></div>") + hbars(g, .15) , true));
   // 11. listening age
-  H.push(scene(260, R(.03, '<div class="kicker">Listening age</div><div class="say">Your music taste is</div>') + R(.15, '<div class="giant" data-count="' + S.listenAge + '">0</div><div class="say">years old</div><div class="sub">Half of your listening time was music from before ' + S.listenYear + ", half from after</div>", "pop") +
+  H.push(scene(260, R(.03, '<div class="kicker">Listening age</div>') + R(.15, '<div class="giant" data-count="' + S.listenAge + '">0</div><div class="say">years old</div>', "pop") +
     hbars(S.decades.slice().sort((x, y) => y[1] - x[1]).slice(0, 4), .4) +
     R(.8, '<div class="grid2"><div class="tile">' + cv(S.oldest[0], "sm") + "<div><b>" + S.oldest[1] + "</b><span>oldest you played · " + esc(al(S.oldest[0])[1]) + '</span></div></div><div class="tile">' + cv(S.newest[0], "sm") + "<div><b>" + S.newest[1] + "</b><span>newest you played · " + esc(al(S.newest[0])[1]) + "</span></div></div></div>")));
   // 12-14 charts
   const hc = S.hoursChart, hl = hc.findIndex((d) => d[0] === Math.max(...hc.map((x) => x[0])));
-  H.push(scene(210, R(.03, '<div class="kicker">Peak hours</div><div class="say">Your golden hour is <span class="hl">' + hl + ":00</span></div>") +
-    R(.15, chart("h", hc, [...Array(24)].map((_, i) => i), 6, (i) => i + ":00")) + R(.5, '<div class="sub">' + S.nightPct + "% of your listening happened after 10pm. Tap a bar.</div>"), true));
+  H.push(scene(210, R(.03, '<div class="kicker">Peak hours</div><div class="say"><span class="hl">' + hl + ":00</span></div>") +
+    R(.15, chart("h", hc, [...Array(24)].map((_, i) => i), 6, (i) => i + ":00")) + R(.5, '<div class="sub">' + S.nightPct + "% after 10pm</div>"), true));
   H.push(...wbDayScene());   // 12b. day you, night you
   const wc = S.weekChart, wl = wc.findIndex((d) => d[0] === Math.max(...wc.map((x) => x[0])));
-  H.push(scene(200, R(.03, '<div class="kicker">Days of the week</div><div class="say">' + WD[wl] + "s are for CDs</div>") +
-    R(.15, chart("w", wc, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], 1, (i) => WD[i])) + R(.5, '<div class="sub">' + S.weekendPct + "% happened Friday to Sunday.</div>")));
+  H.push(scene(200, R(.03, '<div class="kicker">Days of the week</div><div class="say">' + WD[wl] + "</div>") +
+    R(.15, chart("w", wc, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], 1, (i) => WD[i])) + R(.5, '<div class="sub">' + S.weekendPct + "% Friday to Sunday</div>")));
   const mc = S.monthChart, mh = mc.findIndex((d) => d[0] === Math.max(...mc.map((x) => x[0]))), wm = S.winMonths || [...Array(12).keys()], mmin = Math.min(...mc.filter((x, i) => wm.includes(i)).map((x) => x[0])), mlo = mc.findIndex((d, i) => wm.includes(i) && d[0] === mmin);
-  H.push(scene(200, R(.03, '<div class="kicker">Months</div><div class="say">' + ML[mh] + " was your biggest month</div>") +
+  H.push(scene(200, R(.03, '<div class="kicker">Months</div><div class="say">' + ML[mh] + "</div>") +
     R(.15, chart("m", mc, ML.map((m) => m[0]), 1, (i) => ML[i])) + R(.5, '<div class="sub">Quietest: ' + ML[mlo] + " (" + hrs(mc[mlo][0]) + ")</div>"), true));
   H.push(dayScene());   // 14b. your biggest day, replayed (wrapA)
   // 15. seasons
-  H.push(scene(260, R(.03, '<div class="kicker">Season split</div><div class="say">Your soundtrack, season by season</div>') + '<div class="seasons">' +
-    S.seasons.map((s, i) => R(.15 + i * .12, '<div class="season"><b>' + s[0] + "</b>" + cv(s[1]) + "<b>" + esc(al(s[1])[1]) + "</b><span>" + esc(s[3]) + " · " + hrs(s[2]) + " that season</span></div>")).join("") + "</div>"));
+  H.push(scene(260, R(.03, '<div class="kicker">Season split</div>') + '<div class="seasons">' +
+    S.seasons.map((s, i) => R(.15 + i * .12, '<div class="season"><b>' + s[0] + "</b>" + cv(s[1]) + "<b>" + esc(al(s[1])[1]) + "</b><span>" + esc(s[3]) + " · " + hrs(s[2]) + "</span></div>")).join("") + "</div>"));
   // 15b. exam season soundtrack (skipped when nothing was played during the EXAM_WEEKS windows)
   if (S.exam && S.exam.top.length) { const E = S.exam, em = Math.round(E.secs / 60), et = em >= 90 ? hrs(Math.round(E.secs / 360) / 10) : em + " min";
-    H.push(scene(260, R(.03, '<div class="kicker">Exam season soundtrack</div><div class="say">When exams hit, you reached for <span class="hl">' + esc(al(E.top[0][0])[1]) + "</span></div>") + '<ul class="rank">' +
+    H.push(scene(260, R(.03, '<div class="kicker">Exam season soundtrack</div>') + '<ul class="rank">' +
       E.top.map((x, i) => R(.16 + i * .1, '<li class="' + (i ? "" : "first") + '"><span class="n">' + (i + 1) + "</span>" + cv(x[0], "md") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + (x[1] >= 1 ? hrs(x[1]) : Math.max(1, Math.round(x[1] * 60)) + " min") + "</span></li>")).join("") + "</ul>" +
       R(.5, '<div class="chips"><div class="chip"><b>' + et + "</b><span>in exam weeks · " + E.days + (E.days === 1 ? " day" : " days") + "</span></div>" + E.wins.map((w) => '<div class="chip"><b>' + hrs(w[1]) + "</b><span>" + esc(w[0]) + "</span></div>").join("") + "</div>") +
-      (E.perDay ? R(.68, '<div class="sub">' + E.perDay[0] + " min a day during exams, " + E.perDay[1] + " min a day the rest of the year</div>") : "")));
+      (E.perDay ? R(.68, '<div class="sub">' + E.perDay[0] + " min a day in exams, " + E.perDay[1] + " the rest of the year</div>") : "")));
   }
   // 16. comeback
   if (S.comeback) { const c = S.comeback;
@@ -815,28 +817,27 @@ function build() {
       R(.5, '<div class="chips"><div class="chip"><b>' + c[1] + ' days</b><span>untouched, ' + c[2] + " → " + c[3] + '</span></div><div class="chip"><b>' + hrs(c[4]) + "</b><span>when it came back</span></div></div>"), true)); }
   // 17. pairs
   const p0 = S.pairs[0] || [];
-  if (S.pairs.length) H.push(scene(240, R(.03, '<div class="kicker">Album pairs</div><div class="say">Better together</div>') +
+  if (S.pairs.length) H.push(scene(240, R(.03, '<div class="kicker">Album pairs</div>') +
     R(.15, '<div class="pair">' + cv(p0[0], "lg") + '<span class="plus">+</span>' + cv(p0[1], "lg") + "</div>", "pop") +
-    R(.3, '<div class="sub">' + esc(al(p0[0])[1]) + " and " + esc(al(p0[1])[1]) + " shared " + p0[2] + " sessions</div>") +
+    R(.3, '<div class="sub">' + esc(al(p0[0])[1]) + " + " + esc(al(p0[1])[1]) + " · " + p0[2] + "×</div>") +
     '<ul class="rank" style="margin-top:18px">' + S.pairs.slice(1).map((p, i) => R(.5 + i * .12, '<li>' + cv(p[0], "sm") + cv(p[1], "sm") + '<span class="m"><b>' + esc(al(p[0])[1]) + " + " + esc(al(p[1])[1]) + '</b></span><span class="v">' + p[2] + "×</span></li>")).join("") + "</ul>"));
   // 18. longest session
   const L = S.longestSession;
   H.push(scene(240, R(.03, '<div class="kicker">Longest session</div>') + R(.12, '<div class="giant">' + L.hours + 'h</div><div class="say">without stopping</div>', "pop") +
     R(.3, '<div class="sub">' + L.date + " · " + L.start + " → " + L.end + "</div>") +
-    '<div class="seq">' + L.cds.map((id, i) => R(.42 + i * .08, cv(id), "pop")).join("") + "</div>" +
-    R(.85, '<div class="sub">' + fmt(S.sessions) + " sessions this year, about " + S.avgSession + " minutes each</div>"), true));
+    '<div class="seq">' + L.cds.map((id, i) => R(.42 + i * .08, cv(id), "pop")).join("") + "</div>", true));
   // 18b. where you stop (skipped with fewer than 3 stopped plays)
   if (S.stops) { const E = S.stops.early, M = S.stops.most, A = S.stops.stopAt;
-    H.push(scene(240, R(.03, '<div class="kicker">Where you stop</div><div class="say">You bail earliest on <span class="hl">' + esc(al(E[0])[1]) + "</span></div>") +
+    H.push(scene(240, R(.03, '<div class="kicker">Where you stop</div><div class="say"><span class="hl">' + esc(al(E[0])[1]) + "</span></div>") +
       R(.14, '<div style="display:flex;justify-content:center;margin-top:14px">' + cv(E[0], "lg") + "</div>", "pop") +
       R(.26, '<div class="sub">' + esc(al(E[0])[0]) + " · stopped " + E[4] + " of " + E[5] + (E[5] === 1 ? " play" : " plays") + "</div>") +
-      R(.34, '<div class="hb2" style="margin-top:14px"><div class="l">You hear about ' + E[1] + "%<span>" + E[2] + " of " + E[3] + ' min</span></div><div class="t"><i data-w="' + Math.max(2, E[1]) + '%"></i></div></div>') +
+      R(.34, '<div class="hb2" style="margin-top:14px"><div class="l">Heard ' + E[1] + "%<span>" + E[2] + " of " + E[3] + ' min</span></div><div class="t"><i data-w="' + Math.max(2, E[1]) + '%"></i></div></div>') +
       R(.52, '<ul class="rank" style="margin-top:18px"><li>' + cv(M[0], "md") + '<span class="m"><b>' + esc(al(M[0])[1]) + '</b><span style="display:block">Most stopped · ' + M[1] + " of " + M[2] + (M[2] === 1 ? " play" : " plays") + "</span>" +
         (A ? '<span style="display:block;color:var(--text)">' + (A[2] === 1 ? "Stopped at" : A[3] ? "Usually around" : "Usually at") + " track " +(A[0] + 1) + ", " + esc(song(M[0], A[0])) + "</span>" : "") + "</span></li></ul>") +
-      R(.7, '<div class="sub">' + S.stops.n + " plays stopped early this year</div>")));
+      R(.7, '<div class="sub">' + S.stops.n + " plays stopped early</div>")));
   }
   // 19. collecting dust
-  H.push(scene(220, R(.03, '<div class="kicker">Collecting dust</div><div class="say">These barely left the shelf</div>') + '<ul class="rank">' +
+  H.push(scene(220, R(.03, '<div class="kicker">Collecting dust</div>') + '<ul class="rank">' +
     S.leastAlbums.map((x, i) => R(.18 + i * .1, "<li>" + cv(x[0], "sm") + '<span class="m"><b>' + esc(al(x[0])[1]) + "</b><span>" + esc(al(x[0])[0]) + '</span></span><span class="v">' + (x[2] ? hrs(x[2]) + "<span>" + (x[1] ? x[1] + (x[1] === 1 ? " full play" : " full plays") : "songs only") + "</span>" : "never") + "</span></li>")).join("") + "</ul>"));
   // 20. little things
   const f = [
@@ -856,9 +857,9 @@ function build() {
     ["<b>" + S.avgSession + " min</b><span>average session</span>"],
   ];
   const fx = (x) => '<div class="fact">' + (x[1] ? x[0] : "<div>" + x[0] + "</div>") + "</div>";
-  H.push(scene(260, R(.02, '<div class="kicker">Little things</div><div class="say">The small stuff</div>') + '<div class="facts">' +
+  H.push(scene(260, R(.02, '<div class="kicker">Little things</div>') + '<div class="facts">' +
     f.slice(0, 6).map((x, i) => R(.12 + i * .1, fx(x))).join("") + "</div>", true));
-  H.push(scene(260, R(.02, '<div class="kicker">Little things</div><div class="say">…and a few more</div>') + '<div class="facts">' +
+  H.push(scene(260, R(.02, '<div class="kicker">Little things</div>') + '<div class="facts">' +
     f.slice(6).map((x, i) => R(.1 + i * .08, fx(x))).join("") + "</div>"));
   // 21. fun units (shuffle for more)
   const ts = S.topSongs[0];
@@ -882,8 +883,8 @@ function build() {
   // 22. personality
   const T = S.traits;
   H.push(scene(260, R(.03, '<div class="kicker">Your listening personality</div>') + R(.14, '<div class="persona">' + esc(T[0][0]) + '</div><div class="say" style="margin-top:6px;color:var(--lime)">' + esc(T[1][0]) + "</div>", "pop") +
-    T.map((t, i) => R(.35 + i * .12, '<div class="trait"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>")).join(""), true));
-  if (S.newCds && S.newCds.length) H.push(scene(210, R(.03, '<div class="kicker">New on the shelf</div><div class="say">' + S.newCds.length + (S.newCds.length === 1 ? " CD" : " CDs") + " joined the collection</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.newCds.slice(0, 6).map((x, i) => R(.2 + i * .1, '<div class="fact"><div><b>' + esc(x.title) + "</b><span>" + esc(x.artist) + " · " + fmtD(x.received) + "</span></div></div>")).join("") + "</div>" + (S.newCds.length > 6 ? R(.85, '<div class="sm" style="text-align:center;margin-top:8px">and ' + (S.newCds.length - 6) + " more</div>") : "")));
+    T.slice(2).map((t, i) => R(.35 + i * .12, '<div class="trait"><b>' + esc(t[0]) + "</b></div>")).join(""), true));
+  if (S.newCds && S.newCds.length) H.push(scene(210, R(.03, '<div class="kicker">New on the shelf</div><div class="say">' + S.newCds.length + (S.newCds.length === 1 ? " CD" : " CDs") + "</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.newCds.slice(0, 6).map((x, i) => R(.2 + i * .1, '<div class="fact"><div><b>' + esc(x.title) + "</b><span>" + esc(x.artist) + " · " + fmtD(x.received) + "</span></div></div>")).join("") + "</div>" + (S.newCds.length > 6 ? R(.85, '<div class="sm" style="text-align:center;margin-top:8px">and ' + (S.newCds.length - 6) + " more</div>") : "")));
   // 24. guess-your-Wrapped score (the guesses were made before the reveal)
   try {
     const gs = JSON.parse(lsGet("cdlog-guess-" + Y) || "null");
@@ -905,22 +906,20 @@ function build() {
   // 25. album tournament: the ranking you built by picking favourites, next to what you actually played most
   try {
     const V = S.votes, AR = V.albums.all.filter((x) => S.cd[x.k]), rank = AR.slice(0, 5).map((x) => [x.k]);
-    if (V.n >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div><div class="say">From ' + V.n + ' “which do you prefer?” picks, your favourites are</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
+    if (V.n >= 8 && rank.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">Your heart vs your ears</div>') + '<div class="facts" style="grid-template-columns:1fr">' + rank.map(([id], i) => R(.2 + i * .1, '<div class="fact"><div><b>' + (i + 1) + ". " + esc(al(id)[1]) + '</b><span>' + esc(al(id)[0]) + (S.topAlbums.findIndex((x) => x[0] === id) >= 0 ? " · also in your most played" : " · not in your most played") + "</span></div></div>")).join("") + "</div>"));
     const SR = V.songs.all.filter((x) => { const [c, i] = x.k.split("#"); return song(c, +i); }), nm = (k) => { const [c, i] = k.split("#"); return i === undefined ? [c, al(c)[1], al(c)[0]] : [c, song(c, +i), al(c)[0]]; };
-    if (V.n >= 12 && AR.length >= 8) H.push(qbScene("Your album bracket", AR, V.albums, nm));
+    // brackets for the best and the worst: 16 start, or 8 while there aren't enough answers. The worst ones take the bottom of what is left, the least liked first, and there the one he picked less goes through
+    const field = (A) => A.slice(0, A.length >= 16 ? 16 : 8), both = (A, st, what) => { const top = field(A), rest = field(A.slice(top.length).reverse()); H.push(...qbScenes("Best " + what + " bracket", top, st, nm)); if (rest.length >= 8) H.push(...qbScenes("Worst " + what + " bracket", rest, st, nm, true)); };
+    if (V.n >= 12 && AR.length >= 8) both(AR, V.albums, "album");
     if (V.sn >= 20 && SR.length >= 16) {
-      H.push(qbScene("Your song bracket", SR, V.songs, nm));
-      const li = (x, i) => { const [c, t, u] = nm(x.k); return R(.16 + i * .08, '<li class="' + (i ? "" : "first") + '"><div class="n">' + (i + 1) + "</div>" + cv(c, "sm") + '<div class="m"><b>' + esc(t) + "</b><span>" + esc(u) + '</span></div><div class="v">' + x.won + " of " + x.seen + "<span>picked</span></div></li>"); };
-      H.push(scene(230, R(.03, '<div class="kicker">Your favourite songs</div>') + '<ol class="rank">' + SR.slice(0, 5).map(li).join("") + "</ol>"));
-      const low = (A, n, keep) => A.slice(keep).filter((x) => x.seen >= 3 && x.won * 2 < x.seen).reverse().slice(0, n), ls = low(SR, 5, 8), la = low(AR, 3, 8);
-      if (ls.length >= 3) H.push(scene(230, R(.03, '<div class="kicker">Your least favourite songs</div>') + '<ol class="rank qlow">' + ls.map(li).join("") + "</ol>"));
-      if (la.length >= 3) H.push(scene(220, R(.03, '<div class="kicker">The CDs you passed over</div>') + '<ol class="rank qlow">' + la.map(li).join("") + "</ol>"));
+      both(SR, V.songs, "song");
+      H.push(scene(230, R(.03, '<div class="kicker">Your favourite songs</div>') + '<ol class="rank">' + SR.slice(0, 5).map((x, i) => { const [c, t, u] = nm(x.k); return R(.16 + i * .08, '<li class="' + (i ? "" : "first") + '"><div class="n">' + (i + 1) + "</div>" + cv(c, "sm") + '<div class="m"><b>' + esc(t) + "</b><span>" + esc(u) + '</span></div><div class="v">' + x.won + " of " + x.seen + "<span>picked</span></div></li>"); }).join("") + "</ol>"));
     }
   } catch (e) {}
   // 27. moods you tagged in the player
   if (S.moods && S.moods.reduce((a, m) => a + m[1].n, 0) >= 5) {
     const MN = { "😌": "chill", "🔥": "hype", "🥲": "in your feelings", "🎯": "focus", "🌙": "late night" };
-    H.push(scene(220, R(.03, '<div class="kicker">Your moods</div><div class="say">Mostly ' + esc(S.moods[0][0] + " " + (MN[S.moods[0][0]] || "")) + "</div>") + '<div class="facts" style="grid-template-columns:1fr">' + S.moods.slice(0, 5).map(([m, o], i) => { const top = [...o.cds.entries()].sort((a, b) => b[1] - a[1])[0]; return R(.2 + i * .1, '<div class="fact"><div><b>' + m + " " + esc(MN[m] || "") + " · " + o.n + "×</b><span>soundtrack: " + esc(al(top[0])[1]) + "</span></div></div>"); }).join("") + "</div>"));
+    H.push(scene(220, R(.03, '<div class="kicker">Your moods</div>') + '<div class="facts" style="grid-template-columns:1fr">' + S.moods.slice(0, 5).map(([m, o], i) => { const top = [...o.cds.entries()].sort((a, b) => b[1] - a[1])[0]; return R(.2 + i * .1, '<div class="fact"><div><b>' + m + " " + esc(MN[m] || "") + " · " + o.n + "×</b><span>soundtrack: " + esc(al(top[0])[1]) + "</span></div></div>"); }).join("") + "</div>"));
   }
   // 27b. your song ratings (skipped with fewer than 5)
   if (S.rates) { const Q = S.rates, one = (x) => String(Math.round(x * 10) / 10), mxd = Math.max(...Q.dist), tl = [];
@@ -934,8 +933,6 @@ function build() {
       (Q.up ? R(.1, '<div class="rup"><div class="giant' + qc(Q.up) + '">' + ends(Q.up) + "</div>" + rateLine(Q.up.s, 320, 92) + hd(Q.up.cd, song(Q.up.cd, Q.up.i), al(Q.up.cd)[0]) + "</div>") : "") +
       '<div class="bento">' + tl.map((x, i) => R(.5 + i * .16, '<div class="' + x[0] + '">' + x[1] + "</div>", tl.length < 2 ? "w2" : "")).join("") + "</div>"));
   }
-  // 26. liner notes: a short written piece about the year (made from your numbers, nothing quoted)
-  H.push(scene(240, R(.03, '<div class="kicker">Liner notes</div>') + R(.15, '<div class="liner">' + linerNotes(a, g, hl, T).map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>")));
   // 23. summary card
   H.push('<section class="scene" style="height:auto;min-height:100vh"><div class="stage" style="position:relative;height:auto;min-height:100vh"><div class="inner" style="display:flex;justify-content:center">' +
     R(.0, '<div class="card"><h3>Wrapped</h3><div class="yr">' + Y + ' on CD</div><div class="top">' + cv(a[0]) + "<div><div class=k>Album of the year</div><b>" + esc(al(a[0])[1]) + "</b><div style='color:#c9d6dc;font-size:13px'>" + esc(al(a[0])[0]) + "</div></div></div>" +
@@ -1093,17 +1090,6 @@ function setupRd() {
 }
 function rdFinal(root) { const rc = root.querySelector(".rc"), bd = root.querySelector(".bd"); if (rc) raceDraw(rc, S.rd.race.dur); if (bd) dayDraw(bd, S.rd.day.dur); }   // saved slides show the result
 // ==== end wrapA ====
-function linerNotes(a, g, hl, T) {   // a liner-notes style summary built from the year's numbers
-  const [art, alb] = al(a[0]), hrs = Math.round(S.minutes / 60), sg = S.topSongs[0], gen = (g[0] && g[0][0]) || "music";
-  const tod = hl < 5 ? "long after midnight" : hl < 12 ? "in the morning" : hl < 17 ? "in the afternoon" : hl < 21 ? "in the evening" : "late at night";
-  const pick = (arr) => arr[(Y + S.daysListened) % arr.length];
-  return [
-    pick(["This record was made over " + S.daysListened + " days, one disc at a time.", "Recorded live in one room, across " + S.daysListened + " days of " + Y + ".", "Some years are playlists. This one was " + S.collection + " CDs and a changer that never really cooled down."]) + " " + hrs + " hours of music, most of it " + tod + ".",
-    "At the centre of it all sat " + alb + " by " + art + ", spun more than anything else on the shelf." + (sg ? " The song that kept coming back was " + song(sg[0], sg[1]) + "." : ""),
-    "The year leaned " + gen.toLowerCase() + ", with a best run of " + S.streak[0] + " days in a row" + (S.newCds && S.newCds.length ? " and " + S.newCds.length + " new CDs finding their way onto the shelf" : "") + ". " + (T && T[0] ? "If it had a sleeve note, it would read: " + T[0][0] + "." : ""),
-    pick(["Thanks to everyone who pressed play.", "Play it loud. Flip it over. Start again.", "Side B starts on 1 November."])
-  ];
-}
 function setupTips() {
   document.querySelectorAll(".bx").forEach((bx) => {
     if (!bx.querySelector("[data-tip]")) return;
@@ -1398,9 +1384,13 @@ function calledStats(all, win) {   // how often the page knew his next CD, and w
   r.list.forEach((id) => { const c = cd.get(id); if (c) by[c] = (by[c] || 0) + 1; });
   return { hits: r.hits, total: r.total, top: Object.entries(by).sort((a, b) => b[1] - a[1])[0] || null };
 }
-function qbScene(title, A, st, nm) {   // the 8 strongest, 1 v 8 and so on; a match goes to whoever won when the two really met, otherwise to the stronger one
-  const T = A.slice(0, 8), win = (a, b) => { const m = st.met(a.k, b.k), x = m ? (m[a.k] || 0) - (m[b.k] || 0) : 0; return x ? (x > 0 ? a : b) : A.indexOf(a) < A.indexOf(b) ? a : b; };
-  const q = [[T[0], T[7]], [T[3], T[4]], [T[1], T[6]], [T[2], T[5]]], s = q.map((m) => win(m[0], m[1])), f = [win(s[0], s[1]), win(s[2], s[3])], ch = win(f[0], f[1]);
+function qbScenes(title, A, st, nm, worst) {   // A is 16 or 8, strongest first (for the worst: least liked first). 1 v 16 and so on; a match goes to whoever won when the two really met (the loser, for the worst), otherwise to the higher one. 16 get a screen of their own first
+  const win = (a, b) => { const m = st.met(a.k, b.k), x = m ? ((m[a.k] || 0) - (m[b.k] || 0)) * (worst ? -1 : 1) : 0; return x ? (x > 0 ? a : b) : A.indexOf(a) < A.indexOf(b) ? a : b; }, bad = worst ? " bad" : "", out = [];
+  let q = [[0, 7], [3, 4], [1, 6], [2, 5]].map((m) => m.map((i) => A[i]));
+  if (A.length >= 16) { const r1 = [[0, 15], [7, 8], [3, 12], [4, 11], [1, 14], [6, 9], [2, 13], [5, 10]].map((m) => m.map((i) => A[i])), w = r1.map((m) => win(m[0], m[1])), side = (x, on) => { const [c, t] = nm(x.k); return '<div class="q16C' + (on ? "" : " out") + '">' + cv(c, "sm") + "<b>" + esc(t) + "</b></div>"; };
+    q = [0, 2, 4, 6].map((i) => [w[i], w[i + 1]]);
+    out.push(scene(230, R(.03, '<div class="kicker">' + title + " · last 16</div>") + '<div class="q16' + bad + '">' + r1.map((m, i) => R(.08 + i * .06, '<div class="q16M">' + side(m[0], w[i] === m[0]) + side(m[1], w[i] === m[1]) + "</div>")).join("") + "</div>")); title += " · last 8"; }
+  const s = q.map((m) => win(m[0], m[1])), f = [win(s[0], s[1]), win(s[2], s[3])], ch = win(f[0], f[1]);
   const one = (x, on, name) => { const [c, t] = nm(x.k); return '<div class="qbC' + (on ? "" : " out") + '">' + cv(c, "sm") + (name ? "<b>" + esc(t) + "</b>" : "") + "</div>"; };
   const ln = (l) => { const p = ["M25 0V10H50V20", "M75 0V10H50V20"]; return '<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="' + p[l ? 0 : 1] + '"/><path class="on" d="' + p[l ? 1 : 0] + '"/></svg>'; };
   const half = (i, up) => { const Q8 = q.slice(i, i + 2), S4 = s.slice(i, i + 2), F = f[i / 2], rows = [
@@ -1410,7 +1400,7 @@ function qbScene(title, A, st, nm) {   // the 8 strongest, 1 v 8 and so on; a ma
     R(.38, '<div class="qbL">' + ln(S4[1] === F) + "</div>")];
     return '<div class="qbH' + (up ? " up" : "") + '">' + (up ? rows : rows.reverse()).join("") + "</div>"; };
   const [c, t, u] = nm(ch.k), mid = R(.5, '<div class="qbW">' + cv(c, "lg") + "<div><b>" + esc(t) + "</b><span>" + esc(u) + "</span></div></div>", "pop");
-  return scene(250, R(.03, '<div class="kicker">' + title + "</div>") + '<div class="qb">' + half(0, true) + mid + half(2, false) + "</div>");
+  out.push(scene(250, R(.03, '<div class="kicker">' + title + "</div>") + '<div class="qb' + bad + '">' + half(0, true) + mid + half(2, false) + "</div>")); return out;
 }
 // ---- quiz-rank core: the same code is in index.html and wrapped.html, keep both identical ----
 function quizRank(votes) {   // votes = [[kind, winner, [others], time]]. Strength from who beat whom (Bradley-Terry, order doesn't matter); one pretend win and loss each, so a single lucky pick can't top the list
