@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#04140d">
+<title>How well do you know J?</title>
+<meta property="og:title" content="How well do you know J?">
+<meta property="og:description" content="A quiz about what J plays on CD.">
+<meta property="og:image" content="https://j48gaming.github.io/m4v9t2kq7x/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="icons/icon-180.png">
+<style>
+  :root { --bg: #04140d; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.07); --text: #eafff3; --muted: #8fb8a4; --ac: #2ee66b; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh;
+    background: radial-gradient(900px 600px at 85% -10%, #0f4a2e 0, transparent 60%), radial-gradient(800px 600px at -10% 110%, #0b2a4a 0, transparent 60%), var(--bg); background-attachment: fixed; }
+  main { max-width: 560px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  main.mid { justify-content: center; text-align: center; }
+  h1 { font-size: 36px; line-height: 1.08; letter-spacing: -.03em; margin: 0 0 10px; } h1 i { font-style: normal; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 0; }
+  .cd { font-size: 58px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: 34px 0 10px; font-variant-numeric: tabular-nums; }
+  .go { font: inherit; font-size: 17px; font-weight: 800; color: #032011; background: var(--ac); border: 0; border-radius: 999px; padding: 14px 34px; cursor: pointer; transition: transform .15s, opacity .2s; } .go:active { transform: scale(.96); } .go:disabled { opacity: .5; }
+  .mid .go { align-self: center; margin-top: 30px; }
+  .pg { display: flex; gap: 5px; margin-bottom: 26px; } .pg i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); transition: background .4s; } .pg .y { background: var(--ac); } .pg .n { background: #d9705f; } .pg .c { background: rgba(255,255,255,.45); }
+  h2 { font-size: 25px; line-height: 1.18; letter-spacing: -.02em; margin: 0 0 20px; min-height: 2.36em; }
+  .q { animation: in .45s cubic-bezier(.2,.8,.2,1) both; } @keyframes in { from { opacity: 0; transform: translateY(16px); } }
+  .o { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .o button { position: relative; font: inherit; text-align: left; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; transition: opacity .35s, transform .2s, box-shadow .3s, background .3s; }
+  .o button:active { transform: scale(.97); } .o button:disabled { cursor: default; color: var(--text); }
+  .o img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 11px; display: block; margin-bottom: 9px; background: #0a2419; }
+  .o b { display: block; line-height: 1.2; } .o span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .o.txt button { padding: 22px 16px; font-size: 18px; }
+  .done button { opacity: .38; } .done .y { opacity: 1; background: rgba(46,230,107,.16); box-shadow: 0 0 0 2px var(--ac); } .done .n { opacity: .85; box-shadow: 0 0 0 2px #d9705f; }
+  .bot { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; margin-top: 18px; } .bot b { font-size: 18px; }
+  .score { font-size: 104px; font-weight: 800; letter-spacing: -.06em; line-height: 1; margin: 6px 0 20px; background: linear-gradient(90deg, var(--ac), #2ec8c0); -webkit-background-clip: text; background-clip: text; color: transparent; } .score small { font-size: 40px; letter-spacing: -.02em; }
+  .who { display: flex; gap: 8px; margin-bottom: 26px; } .who input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 12px 18px; } .who .go { font-size: 15px; padding: 12px 20px; }
+  .r { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); } .r > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #d9705f; } .r > i.y { background: var(--ac); } .r span { display: block; color: var(--muted); font-size: 13px; } .r b { display: block; }
+  .lnk { color: var(--muted); align-self: center; margin-top: 26px; }
+  :focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app" class="mid"></main>
+<script>
+// A quiz for J's friends. No question or answer is stored here: both are worked out from the log when the quiz opens, from every play up to that moment.
+const OPEN = Date.UTC(2026, 11, 31, 21);   // 12:00 AM on 1 January 2027 in Syria
+const app = document.getElementById("app"), KEY = "cdf-quiz-2027";
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
+const clean = (t) => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+const cover = (c) => (c && c.c ? c.c.replace(/\/\d+x\d+bb\./, "/400x400bb.") : "");
+const rand = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
+const mix = (l, r) => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+let off = null;   // the site's clock against this device's: a wrong or changed clock doesn't open the quiz
+async function sync() {
+  const a = Date.now(); let r; try { r = await fetch("./now.json?t=" + a, { cache: "no-store" }); } catch (e) { return; }
+  const d = Date.parse(r.headers.get("date") || ""); if (!d) return;
+  const mid = (a + Date.now()) / 2, age = (+r.headers.get("age") || 0) * 1000;   // a stored answer can carry an old time: then this device's clock decides, within that age
+  off = age ? Math.min(Math.max(0, d - mid), d + age - mid) || 0 : d + 500 - mid;
+}
+const now = () => Date.now() + off;
+
+function parse(data, CDS) {
+  const out = [], seen = new Set(), find = (a, t) => CDS.find((x) => x.a === a && x.t === t) || CDS.find((x) => norm(x.a) === norm(a) && norm(x.t) === norm(t));
+  for (const m of data.messages || []) {
+    const e = (m.embeds || [])[0]; if (!e || !/^(💿|🎶)/u.test(e.title || "")) continue;
+    const id = (e.footer && e.footer.text) || m.id; if (seen.has(id)) continue; seen.add(id);
+    const f = {}; (e.fields || []).forEach((x) => { f[x.name] = x.value; });
+    const song = e.title.startsWith("🎶"), desc = String(e.description || "").replace(/\*/g, ""), k = desc.indexOf(" · from "), t = Date.parse(e.timestamp || m.timestamp); if (!(t < OPEN)) continue;
+    const artist = song && k >= 0 ? desc.slice(0, k) : desc, album = song ? (k < 0 ? "" : desc.slice(k + 8)) : clean(e.title);
+    out.push({ t, secs: Math.min(secs(f.Length), (OPEN - t) / 1000), song: song ? clean(e.title) : "", artist, c: find(artist, album), track: +(String(f.Track || "").replace(/\D/g, "")) || 0, disc: song ? 0 : +(/[12]/.exec(f.Disc || "") || [0])[0], shuffle: !!f.Shuffle,
+      rate: String(f.Ratings || "").split("·").map((x) => x.trim().split(":").map(Number)).filter((x) => x[0] > 0 && x[1] > 0) });
+  }
+  return out;
+}
+function songsOf(plays) {   // a song played alone, and every track a CD play got through, each count once
+  const m = new Map(), add = (c, i) => { const k = c.id + "|" + i, o = m.get(k) || { k, c, i, n: 0, r: [] }; o.n++; m.set(k, o); return o; };
+  for (const p of plays) { const c = p.c; if (!c || !c.tr) continue;
+    if (p.song) { const i = c.tr[p.track - 1] && norm(c.tr[p.track - 1][0]) === norm(p.song) ? p.track - 1 : c.tr.findIndex((x) => norm(x[0]) === norm(p.song)); if (i >= 0) add(c, i); }
+    else if (!p.shuffle || p.secs >= .98 * c.sec) { let at = 0; for (let i = p.disc === 2 && c.d1 || 0, z = p.disc === 1 && c.d1 || c.tr.length; i < z; i++) { if (at + c.tr[i][1] * .5 > p.secs) break; add(c, i); at += c.tr[i][1]; } } }
+  for (const p of plays) if (p.c && p.c.tr) for (const [n, s] of p.rate) { const k = p.c.id + "|" + (n - 1); if (!p.c.tr[n - 1]) continue; const o = m.get(k) || { k, c: p.c, i: n - 1, n: 0, r: [] }; o.r.push(s); m.set(k, o); }
+  return [...m.values()];
+}
+function build(plays, CDS) {   // ten questions, each with one clear answer: anything too close to call is left out, so a late change in the log can't turn it round
+  const r = rand(20270101), own = plays.filter((p) => p.c), sum = (key, val) => { const m = new Map(); own.forEach((p) => { const k = key(p); m.set(k, (m.get(k) || 0) + val(p)); }); return [...m].map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1)); };
+  const byId = (id) => CDS.find((c) => c.id === id), cd = (c) => ({ b: c.t, s: c.a, i: cover(c) }), sg = (o) => ({ b: o.c.tr[o.i][0], s: o.c.a, i: cover(o.c) }), txt = (b) => ({ b: String(b) });
+  const ask = (q, right, wrong) => (right && wrong.length === 3 ? { q, o: mix([Object.assign({ y: 1 }, right), ...wrong], r) } : null);
+  const top = (q, l, show, gap, wide) => { const a = l[0]; return a ? ask(q, show(a), mix(l.slice(1).filter((x) => x.v <= a.v * (1 - gap) && x.v <= a.v - 1).slice(0, wide || 6), r).slice(0, 3).map(show)) : null; };
+  const num = (q, v, unit) => { const t = Math.round(v), set = mix([.45, .7, 1.45, 1.9], r).slice(0, 3).map((f) => Math.round(t * f)); return t >= 8 && new Set(set).size === 3 ? ask(q, txt(t + unit), set.map((x) => txt(x + unit))) : null; };
+  const time = (p) => p.secs, hour = (p) => new Date(p.t + 108e5).getUTCHours(), day = (p) => new Date(p.t + 108e5).getUTCDay();
+  const songs = songsOf(own), heard = songs.map((o) => ({ o, v: o.n, k: o.k })).sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1)), rated = songs.filter((o) => o.r.length).map((o) => ({ o, k: o.k, v: o.r.reduce((a, x) => a + x, 0) / o.r.length })).sort((a, b) => b.v - a.v || b.o.n - a.o.n || (a.k < b.k ? -1 : 1));
+  const albums = sum((p) => p.c.id, time), artists = sum((p) => p.c.a, time), parts = ["Morning", "Afternoon", "Evening", "Night"], part = sum((p) => [3, 0, 1, 2][Math.floor(hour(p) / 6)], time);
+  const artCover = (a) => cover(byId((albums.find((x) => byId(x.k).a === a) || {}).k));
+  const best = (l, not) => { const a = l.find((x) => x.o.c.id !== not); return a ? [a, ...l.filter((x) => x !== a && x.o.c.id !== not && x.v < a.v)] : []; };
+  const rq = (q, l) => { const a = l[0]; return a ? ask(q, sg(a.o), mix(l.slice(1).filter((x) => x.v <= a.v - 1), r).slice(0, 3).map((x) => sg(x.o))) : null; };
+  const played = new Set(own.map((p) => p.c.id)), never = CDS.filter((c) => c.c && !played.has(c.id));
+  const first = heard[0] && heard[0].o.c.id;
+  const least = (q, l, show, over) => { const z = l[l.length - 1], a = z && mix(l.filter((x) => x.v <= z.v * 1.05), r)[0]; return a ? ask(q, show(a), mix(l.filter((x) => x.v >= a.v * over), r).slice(0, 3).map(show)) : null; };
+  const all = [   // what he plays most and least comes first; his ratings only get one question
+    top("Which of these artists does J play the most?", artists, (x) => ({ b: x.k, i: artCover(x.k) }), .07),
+    num("How many hours of CDs did J play in December?", own.reduce((a, p) => a + p.secs, 0) / 3600, " hours"),
+    top("Which of these songs has J heard the most?", heard, (x) => sg(x.o), .01, 12),
+    least("Which of these CDs has J played the least?", albums, (x) => cd(byId(x.k)), 1.6),
+    part.length > 1 && part[1].v <= part[0].v * .95 ? { q: "When does J listen the most?", o: parts.map((b, i) => (i === part[0].k ? { b, y: 1 } : { b })) } : null,
+    top("And which of these songs has J heard the most?", best(heard, first), (x) => sg(x.o), .01, 16),
+    rq("Which of these songs does J rate the highest?", rated),
+    top("Which of these genres does J play the most?", sum((p) => p.c.g, time), (x) => txt(x.k), .07, 5),
+    least("Which of these songs has J heard the least?", heard.filter((x) => x.v), (x) => sg(x.o), 3),
+    never.length ? ask("Which of these CDs did J not play in December?", cd(mix(never, r)[0]), mix(albums.slice(0, 16), r).slice(0, 3).map((x) => cd(byId(x.k)))) : null,
+    top("On which of these days does J listen the most?", sum(day, time), (x) => txt(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][x.k]), .07),
+    top("Which decade are most of the CDs J plays from?", sum((p) => Math.floor(p.c.y / 10) * 10, time), (x) => txt(x.k + "s"), .07),
+    num("How many different CDs did J play in December?", played.size, ""),
+    top("Which of these albums has J spent the most time with?", albums, (x) => cd(byId(x.k)), .07),
+  ].filter(Boolean);
+  return all.length > 10 ? all.slice(0, 9).concat(all[all.length - 1]) : all;   // the favourite album always comes last
+}
+
+let st = null, CDS = null, src = "";
+async function ready() {
+  if (st && st.qs) return;
+  const bust = "?t=" + Date.now(), [d, h] = await Promise.all([fetch("./plays.json" + bust, { cache: "no-store" }).then((r) => r.json()), fetch("./index.html").then((r) => r.text())]);
+  CDS = JSON.parse(h.match(/const CDS = (\[.*\]);\n/)[1]); const qs = build(parse(d, CDS), CDS); if (qs.length < 5) throw new Error("few"); st = { qs, a: [] };
+}
+function start() {
+  app.className = "mid"; app.innerHTML = '<h1>How well do you <i>know J?</i></h1><p class="sub">From his CD log, 3 to 31 December 2026</p><button class="go" type="button">Start</button>';
+  const b = app.querySelector(".go"); b.onclick = async () => { b.disabled = true; try { await ready(); keep(KEY, st); question(); } catch (e) { st = null; b.disabled = false; b.textContent = "Try again"; } };
+}
+const bars = (cur) => '<div class="pg">' + st.qs.map((q, i) => "<i" + (st.a[i] != null ? ' class="' + (q.o[st.a[i]].y ? "y" : "n") + '"' : i === cur ? ' class="c"' : "") + "></i>").join("") + "</div>";
+function question() {
+  const n = st.a.length; if (n >= st.qs.length) return end(); const q = st.qs[n], pic = q.o.every((o) => o.i);
+  app.className = ""; app.innerHTML = bars(n) + '<div class="q"><h2>' + esc(q.q) + '</h2><div class="o' + (pic ? "" : " txt") + '">' + q.o.map((o) => '<button type="button">' + (pic ? '<img alt="" src="' + esc(o.i) + '" onerror="this.style.visibility=\'hidden\'">' : "") + "<b>" + esc(o.b) + "</b>" + (o.s ? "<span>" + esc(o.s) + "</span>" : "") + "</button>").join("") + '</div></div><div class="bot"></div>'; scrollTo(0, 0);
+  const box = app.querySelector(".o"), bs = [...box.children];
+  bs.forEach((b, i) => b.onclick = () => {
+    if (st.a.length !== n) return; st.a.push(i); keep(KEY, st); const y = !!q.o[i].y;
+    bs.forEach((x, j) => { x.disabled = true; if (q.o[j].y) x.classList.add("y"); else if (j === i) x.classList.add("n"); }); box.classList.add("done");
+    app.querySelectorAll(".pg i")[n].className = y ? "y" : "n";
+    const f = app.querySelector(".bot"); f.innerHTML = '<b role="status">' + (y ? "Right" : "Wrong") + '</b><button class="go" type="button">' + (n + 1 < st.qs.length ? "Next" : "See my score") + "</button>"; const g = f.querySelector(".go"); g.onclick = question; g.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+}
+async function tell(name, n) {   // the score goes to J's friends channel, through the friends page's own address and its limit of 6 posts an hour
+  let log = (read("cdf-sent") || []).filter((t) => Date.now() - t < 3600e3); if (log.length >= 6) return false;
+  try {
+    const hook = /const FRIEND_HOOK = "([^"]+)"/.exec(await (await fetch("./friends.html")).text())[1], owner = (await (await fetch("./plays.json")).json()).owner;
+    const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: name + " (CD Log)", content: owner ? "<@" + owner + ">" : "", allowed_mentions: { parse: [], users: owner ? [owner] : [] }, embeds: [{ title: name + " got " + n + " of " + st.qs.length + " in the quiz", color: 0x2ee66b }] }) });
+    if (!r.ok) return false; log.push(Date.now()); keep("cdf-sent", log); return true;
+  } catch (e) { return false; }
+}
+function end() {
+  const n = st.qs.filter((q, i) => q.o[st.a[i]].y).length; let name = ""; try { name = localStorage.getItem("cdf-name") || ""; } catch (e) {}
+  app.className = ""; app.innerHTML = bars(-1) + '<div class="score">' + n + "<small> / " + st.qs.length + "</small></div>" +
+    '<form class="who"><input maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="' + esc(name) + '"><button class="go">' + (st.sent ? "Sent" : "Send J my score") + "</button></form>" +
+    st.qs.map((q, i) => { const y = q.o.find((o) => o.y); return '<div class="r"><i class="' + (q.o[st.a[i]].y ? "y" : "") + '"></i><div><span>' + esc(q.q) + "</span><b>" + esc(y.b) + (y.s ? " · " + esc(y.s) : "") + "</b></div></div>"; }).join("") + '<a class="lnk" href="friends.html">J\'s CDs</a>'; scrollTo(0, 0);
+  const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
+  f.onsubmit = async (e) => { e.preventDefault(); const v = inp.value.replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim(); if (!v) return inp.focus(); b.disabled = true; try { localStorage.setItem("cdf-name", v); } catch (x) {}
+    if (await tell(v, n)) { st.sent = 1; keep(KEY, st); b.textContent = "Sent"; inp.disabled = true; } else { b.disabled = false; b.textContent = "Try again"; } };
+}
+function lock() {
+  const s = off == null ? null : Math.max(0, Math.ceil((OPEN - now()) / 1000)), p = (x) => String(x).padStart(2, "0"), t = s == null ? "" : p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60);
+  if (!app.querySelector(".cd")) app.innerHTML = '<h1>How well do you <i>know J?</i></h1><div class="cd"></div><p class="sub">Opens 1 January, 12:00 AM in Syria</p>'; app.querySelector(".cd").textContent = t; return s;
+}
+(async () => {
+  let last = 0;
+  for (;;) {
+    if (off == null || Date.now() - last > 60000) { last = Date.now(); await sync(); }
+    if (off != null && now() >= OPEN) { off = null; await sync(); if (off != null && now() >= OPEN) break; }   // asked once more at the moment itself
+    lock(); await new Promise((r) => setTimeout(r, off == null ? 3000 : 1000 - now() % 1000 + 5));
+  }
+  st = read(KEY); if (st && st.qs && Array.isArray(st.a)) st.a.length >= st.qs.length ? end() : question(); else { st = null; start(); }
+})();
+</script>
+</body>
+</html>
