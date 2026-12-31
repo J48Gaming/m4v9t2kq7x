@@ -138,8 +138,8 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-
 const dayStr = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 const sy = (t) => { const d = new Date(t); return new Date(d.getTime() + (180 + d.getTimezoneOffset()) * 6e4); };   // J's own clock (GMT+3), wherever the friend is: his days, the calendar and the daily game
 const akey = (artist, album) => norm(artist) + "|" + norm(album);   // two artists can have an album of the same name
-const FBUILD = "f17";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
-let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null;
+const FBUILD = "f18";   // bumped on every update: open copies (Instagram, WhatsApp and other in-app browsers keep old ones) reload themselves
+let CDS = [], plays = [], queue = null, arrivals = [], tick = null, owner = null, quizAt = 0;
 // Friend reactions and game results go to a Discord channel of J's through this webhook (empty = those posts are off; the game still works).
 const FRIEND_HOOK = "https://discord.com/api/webhooks/1584544332705308794/QKylysxr_tV1kbWoslLDT-9S2xMjUDv4VKRr32K4Ntuf_i5Zqxh9668AR4g0Ed3SOu34";
 const me = () => { try { return localStorage.getItem("cdf-name") || ""; } catch (e) { return ""; } };
@@ -462,7 +462,7 @@ function render() {
   const songs = [...sng.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   let h = '<div class="top"><h1>J\'s <i>CDs</i></h1><span class="live">live</span></div><p class="sub">What I\'m spinning on CD, straight from my player</p>';
   h += '<div id="now" class="now reveal"></div><section id="mine" hidden></section>';
-  if (Date.now() + clk >= Date.UTC(2026, 11, 31, 21)) h += '<section class="reveal"><h2>How well do you know J?</h2><div class="game"><a class="gbtn quizgo" href="quiz.html">Take the quiz</a></div></section>';   // opens at 12:00 AM on 1 January 2027 in Syria
+  if (quizAt && Date.now() + clk >= quizAt) h += '<section class="reveal"><h2>How well do you know J?</h2><div class="game"><a class="gbtn quizgo" href="quiz.html">Take the quiz</a></div></section>';   // opens at the time in quiz.json
   h += '<section class="reveal"><h2>Last 7 days</h2><div class="nums"><div><b>' + dur(week.reduce((a, p) => a + p.secs, 0)) + "</b><span>of music</span></div><div><b>" + week.filter((p) => !p.song).length + "</b><span>CDs played</span></div><div><b>" + new Set(week.map((p) => dayStr(sy(p.t)))).size + "</b><span>of 7 days</span></div></div></section>";
   if (top.length) h += '<section class="reveal"><h2>Top albums this week</h2>' + top.map((a, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(a.img) + '<div class="t"><b>' + esc(a.album) + "</b><span>" + esc(a.artist) + '</span></div><span class="v">' + dur(a.s) + "</span></div>").join("") + "</section>";
   if (songs.length) h += '<section class="reveal"><h2>On repeat</h2>' + songs.map((s, i) => '<div class="row"><span class="n">' + (i + 1) + "</span>" + img(s.img) + '<div class="t"><b>' + esc(s.name) + "</b><span>" + esc(s.artist) + '</span></div><span class="v">' + s.n + "×</span></div>").join("") + "</section>";
@@ -732,6 +732,7 @@ async function load(first) {
     try { const h = await (await fetch("./index.html")).text(), m = h.match(/const CDS = (\[.*\]);\n/); CDS = JSON.parse(m[1]); mainSrc = h; } catch (e) {}
     try { arrivals = ((await (await fetch("./arrivals.json?t=" + Date.now(), { cache: "no-store" })).json()).arrivals || []).map((a) => ({ artist: a.artist, title: a.title, received: a.received })); } catch (e) {}
   }
+  try { quizAt = Date.parse((await (await fetch("./quiz.json?t=" + Date.now(), { cache: "no-store" })).json()).open) || 0; } catch (e) {}
   plays = parse(data); queue = data.queue || null; owner = data.owner || null; boardLoad();
   if (!first && (document.querySelector("#now .rec.on, #now .noteBox.on") || (document.activeElement && document.activeElement.closest && document.activeElement.closest("#chg, #call, #shelf")))) { drawMine(); return renderNow(); }   // the 2-minute refresh would wipe a note being typed
   render();

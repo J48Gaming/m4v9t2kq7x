@@ -47,7 +47,7 @@
 <main id="app" class="mid"></main>
 <script>
 // A quiz for J's friends. No question or answer is stored here: both are worked out from the log when the quiz opens, from every play up to that moment.
-const OPEN = Date.UTC(2026, 11, 31, 21);   // 12:00 AM on 1 January 2027 in Syria
+let OPEN = 0;   // when it opens, from quiz.json: change it there and open pages follow within a minute
 const app = document.getElementById("app"), KEY = "cdf-quiz-2027";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const secs = (v) => String(v || "").split(":").map(Number).reduce((a, x) => a * 60 + x, 0) || 0;
@@ -60,7 +60,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 
 let off = null;   // the site's clock against this device's: a wrong or changed clock doesn't open the quiz
 async function sync() {
-  const a = Date.now(); let r; try { r = await fetch("./now.json?t=" + a, { cache: "no-store" }); } catch (e) { return; }
+  const a = Date.now(); let r, o; try { r = await fetch("./quiz.json?t=" + a, { cache: "no-store" }); o = Date.parse((await r.json()).open); } catch (e) { return; } if (!o) return; OPEN = o;
   const d = Date.parse(r.headers.get("date") || ""); if (!d) return;
   const mid = (a + Date.now()) / 2, age = (+r.headers.get("age") || 0) * 1000;   // a stored answer can carry an old time: then this device's clock decides, within that age
   off = age ? Math.min(Math.max(0, d - mid), d + age - mid) || 0 : d + 500 - mid;
@@ -163,7 +163,8 @@ function end() {
 }
 function lock() {
   const s = off == null ? null : Math.max(0, Math.ceil((OPEN - now()) / 1000)), p = (x) => String(x).padStart(2, "0"), t = s == null ? "" : p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60);
-  if (!app.querySelector(".cd")) app.innerHTML = '<h1>How well do you <i>know J?</i></h1><div class="cd"></div><p class="sub">Opens 1 January, 12:00 AM in Syria</p>'; app.querySelector(".cd").textContent = t; return s;
+  if (!app.querySelector(".cd")) app.innerHTML = '<h1>How well do you <i>know J?</i></h1><div class="cd"></div><p class="sub"></p>'; app.querySelector(".cd").textContent = t;
+  if (OPEN) { const o = { timeZone: "Asia/Damascus" }; app.querySelector(".sub").textContent = "Opens " + new Date(OPEN).toLocaleString("en-GB", { ...o, day: "numeric", month: "long" }) + ", " + new Date(OPEN).toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }) + " in Syria"; } return s;
 }
 (async () => {
   let last = 0;
