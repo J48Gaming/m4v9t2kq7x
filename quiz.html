@@ -39,6 +39,15 @@
   .who { display: flex; gap: 8px; margin-bottom: 26px; } .who input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 12px 18px; } .who .go { font-size: 15px; padding: 12px 20px; }
   .r { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); } .r > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #d9705f; } .r > i.y { background: var(--ac); } .r span { display: block; color: var(--muted); font-size: 13px; } .r b { display: block; }
   .lnk { color: var(--muted); align-self: center; margin-top: 26px; }
+  .two { display: flex; gap: 10px; justify-content: center; margin-bottom: 26px; } .mid .two { margin-top: 30px; } .mid .two .go { margin: 0; } .go.alt { background: rgba(255,255,255,.1); color: var(--text); }
+  .kd { display: block; color: var(--ac); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; } h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ac); margin: 34px 0 10px; } .st { justify-content: space-between; } .st u { text-decoration: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pr:not(:empty) { margin: 0 0 20px; } .pic { position: relative; width: min(240px, 62vw); aspect-ratio: 1; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #0a2419; box-shadow: 0 16px 44px rgba(0,0,0,.5); } .pic img, .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.8,.2,1); } .pix canvas { image-rendering: pixelated; } .pix .full { image-rendering: auto; }
+  .round { border-radius: 50%; } .sp { position: absolute; inset: 0; animation: sp .42s linear infinite; } .sp img { transition: none; } .sp.halt { animation: none; } @keyframes sp { to { transform: rotate(360deg); } } .wide { width: 100%; aspect-ratio: auto; height: 182px; }
+  .snd { aspect-ratio: auto; background: none; box-shadow: none; overflow: visible; width: 132px; } .play { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 0; background: rgba(46,230,107,.16); color: var(--text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px var(--ac); } .play.on { animation: pu 1s linear; background: rgba(46,230,107,.34); } .play:disabled { opacity: .5; } @keyframes pu { from { box-shadow: 0 0 0 2px var(--ac), 0 0 0 26px rgba(46,230,107,.22); } to { box-shadow: 0 0 0 2px var(--ac), 0 0 0 2px rgba(46,230,107,.22); } }
+  blockquote { margin: 0; padding: 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); font-size: 20px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; } blockquote p { margin: 0; } blockquote.small { font-size: 17px; font-weight: 500; } blockquote u { text-decoration-color: var(--ac); }
+  .ws { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; font-weight: 800; } .ws small { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 5px; }
+  .o.txt.sm button { padding: 15px 14px; font-size: 16px; } .bot img { flex: none; width: 48px; height: 48px; border-radius: 9px; object-fit: cover; } .bot div { flex: 1; min-width: 0; } .bot span { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; } .bot a { color: inherit; } .bot .go { flex: none; padding: 14px 26px; }
+  .wait { width: 34px; height: 34px; margin: 26vh auto; border-radius: 50%; border: 3px solid rgba(255,255,255,.14); border-top-color: var(--ac); animation: sp 1s linear infinite; }
   :focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -188,17 +197,26 @@ async function ready() {
   const bust = "?t=" + Date.now(), [d, h] = await Promise.all([fetch("./plays.json" + bust, { cache: "no-store" }).then((r) => r.json()), fetch("./index.html").then((r) => r.text())]);
   CDS = JSON.parse(h.match(/const CDS = (\[.*\]);\n/)[1]); const qs = build(parse(d, CDS), CDS); if (qs.length < 5) throw new Error("few"); st = { qs, a: [] };
 }
+let page = null;   // J's own page: the CDs, and the finder for the words
+function home() {   // J's quiz: about himself, or guessing
+  st = read(KEY); if (!st || !st.qs || !Array.isArray(st.a)) st = null; const done = st && st.a.length >= st.qs.length;
+  app.className = "mid"; app.innerHTML = HEAD + '<div class="two"><button class="go" type="button">Guess it</button><button class="go alt" type="button">' + (done ? "My score" : "About me") + "</button></div>"; const [g, m] = app.querySelectorAll(".go");
+  g.onclick = async () => { g.disabled = true; try { if (!window.guessOn) { if (typeof guess === "undefined") await script(); if (!page) page = await fetch("./index.html").then((r) => r.text()); await guess.ready(page, JSON.parse(page.match(/const CDS = (\[.*\]);\n/)[1])); window.guessOn = 1; } guess.play(home); } catch (e) { g.disabled = false; g.textContent = "Try again"; } };
+  m.onclick = async () => { m.disabled = true; try { if (typeof guess === "undefined") await script(); await ready(); if (!st.id) st.id = Date.now().toString(36); keep(KEY, st); question(); } catch (e) { st = null; m.disabled = false; m.textContent = "Try again"; } };
+  if (typeof guess === "undefined") script().then(() => guess.send()).catch(() => {}); else guess.send();
+}
+let loading = null; const script = () => loading || (loading = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "./guess.js?t=" + Math.floor(Date.now() / 6e5); s.onload = ok; s.onerror = () => { loading = null; s.remove(); no(new Error("guess")); }; document.head.append(s); }));
 function start() {
   app.className = "mid"; app.innerHTML = HEAD + '<p class="sub">From ' + (ME ? "your" : "his") + ' CD log, 3 to 31 December 2026</p><button class="go" type="button">Start</button>';
   const b = app.querySelector(".go"); b.onclick = async () => { b.disabled = true; try { await ready(); keep(KEY, st); question(); } catch (e) { st = null; b.disabled = false; b.textContent = "Try again"; } };
 }
 const bars = (cur) => '<div class="pg"' + (st.qs.length > 20 ? ' style="gap:2px"' : "") + ">" + st.qs.map((q, i) => "<i" + (st.a[i] != null ? ' class="' + (q.o[st.a[i]].y ? "y" : "n") + '"' : i === cur ? ' class="c"' : "") + "></i>").join("") + "</div>";
 function question() {
-  const n = st.a.length; if (n >= st.qs.length) return end(); const q = st.qs[n], pic = q.o.every((o) => o.i);
+  const n = st.a.length, t0 = Date.now(); if (n >= st.qs.length) return end(); const q = st.qs[n], pic = q.o.every((o) => o.i);
   app.className = ""; app.innerHTML = bars(n) + '<div class="q"><h2>' + esc(q.q) + '</h2><div class="o' + (pic ? "" : " txt") + '">' + q.o.map((o) => '<button type="button">' + (pic ? '<img alt="" src="' + esc(o.i) + '" onerror="this.style.visibility=\'hidden\'">' : "") + "<b>" + esc(o.b) + "</b>" + (o.s ? "<span>" + esc(o.s) + "</span>" : "") + "</button>").join("") + '</div></div><div class="bot"></div>'; scrollTo(0, 0);
   const box = app.querySelector(".o"), bs = [...box.children];
   bs.forEach((b, i) => b.onclick = () => {
-    if (st.a.length !== n) return; st.a.push(i); keep(KEY, st); const y = !!q.o[i].y;
+    if (st.a.length !== n) return; st.a.push(i); keep(KEY, st); const y = !!q.o[i].y; if (ME) guess.note({ set: st.id, at: Date.now(), k: "me", q: q.q, a: q.o.find((o) => o.y).b, p: q.o[i].b, r: y ? 1 : 0, s: Math.round((Date.now() - t0) / 1000) });
     bs.forEach((x, j) => { x.disabled = true; if (q.o[j].y) x.classList.add("y"); else if (j === i) x.classList.add("n"); }); box.classList.add("done");
     app.querySelectorAll(".pg i")[n].className = y ? "y" : "n";
     const f = app.querySelector(".bot"); f.innerHTML = '<b role="status">' + (y ? "Right" : "Wrong") + '</b><button class="go" type="button">' + (n + 1 < st.qs.length ? "Next" : "See my score") + "</button>"; const g = f.querySelector(".go"); g.onclick = question; g.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -217,7 +235,7 @@ function end() {
   app.className = ""; app.innerHTML = bars(-1) + '<div class="score">' + n + "<small> / " + st.qs.length + "</small></div>" +
     (ME ? "" : '<form class="who"><input maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="' + esc(name) + '"><button class="go">' + (st.sent ? "Sent" : "Send J my score") + "</button></form>") +
     st.qs.map((q, i) => { const y = q.o.find((o) => o.y); return '<div class="r"><i class="' + (q.o[st.a[i]].y ? "y" : "") + '"></i><div><span>' + esc(q.q) + "</span><b>" + esc(y.b) + (y.s ? " · " + esc(y.s) : "") + "</b></div></div>"; }).join("") + '<a class="lnk" href="' + (ME ? "./" : "friends.html") + '">J\'s CDs</a>'; scrollTo(0, 0);
-  if (ME) return; const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
+  if (ME) { guess.send(); const b = app.querySelector(".lnk"); b.textContent = "Back"; b.href = "#"; b.onclick = (e) => { e.preventDefault(); home(); }; return; } const f = app.querySelector(".who"), inp = f.querySelector("input"), b = f.querySelector(".go"); b.disabled = inp.disabled = !!st.sent;
   f.onsubmit = async (e) => { e.preventDefault(); const v = inp.value.replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim(); if (!v) return inp.focus(); b.disabled = true; try { localStorage.setItem("cdf-name", v); } catch (x) {}
     if (await tell(v, n)) { st.sent = 1; keep(KEY, st); b.textContent = "Sent"; inp.disabled = true; } else { b.disabled = false; b.textContent = "Try again"; } };
 }
@@ -233,6 +251,7 @@ function lock() {
     if (off != null && now() >= OPEN) { off = null; await sync(); if (off != null && now() >= OPEN) break; }   // asked once more at the moment itself
     lock(); await new Promise((r) => setTimeout(r, off == null ? 3000 : 1000 - now() % 1000 + 5));
   }
+  if (ME) return home();
   st = read(KEY); if (st && st.qs && Array.isArray(st.a)) st.a.length >= st.qs.length ? end() : question(); else { st = null; start(); }
 })();
 </script>
