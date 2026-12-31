@@ -1321,7 +1321,7 @@ function localToday() {
     return { pid: p.id, mid: sent[p.id] || null, title: p.kind === "song" ? p.song : p.title, sub: dSub(p.disc) + p.artist + (p.kind === "song" ? " · from " + p.title : ""), thumb: c.c || "", t: p.t, local: true };
   });
 }
-const BUILD = "v111";   // bumped on every update; open copies of the page notice and reload themselves
+const BUILD = "v112";   // bumped on every update; open copies of the page notice and reload themselves
 $("ver").textContent = BUILD;   // tiny and faint, under the last covers: only for J when he looks for it
 async function checkUpdate() {
   try { const r = await fetch("./index.html?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const h = await r.text(), m = h.match(/const BUILD = "([^"]+)"/);
@@ -2056,7 +2056,7 @@ function drawReqs() {
 function reqQueue(e) {   // a friend's changer into the queue, like Pick 5's "Queue these": you press Start when you put them on
   qReload(); if (qRunning()) { showToast("Your queue is already running", false); return; }
   const ids = e.cds.filter((id) => byId[id]).slice(0, MAXQ);
-  Q = { items: ids.map(mkItem), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: ids.map(mkItem), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, gone: Q.gone, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   qGridBuild(); qDraw(); showSheet($("qSheet"));
   reqDismiss(e, null);
 }
@@ -2702,7 +2702,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   const at = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), where = stopAt(c, p, t);
   const full = p.secs, stopTxt = at + (where ? " · " + where : "");
   const sm = stoppedMap(); sm[p.id] = { secs: listened, at: when.getTime() }; store.set("cdlog-stopped", JSON.stringify(sm));
-  try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0) { Q.items[k].end = when.getTime(); qSave(); } if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
+  try { qReload(); const k = qRunning() ? Q.items.findIndex((it) => it.pid === p.id) : -1; if (k >= 0) { Q.items[k].end = when.getTime(); qSave(); } else { const g = (Q.gone || []).find((it) => it.pid === p.id); if (g) { g.end = when.getTime(); qSave(); } } if (k >= 0 && Q.items[k + 1] && !Q.items[k + 1].pid) { if (Q.pause && Q.pause.pid === p.id) Q.pause = null; qChain(k + 1, Date.now() + 5000); qSave(); setTimeout(qSync, 0); } } catch (e) {}   // stopped early: the next queued CD moves up
   try { qReload(); if (Q.lp && Q.lp.pid === p.id) { Q.lp = null; qCommit(); setTimeout(qPush, 0); } if (Q.now && Q.now.id === p.id) { Q.now.secs = listened; Q.now.at = Date.now(); qCommit(); setTimeout(qPush, 0); } } catch (e) {}
   const local = plays.find((x) => x.id === p.id); if (local) { local.fullSecs = local.fullSecs || full; local.secs = listened; local.stopped = stopTxt; saveLog(); }
   const queued = outbox.find((x) => x.id === p.id);
@@ -2726,7 +2726,7 @@ async function stopPlay(given) {   // given: a play to stop quietly (a new album
   if (!quiet) { $("plStop").disabled = false; $("plStop").textContent = "Stop"; hidePlayer(); }
   drawNP();
   if (!quiet) showToast(ok ? "Stopped at " + at : "Stopped here, but Discord wasn't updated", false, ok ? "logged " + dur(listened) + " of " + dur(full) : "try again from the player while it's still listed");
-  if (!ok) { try { qReload(); const it = Q.items.find((x) => x.pid === p.id); if (it && it.end) { delete it.end; qSave(); } } catch (e) {}
+  if (!ok) { try { qReload(); const it = Q.items.concat(Q.gone || []).find((x) => x.pid === p.id); if (it && it.end) { delete it.end; qSave(); } } catch (e) {}
     const s2 = stoppedMap(); delete s2[p.id]; store.set("cdlog-stopped", JSON.stringify(s2)); if (local) { local.secs = full; delete local.stopped; saveLog(); } }
 }
 let stopArmed = null;
@@ -3996,16 +3996,35 @@ function qEarly(i) {   // a queued CD whose start time lands before the CD in fr
 }
 function qCancelLater(it) { if (it.qs) { Q.sweep = Date.now(); (Q.cancel = Q.cancel || []).push(it.qs.id); it.qs = null; it.pre = null; } }
 function qChain(from, base) { for (let i = from; i < Q.items.length; i++) { const it = Q.items[i]; if (it.qs && it.qs.at !== base) qCancelLater(it); it.at = base; base = qEnd(it); } }
-function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, ldT: Q.ldT, sweep: c.length ? Date.now() : Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); }
+function qReset() { const c = (Q.cancel || []).concat(Q.items.filter((it) => it.qs && !it.pid).map((it) => it.qs.id)); Q = { items: [], cancel: c, loaded: Q.loaded, ldT: Q.ldT, sweep: c.length ? Date.now() : Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, gone: Q.gone, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); }
+
+// a CD that is over leaves the queue and the rest move up. it.s: the slot its disc is in (1 to 5), which never changes, so a new CD at place 5 goes in the slot the finished one left. Not while shuffling: the player still draws from every disc then
+function qFree(k = 0, xs = Q.items) {   // the free slots, the one after the last CD first
+  const last = xs.length ? xs[xs.length - 1].s || xs.length : 0, out = []; for (let i = 0; i < MAXQ; i++) { const v = (last + i) % MAXQ + 1; if (!xs.some((it) => it.s === v)) out.push(v); } return out[k] || 0;
+}
+function qSlot() { if (!qRunning() || Q.items.every((it) => it.s)) return false; if (!Q.items.some((it) => it.s)) Q.items.forEach((it, i) => { it.s = i + 1; }); else for (const it of Q.items) if (!it.s) it.s = qFree(); return true; }
+function qBring(xs) {   // CDs that left too early come back in front (an undo, or a pause this device didn't know about)
+  if (!xs.length || Q.items.length + xs.length > MAXQ) return; const us = xs.map((x) => x.u); Q.gone = (Q.gone || []).filter((x) => !us.includes(x.u));
+  const taken = xs.map((x) => x.s); Q.items.forEach((it) => { if (taken.includes(it.s)) it.s = 0; }); Q.items = xs.concat(Q.items); qSlot();
+}
+function qTidy() {
+  if (!qRunning()) return; let ch = qSlot();
+  while (!Q.shuffle && Q.items.length > 1 && Q.items[0].pid) {
+    const a = Q.items[0], b = Q.items[1], n = nowPlaying(); if ((Q.hold && Q.hold.pid === a.pid) || (Q.pause && Q.pause.since && Q.pause.pid === a.pid)) break;
+    if (!b.pid && (Q.hold || (Q.pause && Q.pause.since) || (n && n.p.id === a.pid) || Date.now() - qEnd(a) < 60000)) break;   // nothing after it yet: something put on by hand is playing
+    Q.gone = (Q.gone || []).concat(a).slice(-MAXQ); Q.items.shift(); ch = true;
+  }
+  if (ch) qSave();
+}
 
 function qAdd(id, d) {
   qReload();
   if (Q.items.length >= MAXQ) { showToast("Queue is full (" + MAXQ + ")", false); return; }
   if (Q.items.some((it) => it.cd === id && (!d || !it.d || it.d === d))) { if (d || isSet(byId[id])) showToast("Already in the queue", false); return; }   // CD 1 and CD 2 of a set can both be in it
   const it = mkItem(id); if (d) it.d = d;
-  if (qRunning()) it.at = Math.max(Date.now(), qEnd(Q.items[Q.items.length - 1]));
+  if (qRunning()) { qSlot(); it.s = qFree(); it.at = Math.max(Date.now(), qEnd(Q.items[Q.items.length - 1])); }
   Q.items.push(it); qSave(); qRender();
-  showToast("Added: " + byId[id].t + dTxt(d), false, Q.items.length + " of " + MAXQ);
+  showToast("Added: " + byId[id].t + dTxt(d), false, Q.items.length + " of " + MAXQ + (it.s ? " · slot " + it.s : ""));
 }
 function qRemove(i) {
   const run = qRunning(), start = run ? Q.items[0].at : null;
@@ -4033,7 +4052,7 @@ function qStart() {
   if (!Q.items.length) return;
   const start = qTimeVal(), n0 = nowPlaying(); qUnhold(); Q.undo = null; Q.begun = Date.now(); if (Q.pause && Q.pause.since && !(n0 && n0.p.id === Q.pause.pid)) Q.pause = null;
   Q.shuffle = $("qShuf").checked && Q.items.length > 1;
-  Q.items.forEach((it) => { it.pid = null; delete it.forced; delete it.end; }); qChain(0, start);
+  Q.items.forEach((it, i) => { it.pid = null; delete it.forced; delete it.end; it.s = i + 1; }); qChain(0, start);
   if (!(Q.pause && Q.pause.since)) Q.items.forEach((it) => { if (it.at < Date.now() - 60000) it.forced = 1; });   // "Log from" an earlier time: he asked for the past, so tickQueue may post it there
   qSave(); tickQueue();
 }
@@ -4055,8 +4074,9 @@ function qAdopt(p) {
 }
 function qUnadopt(id) {   // that play was undone or removed: the queue is back where it was
   qReload(); const z = Q.undo; if (!z || z.id !== id) return; Q.undo = null;
-  if (!qLeft() || z.items.length !== Q.items.length || !z.items.every((x, i) => x.u === Q.items[i].u) || qCur() < 0 || Q.items[qCur()].pid !== id) { qSave(); return; }
-  Q.items.forEach((it, i) => { qCancelLater(it); it.pid = z.items[i].pid; it.at = z.items[i].at; delete it.end; if (z.items[i].end) it.end = z.items[i].end; });
+  const f = Q.items.length ? z.items.findIndex((x) => x.u === Q.items[0].u) : -1; if (f > 0) { const b = z.items.slice(0, f).map((x) => (Q.gone || []).find((g) => g.u === x.u)); if (b.every(Boolean)) qBring(b); }
+  if (!qRunning() || z.items.length > Q.items.length || !z.items.every((x, i) => x.u === Q.items[i].u) || qCur() < 0 || Q.items[qCur()].pid !== id) { qSave(); return; }
+  Q.items.slice(0, z.items.length).forEach((it, i) => { qCancelLater(it); it.pid = z.items[i].pid; it.at = z.items[i].at; delete it.end; if (z.items[i].end) it.end = z.items[i].end; });
   Q.pause = z.pause; Q.hold = z.hold; if ((z.pause && z.pause.since) || z.hold) Q.resumed = null;
   const k = qCur(); if (!Q.hold && !(Q.pause && Q.pause.since)) qChain(k + 1, Math.max(Date.now() + 5000, k >= 0 ? qEnd(Q.items[k]) : 0, Q.items[k + 1] ? Q.items[k + 1].at : 0)); qSave();
 }
@@ -4075,7 +4095,7 @@ function stalePause() {   // a pause left over from a CD that ended, was stopped
   if (!known && (Q.items || []).some((it) => it.pid === pid)) return Date.now() - Q.pause.since > 12 * 3600e3;   // a queued CD paused on another device that this one hasn't seen play yet: still paused, not stale
   return known || Date.now() - Q.pause.since > 20 * 60e3;
 }
-const qDone = (id) => !!stoppedMap()[id] || Q.items.some((it) => it.pid === id && it.end);   // stopped here or on another device, even if the synced log still shows it paused
+const qDone = (id) => !!stoppedMap()[id] || Q.items.concat(Q.gone || []).some((it) => it.pid === id && it.end);   // stopped here or on another device, even if the synced log still shows it paused
 function qHeal() {   // Discord says a CD is paused, but this device logged queue CDs after the pause anyway (old copy of the queue): undo them
   const sp = syncedLast && syncedLast.pause; if (!sp || !sp.since || qDone(syncedLast.id)) return;
   if (Q.hold && Q.hold.pid === syncedLast.id) return;   // something else was put on: the queue is held anyway
@@ -4086,7 +4106,7 @@ function qHeal() {   // Discord says a CD is paused, but this device logged queu
   if (Q.now && Q.now.id && Q.now.id !== syncedLast.id && /^q/.test(Q.now.id) && (Q.now.t || 0) > sp.since && !ids.includes(Q.now.id)) ids.push(Q.now.id);   // another device says a queue CD is playing
   if (!ids.length && Q.pause && Q.pause.pid === syncedLast.id && Q.pause.since) return;
   plays = plays.filter((x) => !ids.includes(x.id)); saveLog();
-  const k = Q.items.findIndex((it) => it.pid === syncedLast.id);
+  qBring((Q.gone || []).filter((g) => g.pid === syncedLast.id)); const k = Q.items.findIndex((it) => it.pid === syncedLast.id);
   Q.items.forEach((it, i) => { if (i > k && (ids.includes(it.pid) || it.pid === "skip")) it.pid = null; });
   if (Q.now && ids.includes(Q.now.id)) Q.now = { id: syncedLast.id, kind: syncedLast.kind, cd: syncedLast.cd, artist: syncedLast.artist, title: syncedLast.title, disc: syncedLast.disc, secs: syncedLast.secs, t: syncedLast.t, at: Date.now() };
   Q.pause = { pid: syncedLast.id, since: sp.since, off: sp.off || 0 };
@@ -4141,7 +4161,7 @@ function tickQueue() {
   try { qHeal(); } catch (e) {}
   if (stalePause()) { qPark(); Q.pause = null; qSave(); }
   { const n0 = nowPlaying(); if (n0 && Q.hold && Q.hold.pid === n0.p.id) { qUnhold(); qSave(); } if (n0 && n0.paused && !(Q.pause && Q.pause.pid === n0.p.id)) { const pz = pauseOf(n0.p); Q.pause = { pid: n0.p.id, since: pz.since, off: pz.off }; for (const it of Q.items) if (!it.pid && it.qs) qCancelLater(it); qSave(); } }   // paused on another device: hold here too
-  const posted = [];
+  const posted = []; qTidy();
   if (qRunning() && !Q.hold && !(Q.pause && Q.pause.since) && !discordHeld()) {
     const now = Date.now(); qAfterHand();
     for (let i = 1; i < Q.items.length; i++) if (!Q.items[i].pid && qEarly(i)) { qChain(i, qEnd(Q.items[i - 1])); qSave(); }   // fix every early item first, so none is left behind
@@ -4157,6 +4177,7 @@ function tickQueue() {
       if (c) posted.push([c, it.at, it.d]);
     }
     if (Q.items.every((it) => it.pid) && now >= qEff(Q.items.length - 1)) qReset();
+    qTidy();
   }
   if (posted.length === 1 && Date.now() - posted[0][1] < 120000) showToast("Now playing: " + posted[0][0].t + dTxt(posted[0][2]), !!lastPlayId, "from your queue · " + statsLine());
   else if (posted.length) { lastPlayId = null; showToast("Caught up " + posted.length + " plays from your queue", false); }
@@ -4195,7 +4216,7 @@ function qDraw() {
   const run = qRunning(), now = Date.now(), n = Q.items.length, box = $("qSlots"), np = nowPlaying(), hold = Q.hold ? Q.hold.pid : np && np.paused ? np.p.id : ""; box.textContent = "";
   for (let i = 0; i < MAXQ; i++) {
     const it = Q.items[i], row = document.createElement("div"); row.className = "qslot";
-    if (!it) { row.classList.add("empty"); row.textContent = "＋ " + (i + 1) + " · tap a cover below to add"; box.appendChild(row); continue; }
+    if (!it) { row.classList.add("empty"); row.textContent = "＋ " + (i + 1) + (run ? " · slot " + qFree(i - n) : "") + " · tap a cover below to add"; box.appendChild(row); continue; }
     const c = byId[it.cd], cv = document.createElement("div"); cv.className = "qc"; cv.style.background = tileBg(c);
     const src = coverSrc(c); if (src) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = src; cv.appendChild(im); }
     const tag = document.createElement("i"); tag.textContent = i + 1; cv.appendChild(tag);
@@ -4204,7 +4225,7 @@ function qDraw() {
     else if (it.pid) { const eff = qEff(i); if (hold === it.pid) { row.classList.add("now"); sub = "paused"; } else if (now < eff && !(np && np.p.id !== it.pid && i === qCur())) { row.classList.add("now"); sub = Q.shuffle ? "in the shuffle now" : "playing now · until " + clock(eff); } else { row.classList.add("past"); sub = (Q.shuffle ? "✓ shuffled · logged " : "✓ played ") + clock(it.at); } }
     else sub = hold ? "waiting · " + fmtLen(qSecs(it)) : "starts " + clock(it.at) + (it.qs ? " · scheduled" : "") + " · " + fmtLen(qSecs(it));
     const t = document.createElement("div"); t.className = "qt"; const tb = document.createElement("b"), ts = document.createElement("span");
-    tb.textContent = c.t; ts.textContent = dSub(it.d) + c.a + " · " + sub; t.append(tb, ts); row.append(cv, t);
+    tb.textContent = c.t; ts.textContent = run ? (it.s ? "slot " + it.s + " · " : "") + (it.pid ? dSub(it.d) + c.a + " · " + sub : sub.split(" · ")[0] + " · " + dSub(it.d) + c.a + sub.slice(sub.split(" · ")[0].length)) : dSub(it.d) + c.a + " · " + sub; t.append(tb, ts); row.append(cv, t);
     if (!it.pid) {
       if (i > 0 && !Q.items[i - 1].pid) { const u = document.createElement("button"); u.type = "button"; u.className = "qb"; u.textContent = "↑"; u.setAttribute("aria-label", "Move up"); u.addEventListener("click", () => qUp(i)); row.appendChild(u); }
       const x = document.createElement("button"); x.type = "button"; x.className = "qb"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove"); x.addEventListener("click", () => qRemove(i)); row.appendChild(x);
@@ -4239,10 +4260,10 @@ $("qClear").addEventListener("click", () => { qReset(); qRender(); });
 $("qSkip").addEventListener("click", () => {
   const i = Q.items.findIndex((it) => !it.pid);
   if (i < 0) { showToast("Nothing left in the queue", false); return; }
-  const n = nowPlaying(), mine = n && i > 0 && Q.items[i - 1].pid === n.p.id;
+  const u = Q.items[i].u, n = nowPlaying(), mine = n && i > 0 && Q.items[i - 1].pid === n.p.id;
   if (mine && n.paused) { stopPlay(n); return; }   // the paused CD ends here and the next one starts in 5 seconds
   qUnhold(); if (Q.pause && Q.pause.since && !(n && n.paused)) Q.pause = null; Q.items[i].forced = 1; qChain(i, Date.now()); qSave(); tickQueue();
-  if (mine && Q.items[i] && Q.items[i].pid) { n.when = new Date(); skipStop(n, 0); }
+  if (mine && Q.items.some((it) => it.u === u && it.pid)) { n.when = new Date(); skipStop(n, 0); }
 });
 async function skipStop(n, k) {   // the CD he skipped keeps only the time it was heard. One the scheduler posted can be edited once the synced log has it, so wait for that
   if (outbox.some((x) => x.id === n.p.id) || await findMid(n.p.id)) { stopPlay(n); return; }
@@ -4252,7 +4273,7 @@ $("qStop").addEventListener("click", () => { qReset(); qRender(); showToast("Que
 $("qAwake").addEventListener("click", () => { store.set("cdlog-awake", store.get("cdlog-awake") === "1" ? "0" : "1"); qRender(); });
 $("p5queue").addEventListener("click", () => {
   if (qRunning()) { showToast("Your queue is already running", false); return; }
-  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: lastFive.slice(0, MAXQ).map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, gone: Q.gone, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   hideSheet(); qGridBuild(); qDraw(); showSheet($("qSheet"));
 });
 
@@ -4283,7 +4304,7 @@ $("qMellow").addEventListener("change", () => store.set("cdlog-mellow", $("qMell
 $("qSleep").addEventListener("click", () => {
   if (qRunning()) return;
   const hours = parseFloat($("qHours").value), best = fitQueue(hours, $("qMellow").checked);
-  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
+  Q = { items: best.pick.map((c) => mkItem(c.id)), cancel: Q.cancel || [], loaded: Q.loaded, ldT: Q.ldT, sweep: Q.sweep, gen: Q.gen, held: Q.held, back: Q.back, gone: Q.gone, lp: Q.lp, resumed: Q.resumed, pause: Q.pause, annMid: Q.annMid, annSig: Q.annSig, session: Q.session, votes: Q.votes }; qSave(); qRender();
   const off = Math.round((best.total - hours * 3600) / 60);
   showToast(best.pick.length + (best.pick.length === 1 ? " CD" : " CDs") + " · " + hm(best.total), false,
     Math.abs(off) < 2 ? "right on " + hours + " h" : (off > 0 ? off + " min over " : -off + " min under ") + hours + " h");
@@ -6223,7 +6244,7 @@ let yamSync = null;
     if (!on()) return; const v = now(), li = st.lit; if (pend && (!v || v.p.id !== pend.id)) { clearTimeout(pend.t); pend = null; }
     const items = Q.items || [], k = v && qRunning() ? items.findIndex((it) => it.pid === v.p.id) : -1, sh = !!(v && (v.p.shuffle || (k >= 0 && Q.shuffle)));
     yam.style.setProperty("--lv", [1, .58, .28][st.dim]); glass.classList.toggle("wait", li && !pend && sv == null && !!(stopArmed || (v && v.n.paused)));
-    trays.forEach((x, i) => { x.n(li && k >= 0 && i < items.length); x.o(li && i === k); });
+    trays.forEach((x, i) => { const j = items.findIndex((it, m) => (it.s || m + 1) === i + 1); x.n(li && k >= 0 && j >= 0); x.o(li && k >= 0 && j === k); });
     tri(li && v && !v.n.paused); bars(li && v && v.n.paused); five(li && !st.one); one(li && st.one); rnd(li && sh); repS(li && st.rep === 1); repF(li && st.rep === 2);
     cal.forEach((x, i) => { const at = v ? v.lo + i : 0; x(li && v && at < v.hi && at < v.tr.length && (pend ? at === pend.i : v.song ? at === v.i : v.i >= 0 && at >= Math.max(v.a, v.i))); });
     write(li ? line(v) : ""); text2($("yTrk"), v ? (pend ? v.tr[pend.i][0] : v.i >= 0 ? v.tr[v.i][0] : v.p.song || "") : ""); keys(v);
@@ -6264,9 +6285,9 @@ let yamSync = null;
   const tray = () => { if (yam.classList.contains("open")) return; if (pend) send(); yam.classList.add("open"); say("OPEN", 600); setTimeout(() => { yam.classList.remove("open"); if (openSheet === sheet) $("qbtn").click(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320); };   // what is on goes on
   $("yEject").addEventListener("click", tray); $("yXch").addEventListener("click", tray);
   yam.querySelectorAll("[data-d]").forEach((b) => { const d = +b.dataset.d; b.setAttribute("aria-label", "Disc " + (d + 1)); b.addEventListener("click", () => {   // the queue is the five discs: a press shows what is in there, and a second one on the next disc starts it
-    qReload(); const it = qRunning() ? Q.items[d] : null, was = disc; disc = null; if (!it) return say("NO DISC", 1500); const c = byId[it.cd], next = Q.items.findIndex((x) => !x.pid) === d;
-    if (next && was && was.item === it.id && was.d === d && Date.now() - was.at < 4000) { if (pend) { clearTimeout(pend.t); pend = null; } st.msg = null; $("qSkip").click(); return draw(); }
-    if (next) disc = { d, item: it.id, at: Date.now() }; say((d + 1) + " " + ((c && c.t) || "") + (it.d ? " CD" + it.d : ""), 4000); st.msg.roll = true; draw(); }); });
+    qReload(); const j = qRunning() ? Q.items.findIndex((x, m) => (x.s || m + 1) === d + 1) : -1, it = j >= 0 ? Q.items[j] : null, was = disc; disc = null; if (!it) return say("NO DISC", 1500); const c = byId[it.cd], next = Q.items.findIndex((x) => !x.pid) === j;
+    if (next && was && was.item === it.u && was.d === d && Date.now() - was.at < 4000) { if (pend) { clearTimeout(pend.t); pend = null; } st.msg = null; $("qSkip").click(); return draw(); }
+    if (next) disc = { d, item: it.u, at: Date.now() }; say((d + 1) + " " + ((c && c.t) || "") + (it.d ? " CD" + it.d : ""), 4000); st.msg.roll = true; draw(); }); });
   $("yPower").addEventListener("click", () => { st.lit = !st.lit; draw(); });
   $("yTime").addEventListener("click", () => { st.msg = null; runT = ""; keep("show", (st.show + 1) % 7); }); $("yDim").addEventListener("click", () => keep("dim", (st.dim + 1) % 3)); $("yRep").addEventListener("click", () => keep("rep", (st.rep + 1) % 3)); $("yMode").addEventListener("click", () => keep("one", st.one ? 0 : 1));
   $("yRnd").addEventListener("click", () => { const q = $("qShuf"); if (qRunning()) return say(Q.shuffle ? "RANDOM ON" : "RANDOM OFF", 1500); q.checked = !q.checked; q.dispatchEvent(new Event("change")); say(q.checked ? "RANDOM ON" : "RANDOM OFF", 1500); });   // the queue's own shuffle choice, for the next queue
